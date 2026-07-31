@@ -3,7 +3,7 @@
 Zero-shot generative evaluation of Hugging Face instruction models with a
 clear prompt that asks for a boxed choice letter, e.g. `\boxed{A}`.
 
-## Default model
+## Base model
 
 `Qwen/Qwen3-4B-Instruct-2507`
 

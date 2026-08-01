@@ -4,7 +4,7 @@
 
 ```bash
 python evaluation/eval_submission.py \
-  --submission sample_submission/code.py \
+  --submission submission/code.py \
   --model Qwen/Qwen3-4B-Instruct-2507
 ```
 

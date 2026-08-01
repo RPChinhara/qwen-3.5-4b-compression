@@ -1,23 +1,23 @@
 # Python
-__pycache__/
+__pycache__
 *.py[cod]
-*.egg-info/
+*.egg-info
 
 # Build artifacts
-build/
-dist/
+build
+dist
 
 # Virtual environments
-.venv/
-venv/
-env/
+.venv
+venv
+env
 
 # IDE
-.vscode/
+.vscode
 
 # OS
 .DS_Store
 
 # Other files
 project_details.pdf
-evaluation/results/
+evaluation/results

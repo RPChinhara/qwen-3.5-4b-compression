@@ -10,6 +10,7 @@ dependencies = [
     "datasets>=5.0.0",
     "gptqmodel>=7.3.2",
     "huggingface-hub>=1.26.0",
+    "optimum>=2.2.0",
     "torch>=2.11.0",
     "torchvision>=0.28.0",
     "transformers>=5.13.0",

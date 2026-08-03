@@ -9,7 +9,9 @@ TORCH_NUM_THREADS=16 \
 TOKENIZERS_PARALLELISM=false \
 uv run python evaluation/run_eval.py \
     --model Qwen/Qwen3.5-4B \
-    --limit 2 \
+    --limit 5 \
+    --benchmark mmlu_pro \
+    --categories math
     --batch-size 1 \
-    --max-new-tokens 81920
+    --max-new-tokens 32000
 ```

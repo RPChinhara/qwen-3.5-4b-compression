@@ -196,6 +196,9 @@ def generate_responses(
                     [{"role": "user", "content": prompt}],
                     tokenize=False,
                     add_generation_prompt=True,
+                    chat_template_kwargs={
+                        "enable_thinking": False,
+                    },
                 )
                 for prompt in batch_prompts
             ]

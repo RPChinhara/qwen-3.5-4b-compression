@@ -11,5 +11,5 @@ uv run python evaluation/run_eval.py \
     --model Qwen/Qwen3.5-4B \
     --limit 2 \
     --batch-size 1 \
-    --max-new-tokens 512
+    --max-new-tokens 81920
 ```

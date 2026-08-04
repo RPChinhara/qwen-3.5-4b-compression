@@ -5,7 +5,7 @@
 ```bash
 python evaluation/eval_submission.py \
   --submission submission/code.py \
-  --model Qwen/Qwen3-4B-Instruct-2507
+  --model Qwen/Qwen3.5-4B
 ```
 
 This compresses the model with the submission, restores it to HF format, then

@@ -112,7 +112,7 @@ python evaluation/evaluate_gpqa.py --verbose
 
 # Evaluate a compression submission (compress -> restore -> 10-sample eval)
 python evaluation/eval_submission.py \
-  --submission sample_submission/code.py \
+  --submission submission/code.py \
   --model Qwen/Qwen3-4B-Instruct-2507
 ```
 

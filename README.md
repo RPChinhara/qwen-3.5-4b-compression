@@ -1,5 +1,9 @@
 # efficient_ai_CS6013_2026Fall
 
+This repository develops one CS6013 model-compression recipe incrementally.
+The current method is magnitude pruning; its implementation and experiment
+workflow are documented in [submission/README.md](submission/README.md).
+
 ## Evaluate a submission
 
 ```bash

@@ -1,0 +1,260 @@
+"""Serialization and durable experiment-artifact management."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+import importlib.metadata
+import json
+import logging
+import os
+from pathlib import Path
+import shutil
+import subprocess
+from typing import Any, Mapping
+from uuid import uuid4
+
+import torch
+
+from ..compression.base import CompressionResult
+from ..compression.utils import ProjectSettings
+
+
+LOGGER = logging.getLogger(__name__)
+
+
+def create_run_id() -> str:
+    """Create a sortable identifier for one compression/restoration cycle."""
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    return f"{timestamp}-{uuid4().hex}"
+
+
+def build_metadata(
+    *,
+    model_name: str,
+    result: CompressionResult,
+    settings: ProjectSettings,
+    run_id: str,
+) -> dict[str, Any]:
+    """Build the metadata record required for a reproducible experiment."""
+    statistics = result.statistics
+    return {
+        "timestamp": datetime.now(UTC).isoformat(),
+        "run_id": run_id,
+        "base_model": model_name,
+        "compression_method": "magnitude_pruning",
+        "compression_parameters": {
+            "sparsity": settings.magnitude.sparsity,
+            "min_tensor_ndim": settings.magnitude.min_tensor_ndim,
+        },
+        "sparsity": {
+            "requested": settings.magnitude.sparsity,
+            "achieved": statistics.achieved_sparsity,
+            "prunable_parameters": statistics.prunable_parameters,
+            "zero_parameters": statistics.zero_parameters,
+            "newly_pruned_parameters": statistics.newly_pruned_parameters,
+        },
+        "checkpoint_size_bytes": None,
+        "parameter_count": statistics.total_parameters,
+        "dtype": settings.model.dtype,
+        "calibration_dataset": settings.calibration.dataset,
+        "calibration_samples": settings.calibration.num_samples,
+        "torch_version": torch.__version__,
+        "transformers_version": _package_version("transformers"),
+        "git_commit": _git_commit(settings.project_root),
+        "performance_score": _performance_score(settings),
+    }
+
+
+def save_compressed_checkpoint(
+    payload: Mapping[str, Any], output_path: str | Path
+) -> int:
+    """Save a checkpoint and return its final on-disk size in bytes."""
+    destination = Path(output_path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    serialized = dict(payload)
+    metadata = serialized.get("metadata")
+    if not isinstance(metadata, dict):
+        raise ValueError("Compressed checkpoint payload must include metadata")
+
+    previous_size: int | None = None
+    while True:
+        torch.save(serialized, destination)
+        current_size = destination.stat().st_size
+        metadata["checkpoint_size_bytes"] = current_size
+        if current_size == previous_size:
+            return current_size
+        previous_size = current_size
+
+
+def load_compressed_checkpoint(checkpoint_path: str | Path) -> dict[str, Any]:
+    """Load and validate a checkpoint written by the magnitude recipe."""
+    payload = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    if not isinstance(payload, dict):
+        raise ValueError("Compressed checkpoint must be a dictionary payload")
+    state_dict = payload.get("state_dict")
+    if not isinstance(state_dict, dict):
+        raise ValueError("Compressed checkpoint is missing a state_dict mapping")
+    if not all(isinstance(tensor, torch.Tensor) for tensor in state_dict.values()):
+        raise ValueError("Compressed checkpoint state_dict contains a non-tensor value")
+    return payload
+
+
+class RunStorage:
+    """Maintain the latest, best, and bounded archive experiment directories."""
+
+    def __init__(self, settings: ProjectSettings) -> None:
+        self.settings = settings
+
+    def begin_run(self) -> str:
+        """Archive the previous latest run and initialise storage for a new one."""
+        self._archive_latest_if_present()
+        latest = self.settings.latest_path
+        latest.mkdir(parents=True, exist_ok=True)
+        (latest / self.settings.storage.compressed_directory).mkdir(exist_ok=True)
+        (latest / self.settings.storage.restored_directory).mkdir(exist_ok=True)
+        return create_run_id()
+
+    def persist_compressed(
+        self,
+        checkpoint_path: str | Path,
+        metadata: Mapping[str, Any],
+    ) -> None:
+        """Copy the evaluator checkpoint and metadata into ``models/latest``."""
+        source = Path(checkpoint_path)
+        if not source.is_file():
+            raise FileNotFoundError(f"Compressed checkpoint not found: {source}")
+        latest = self.settings.latest_path
+        compressed = latest / self.settings.storage.compressed_directory
+        compressed.mkdir(parents=True, exist_ok=True)
+        destination = compressed / self.settings.storage.checkpoint_filename
+        shutil.copy2(source, destination)
+        self._write_metadata(latest, metadata)
+        shutil.copy2(
+            self.settings.config_path,
+            latest / self.settings.storage.config_filename,
+        )
+        LOGGER.info("Saved permanent compressed checkpoint: %s", destination)
+
+    def persist_restored(
+        self,
+        restored_path: str | Path,
+        metadata: dict[str, Any],
+    ) -> None:
+        """Copy the restored HF directory, then update metadata and best model."""
+        source = Path(restored_path)
+        if not source.is_dir():
+            raise FileNotFoundError(f"Restored Hugging Face directory not found: {source}")
+        latest = self.settings.latest_path
+        destination = latest / self.settings.storage.restored_directory
+        self._replace_directory(source, destination)
+        self._write_metadata(latest, metadata)
+        self._update_best_if_improved(metadata)
+        LOGGER.info("Saved permanent restored checkpoint: %s", destination)
+
+    def _archive_latest_if_present(self) -> None:
+        latest = self.settings.latest_path
+        metadata = latest / self.settings.storage.metadata_filename
+        if not metadata.is_file():
+            return
+
+        archive_root = self.settings.archive_path
+        archive_root.mkdir(parents=True, exist_ok=True)
+        archive_destination = archive_root / create_run_id()
+        shutil.copytree(latest, archive_destination)
+        shutil.rmtree(latest)
+        LOGGER.info("Archived previous latest run: %s", archive_destination)
+        self._trim_archives(archive_root)
+
+    def _trim_archives(self, archive_root: Path) -> None:
+        archives = sorted(
+            (path for path in archive_root.iterdir() if path.is_dir()),
+            key=lambda path: path.name,
+            reverse=True,
+        )
+        for obsolete in archives[self.settings.storage.archive_keep :]:
+            shutil.rmtree(obsolete)
+            LOGGER.info("Removed old archive: %s", obsolete)
+
+    def _update_best_if_improved(self, metadata: Mapping[str, Any]) -> None:
+        best = self.settings.best_path
+        best_metadata = self._read_metadata(best)
+        candidate_score = _as_score(metadata.get("performance_score"))
+        best_score = _as_score(
+            best_metadata.get("performance_score") if best_metadata is not None else None
+        )
+        should_replace = best_metadata is None or (
+            candidate_score is not None
+            and (best_score is None or candidate_score > best_score)
+        )
+        if not should_replace:
+            return
+
+        self._replace_directory(self.settings.latest_path, best)
+        LOGGER.info("Updated best model artifacts: %s", best)
+
+    def _write_metadata(self, directory: Path, metadata: Mapping[str, Any]) -> None:
+        directory.mkdir(parents=True, exist_ok=True)
+        destination = directory / self.settings.storage.metadata_filename
+        with destination.open("w", encoding="utf-8") as metadata_file:
+            json.dump(metadata, metadata_file, indent=2, sort_keys=True)
+            metadata_file.write("\n")
+
+    def _read_metadata(self, directory: Path) -> dict[str, Any] | None:
+        path = directory / self.settings.storage.metadata_filename
+        if not path.is_file():
+            return None
+        with path.open("r", encoding="utf-8") as metadata_file:
+            raw = json.load(metadata_file)
+        if not isinstance(raw, dict):
+            raise ValueError(f"Best metadata at {path} must be a JSON object")
+        return raw
+
+    @staticmethod
+    def _replace_directory(source: Path, destination: Path) -> None:
+        if source.resolve() == destination.resolve():
+            return
+        if destination.exists():
+            shutil.rmtree(destination)
+        shutil.copytree(source, destination)
+
+
+def _package_version(package_name: str) -> str | None:
+    try:
+        return importlib.metadata.version(package_name)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _git_commit(project_root: Path) -> str | None:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=project_root,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return result.stdout.strip() or None
+
+
+def _performance_score(settings: ProjectSettings) -> float | None:
+    raw_score = os.getenv(settings.storage.performance_score_environment_variable)
+    if raw_score is None or not raw_score.strip():
+        return None
+    try:
+        return float(raw_score)
+    except ValueError:
+        LOGGER.warning(
+            "Ignoring non-numeric %s value: %r",
+            settings.storage.performance_score_environment_variable,
+            raw_score,
+        )
+        return None
+
+
+def _as_score(value: object) -> float | None:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    return None

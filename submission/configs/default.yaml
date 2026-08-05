@@ -1,0 +1,32 @@
+model:
+  base_model: Qwen/Qwen3.5-4B
+  dtype: bfloat16
+  device_map: auto
+  trust_remote_code: true
+
+magnitude_pruning:
+  sparsity: 0.5
+  min_tensor_ndim: 2
+
+storage:
+  root: models
+  latest_directory: latest
+  best_directory: best
+  archive_directory: archive
+  compressed_directory: compressed
+  restored_directory: restored
+  metadata_filename: metadata.json
+  config_filename: config.yaml
+  checkpoint_filename: checkpoint.pt
+  archive_keep: 5
+  performance_score_environment_variable: CS6013_EVALUATION_SCORE
+
+calibration:
+  dataset: null
+  split: null
+  text_field: null
+  num_samples: 0
+
+logging:
+  level: INFO
+  format: "%(asctime)s | %(levelname)s | %(name)s | %(message)s"

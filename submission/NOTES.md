@@ -469,3 +469,12 @@ Only then continue development.
 - Prefer mathematically relevant calibration data.
 - Keep experiments reproducible.
 - Treat this project as research, not just an implementation assignment.
+
+
+# 21. Evaluation
+
+The `evaluation/` directory in the starter repository is reference code only.
+
+Development and benchmarking should use a standard evaluation framework (e.g., LM Evaluation Harness) rather than the starter evaluator.
+
+The compression interface (`convert_from_hf_checkpoint` and `convert_to_hf_checkpoint`) remains unchanged, but evaluation should not be optimized specifically for the starter script.

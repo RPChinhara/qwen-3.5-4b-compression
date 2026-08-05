@@ -126,13 +126,11 @@ def ensure_tokenizer(model_name: str, restored_dir: Path) -> None:
 
 
 def _env_for_eval_subprocess() -> dict[str, str]:
-    """Build env for ``run_eval.py`` without GPTQ/tokenicer cache redirects.
+    """Build env for ``run_eval.py`` without stale temporary cache redirects.
 
-    Importing ``gptqmodel`` (via a GPTQ submission) rewrites ``HF_HOME`` /
-    ``HF_HUB_CACHE`` / etc. to ``/tmp/tokenicer_hf_home``. A naive
-    ``subprocess.run`` inherits that, so the child can't see the normal
-    Hugging Face dataset cache and gated loads (GPQA) fail even when a
-    fresh shell can load the same checkpoint fine.
+    A submission dependency can redirect Hugging Face caches to a temporary
+    location. A naive ``subprocess.run`` inherits that location, so the child
+    cannot see the normal dataset cache or gated-model credentials.
     """
     env = os.environ.copy()
     for key in (

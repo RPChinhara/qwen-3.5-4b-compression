@@ -220,10 +220,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--sparsity",
         type=float,
-        default=0.5,
+        default=None,
         help=(
-            "Fraction of last-dimension columns to drop; passed through to "
-            "convert_from_hf_checkpoint (e.g. 0.5 keeps the first 50%%)"
+            "Optional magnitude-pruning fraction. When omitted, the submission "
+            "configuration supplies the value."
         ),
     )
     parser.add_argument(
@@ -251,12 +251,13 @@ def main() -> None:
     compressed_path = work_dir / "compressed.pt"
     restored_dir = work_dir / "restored_hf"
 
-    if not 0.0 <= args.sparsity <= 1.0:
+    if args.sparsity is not None and not 0.0 <= args.sparsity <= 1.0:
         raise SystemExit(f"--sparsity must be in [0, 1], got {args.sparsity}")
 
+    sparsity_source = args.sparsity if args.sparsity is not None else "config default"
     print(
         f"[1/3] convert_from_hf_checkpoint -> {compressed_path} "
-        f"(sparsity={args.sparsity})"
+        f"(sparsity={sparsity_source})"
     )
     submission.convert_from_hf_checkpoint(
         args.model, str(compressed_path), sparsity=args.sparsity

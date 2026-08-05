@@ -3,6 +3,8 @@
 This repository develops one CS6013 model-compression recipe incrementally.
 The current method is magnitude pruning; its implementation and experiment
 workflow are documented in [submission/README.md](submission/README.md).
+Omit `--sparsity` to use `submission/configs/default.yaml`, or provide it for
+a one-off experiment override.
 
 ## Evaluate a submission
 

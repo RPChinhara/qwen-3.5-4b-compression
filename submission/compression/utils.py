@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 import logging
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,40 @@ import yaml
 
 
 LOGGER = logging.getLogger(__name__)
+
+
+BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
+    "model": {
+        "base_model": "Qwen/Qwen3.5-4B",
+        "dtype": "bfloat16",
+        "device_map": "auto",
+        "trust_remote_code": True,
+    },
+    "magnitude_pruning": {"sparsity": 0.5, "min_tensor_ndim": 2},
+    "storage": {
+        "root": "models",
+        "latest_directory": "latest",
+        "best_directory": "best",
+        "archive_directory": "archive",
+        "compressed_directory": "compressed",
+        "restored_directory": "restored",
+        "metadata_filename": "metadata.json",
+        "config_filename": "config.yaml",
+        "checkpoint_filename": "checkpoint.pt",
+        "archive_keep": 5,
+        "performance_score_environment_variable": "CS6013_EVALUATION_SCORE",
+    },
+    "calibration": {
+        "dataset": None,
+        "split": None,
+        "text_field": None,
+        "num_samples": 0,
+    },
+    "logging": {
+        "level": "INFO",
+        "format": "%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    },
+}
 
 
 @dataclass(frozen=True)
@@ -100,13 +135,26 @@ def default_config_path() -> Path:
 
 
 def load_settings(config_path: str | Path | None = None) -> ProjectSettings:
-    """Load and validate the recipe settings from YAML."""
+    """Return the cached, centrally resolved recipe configuration.
+
+    YAML values override :data:`BUILTIN_DEFAULTS`; per-run API arguments are
+    resolved by :class:`~submission.compression.recipe.CompressionRecipe`.
+    """
     path = Path(config_path) if config_path is not None else default_config_path()
-    path = path.resolve()
+    return _load_settings(path.resolve())
+
+
+@lru_cache(maxsize=None)
+def _load_settings(path: Path) -> ProjectSettings:
+    """Read one YAML file once per process and construct immutable settings."""
     with path.open("r", encoding="utf-8") as config_file:
-        raw = yaml.safe_load(config_file)
-    if not isinstance(raw, dict):
+        file_values = yaml.safe_load(config_file)
+    if file_values is None:
+        file_values = {}
+    if not isinstance(file_values, dict):
         raise ValueError(f"Configuration at {path} must be a mapping")
+
+    raw = _merge_config(BUILTIN_DEFAULTS, file_values)
 
     project_root = path.parents[2]
     model_raw = _mapping(raw, "model")
@@ -155,6 +203,21 @@ def load_settings(config_path: str | Path | None = None) -> ProjectSettings:
             format=_string(logging_raw, "format"),
         ),
     )
+
+
+def _merge_config(
+    defaults: dict[str, dict[str, Any]],
+    overrides: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    """Merge YAML sections over the centralized built-in defaults."""
+    merged = {section: values.copy() for section, values in defaults.items()}
+    for section, values in overrides.items():
+        if section not in merged:
+            raise ValueError(f"Unsupported configuration section: '{section}'")
+        if not isinstance(values, dict):
+            raise ValueError(f"Configuration key '{section}' must be a mapping")
+        merged[section].update(values)
+    return merged
 
 
 def configure_logging(settings: LoggingSettings) -> None:

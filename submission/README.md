@@ -44,15 +44,29 @@ without changing `submission/code.py` or the evaluator interface.
 
 Edit `submission/configs/default.yaml` to set the source-model defaults,
 dtype, device mapping, pruning settings, storage locations, calibration
-provenance, and logging level. The evaluator's `sparsity` argument overrides
-the YAML sparsity for that run; the effective value is recorded in metadata.
+provenance, and logging level. Configuration is read once per process and
+resolved centrally with this precedence:
 
-Run the instructor workflow with:
+1. Explicit Python function argument
+2. Explicit evaluator CLI argument
+3. `submission/configs/default.yaml`
+4. Built-in defaults in `compression/utils.py`
+
+This uses the configured sparsity and all other YAML recipe settings:
 
 ```bash
 python evaluation/eval_submission.py \
   --submission submission/code.py \
   --model Qwen/Qwen3.5-4B
+```
+
+This overrides only sparsity for the run:
+
+```bash
+python evaluation/eval_submission.py \
+  --submission submission/code.py \
+  --model Qwen/Qwen3.5-4B \
+  --sparsity 0.3
 ```
 
 ## Persistent artifacts

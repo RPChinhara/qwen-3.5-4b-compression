@@ -69,6 +69,19 @@ python evaluation/eval_submission.py \
   --sparsity 0.3
 ```
 
+## Activation calibration
+
+Before pruning, the recipe collects input-activation statistics from every
+`nn.Linear` layer using the configured `AI-MO/NuminaMath-CoT` samples. It
+records each layer's sample count, mean absolute activation, and L2 norm. The
+current magnitude pruner deliberately does not use those statistics, so its
+math is unchanged.
+
+Statistics are cached under `models/cache/`. The cache key includes the base
+model, dataset, split, sample count, maximum sequence length, and seed. An
+identical calibration configuration uses the cached statistics; changing any
+of those values produces a separate cache entry.
+
 ## Persistent artifacts
 
 After compression, the evaluator checkpoint is copied to

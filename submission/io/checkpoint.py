@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import UTC, datetime
 import importlib.metadata
 import json
-import logging
 import os
 from pathlib import Path
 import shutil
@@ -14,12 +13,14 @@ from typing import Any, Mapping
 from uuid import uuid4
 
 import torch
+from tqdm.auto import tqdm
 
 from ..compression.base import CompressionResult
-from ..compression.utils import ProjectSettings
+from ..compression.utils import ProjectSettings, get_logger
+from ..calibration.hooks import CalibrationStatistics
 
 
-LOGGER = logging.getLogger(__name__)
+LOGGER = get_logger("io.checkpoint")
 
 
 def create_run_id() -> str:
@@ -34,9 +35,13 @@ def build_metadata(
     result: CompressionResult,
     settings: ProjectSettings,
     run_id: str,
+    calibration: CalibrationStatistics | None = None,
+    calibration_cache_hit: bool = False,
+    runtime_seconds: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Build the metadata record required for a reproducible experiment."""
     statistics = result.statistics
+    calibration = calibration or CalibrationStatistics(sample_count=0, module_statistics={})
     return {
         "timestamp": datetime.now(UTC).isoformat(),
         "run_id": run_id,
@@ -57,7 +62,18 @@ def build_metadata(
         "parameter_count": statistics.total_parameters,
         "dtype": settings.model.dtype,
         "calibration_dataset": settings.calibration.dataset,
-        "calibration_samples": settings.calibration.num_samples,
+        "calibration_samples": settings.calibration.samples,
+        "calibration": {
+            "dataset": settings.calibration.dataset,
+            "split": settings.calibration.split,
+            "requested_samples": settings.calibration.samples,
+            "collected_samples": calibration.sample_count,
+            "max_length": settings.calibration.max_length,
+            "seed": settings.calibration.seed,
+            "cache_hit": calibration_cache_hit,
+            "linear_layers": len(calibration.module_statistics),
+        },
+        "runtime_seconds": dict(runtime_seconds or {}),
         "torch_version": torch.__version__,
         "transformers_version": _package_version("transformers"),
         "git_commit": _git_commit(settings.project_root),
@@ -77,13 +93,16 @@ def save_compressed_checkpoint(
         raise ValueError("Compressed checkpoint payload must include metadata")
 
     previous_size: int | None = None
-    while True:
-        torch.save(serialized, destination)
-        current_size = destination.stat().st_size
-        metadata["checkpoint_size_bytes"] = current_size
-        if current_size == previous_size:
-            return current_size
-        previous_size = current_size
+    with tqdm(desc="Serializing checkpoint", total=1, unit="checkpoint") as progress:
+        while True:
+            torch.save(serialized, destination)
+            current_size = destination.stat().st_size
+            metadata["checkpoint_size_bytes"] = current_size
+            if current_size == previous_size:
+                progress.update(1)
+                LOGGER.debug("Serialized checkpoint size: %d bytes", current_size)
+                return current_size
+            previous_size = current_size
 
 
 def load_compressed_checkpoint(checkpoint_path: str | Path) -> dict[str, Any]:
@@ -150,6 +169,10 @@ class RunStorage:
         self._write_metadata(latest, metadata)
         self._update_best_if_improved(metadata)
         LOGGER.info("Saved permanent restored checkpoint: %s", destination)
+
+    def update_metadata(self, metadata: Mapping[str, Any]) -> None:
+        """Update latest metadata without recopying a large checkpoint."""
+        self._write_metadata(self.settings.latest_path, metadata)
 
     def _archive_latest_if_present(self) -> None:
         latest = self.settings.latest_path

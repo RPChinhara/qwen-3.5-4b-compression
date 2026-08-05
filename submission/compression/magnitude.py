@@ -6,9 +6,14 @@ from dataclasses import dataclass
 from typing import Mapping
 
 import torch
+from tqdm.auto import tqdm
 
 from .base import CompressionMethod, CompressionResult, PruningStatistics
 from .identity import IdentityTransform
+from .utils import get_logger
+
+
+LOGGER = get_logger("compression.magnitude")
 
 
 @dataclass(frozen=True)
@@ -42,7 +47,12 @@ class MagnitudePruner(CompressionMethod):
         zero_parameters = 0
         newly_pruned_parameters = 0
 
-        for name, tensor in state_dict.items():
+        for name, tensor in tqdm(
+            state_dict.items(),
+            total=len(state_dict),
+            desc="Magnitude pruning",
+            unit="tensor",
+        ):
             total_parameters += tensor.numel()
             if self._is_prunable(tensor):
                 pruned, zeros, newly_pruned = self._prune_tensor(tensor)
@@ -50,6 +60,11 @@ class MagnitudePruner(CompressionMethod):
                 prunable_parameters += tensor.numel()
                 zero_parameters += zeros
                 newly_pruned_parameters += newly_pruned
+                LOGGER.debug(
+                    "Pruned %s: zero_ratio=%.4f",
+                    name,
+                    zeros / tensor.numel(),
+                )
             else:
                 compressed[name] = self._identity.apply(tensor)
 

@@ -5,13 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 import logging
+import os
 from pathlib import Path
+import time
 from typing import Any
 
 import yaml
-
-
-LOGGER = logging.getLogger(__name__)
 
 
 BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
@@ -24,6 +23,7 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
     "magnitude_pruning": {"sparsity": 0.5, "min_tensor_ndim": 2},
     "storage": {
         "root": "models",
+        "cache_directory": "cache",
         "latest_directory": "latest",
         "best_directory": "best",
         "archive_directory": "archive",
@@ -36,10 +36,11 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "performance_score_environment_variable": "CS6013_EVALUATION_SCORE",
     },
     "calibration": {
-        "dataset": None,
-        "split": None,
-        "text_field": None,
-        "num_samples": 0,
+        "dataset": "AI-MO/NuminaMath-CoT",
+        "split": "train",
+        "samples": 256,
+        "max_length": 2048,
+        "seed": 42,
     },
     "logging": {
         "level": "INFO",
@@ -71,6 +72,7 @@ class StorageSettings:
     """Persistent experiment-artifact settings."""
 
     root: Path
+    cache_directory: str
     latest_directory: str
     best_directory: str
     archive_directory: str
@@ -85,12 +87,13 @@ class StorageSettings:
 
 @dataclass(frozen=True)
 class CalibrationSettings:
-    """Calibration provenance retained in run metadata."""
+    """Dataset and sampling settings for activation calibration."""
 
-    dataset: str | None
-    split: str | None
-    text_field: str | None
-    num_samples: int
+    dataset: str
+    split: str
+    samples: int
+    max_length: int
+    seed: int
 
 
 @dataclass(frozen=True)
@@ -127,6 +130,11 @@ class ProjectSettings:
     def archive_path(self) -> Path:
         """Return the directory containing archived experiments."""
         return self.storage.root / self.storage.archive_directory
+
+    @property
+    def cache_path(self) -> Path:
+        """Return the persistent directory for calibration statistics."""
+        return self.storage.root / self.storage.cache_directory
 
 
 def default_config_path() -> Path:
@@ -179,6 +187,7 @@ def _load_settings(path: Path) -> ProjectSettings:
         ),
         storage=StorageSettings(
             root=storage_root,
+            cache_directory=_string(storage_raw, "cache_directory"),
             latest_directory=_string(storage_raw, "latest_directory"),
             best_directory=_string(storage_raw, "best_directory"),
             archive_directory=_string(storage_raw, "archive_directory"),
@@ -193,10 +202,11 @@ def _load_settings(path: Path) -> ProjectSettings:
             ),
         ),
         calibration=CalibrationSettings(
-            dataset=_optional_string(calibration_raw, "dataset"),
-            split=_optional_string(calibration_raw, "split"),
-            text_field=_optional_string(calibration_raw, "text_field"),
-            num_samples=_integer(calibration_raw, "num_samples"),
+            dataset=_string(calibration_raw, "dataset"),
+            split=_string(calibration_raw, "split"),
+            samples=_integer(calibration_raw, "samples"),
+            max_length=_integer(calibration_raw, "max_length"),
+            seed=_integer(calibration_raw, "seed"),
         ),
         logging=LoggingSettings(
             level=_string(logging_raw, "level"),
@@ -221,11 +231,116 @@ def _merge_config(
 
 
 def configure_logging(settings: LoggingSettings) -> None:
-    """Configure recipe logging without replacing an evaluator's handlers."""
+    """Configure the submission logger with colour when ``colorlog`` exists."""
     level = getattr(logging, settings.level.upper(), None)
     if not isinstance(level, int):
         raise ValueError(f"Unsupported log level: {settings.level}")
-    logging.basicConfig(level=level, format=settings.format)
+    project_logger = logging.getLogger("submission")
+    project_logger.setLevel(level)
+    project_logger.propagate = False
+    if project_logger.handlers:
+        return
+    handler = logging.StreamHandler()
+    try:
+        from colorlog import ColoredFormatter
+
+        handler.setFormatter(
+            ColoredFormatter(
+                "%(log_color)s" + settings.format,
+                log_colors={
+                    "DEBUG": "cyan",
+                    "INFO": "green",
+                    "WARNING": "yellow",
+                    "ERROR": "red",
+                    "CRITICAL": "red,bg_white",
+                },
+            )
+        )
+    except ImportError:
+        handler.setFormatter(logging.Formatter(settings.format))
+    project_logger.addHandler(handler)
+
+
+def get_logger(module_name: str) -> logging.Logger:
+    """Return a child of the one configured submission logger."""
+    return logging.getLogger(f"submission.{module_name}")
+
+
+@dataclass(frozen=True)
+class ResourceUsage:
+    """A point-in-time CPU and CUDA memory reading."""
+
+    cpu_rss_bytes: int | None
+    gpu_allocated_bytes: int | None
+    gpu_reserved_bytes: int | None
+
+
+def current_resource_usage() -> ResourceUsage:
+    """Read current process memory without adding a monitoring dependency."""
+    cpu_rss_bytes = _current_rss_bytes()
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            return ResourceUsage(
+                cpu_rss_bytes=cpu_rss_bytes,
+                gpu_allocated_bytes=torch.cuda.memory_allocated(),
+                gpu_reserved_bytes=torch.cuda.memory_reserved(),
+            )
+    except ImportError:
+        pass
+    return ResourceUsage(cpu_rss_bytes, None, None)
+
+
+def log_resource_usage(logger: logging.Logger, stage: str) -> None:
+    """Log CPU RAM and CUDA VRAM for a pipeline boundary."""
+    usage = current_resource_usage()
+    logger.info(
+        "Memory %s: cpu_rss=%s gpu_allocated=%s gpu_reserved=%s",
+        stage,
+        _format_bytes(usage.cpu_rss_bytes),
+        _format_bytes(usage.gpu_allocated_bytes),
+        _format_bytes(usage.gpu_reserved_bytes),
+    )
+
+
+class PhaseTimer:
+    """Log duration and memory before/after one named pipeline phase."""
+
+    def __init__(self, logger: logging.Logger, name: str) -> None:
+        self.logger = logger
+        self.name = name
+        self.elapsed_seconds = 0.0
+        self._started_at = 0.0
+
+    def __enter__(self) -> "PhaseTimer":
+        self.logger.info("Starting %s", self.name)
+        log_resource_usage(self.logger, f"before {self.name}")
+        self._started_at = time.perf_counter()
+        return self
+
+    def __exit__(self, exception_type: object, exception: object, _traceback: object) -> None:
+        self.elapsed_seconds = time.perf_counter() - self._started_at
+        log_resource_usage(self.logger, f"after {self.name}")
+        if exception_type is None:
+            self.logger.info("Finished %s in %.2fs", self.name, self.elapsed_seconds)
+        else:
+            self.logger.error("Failed %s after %.2fs: %s", self.name, self.elapsed_seconds, exception)
+
+
+def _current_rss_bytes() -> int | None:
+    statm_path = Path("/proc/self/statm")
+    try:
+        resident_pages = int(statm_path.read_text(encoding="utf-8").split()[1])
+        return resident_pages * os.sysconf("SC_PAGE_SIZE")
+    except (FileNotFoundError, IndexError, OSError, ValueError):
+        return None
+
+
+def _format_bytes(value: int | None) -> str:
+    if value is None:
+        return "unavailable"
+    return f"{value / (1024 * 1024):.1f} MiB"
 
 
 def _mapping(raw: dict[str, Any], key: str) -> dict[str, Any]:
@@ -239,15 +354,6 @@ def _string(raw: dict[str, Any], key: str) -> str:
     value = raw.get(key)
     if not isinstance(value, str) or not value:
         raise ValueError(f"Configuration key '{key}' must be a non-empty string")
-    return value
-
-
-def _optional_string(raw: dict[str, Any], key: str) -> str | None:
-    value = raw.get(key)
-    if value is None:
-        return None
-    if not isinstance(value, str) or not value:
-        raise ValueError(f"Configuration key '{key}' must be a string or null")
     return value
 
 

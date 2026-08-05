@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
-import logging
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .magnitude import MagnitudePruner, MagnitudePruningConfig
-from .utils import ProjectSettings, configure_logging, load_settings
+from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
+from ..calibration.dataset import (
+    CalibrationCacheKey,
+    load_cached_statistics,
+    load_calibration_dataset,
+    save_cached_statistics,
+)
+from ..calibration.hooks import ActivationRecorder, CalibrationStatistics
 from ..io.checkpoint import (
     RunStorage,
     build_metadata,
@@ -17,7 +23,17 @@ from ..io.checkpoint import (
 from ..io.hf import HuggingFaceModelIO, release_model
 
 
-LOGGER = logging.getLogger(__name__)
+LOGGER = get_logger("compression.recipe")
+
+
+@dataclass(frozen=True)
+class CalibrationRun:
+    """Calibration output and its cache/timing provenance for one recipe run."""
+
+    statistics: CalibrationStatistics
+    cache_hit: bool
+    dataset_loading_seconds: float
+    calibration_seconds: float
 
 
 class CompressionRecipe:
@@ -44,19 +60,26 @@ class CompressionRecipe:
         sparsity: float | None = None,
     ) -> None:
         """Load a model, apply magnitude pruning, and save evaluator/local artifacts."""
+        total_timer = PhaseTimer(LOGGER, "compression recipe")
+        total_timer.__enter__()
         active_settings = self._settings_for_sparsity(sparsity)
         source_model = model_name or active_settings.model.base_model
-        model = self.model_io.load_model(source_model)
+        model: object | None = None
         try:
-            pruner = MagnitudePruner(
-                MagnitudePruningConfig(
-                    sparsity=active_settings.magnitude.sparsity,
-                    min_tensor_ndim=active_settings.magnitude.min_tensor_ndim,
+            with PhaseTimer(LOGGER, "model loading") as model_timer:
+                model = self.model_io.load_model(source_model)
+            calibration = self._calibrate(model, source_model, active_settings)
+            with PhaseTimer(LOGGER, "magnitude pruning") as pruning_timer:
+                pruner = MagnitudePruner(
+                    MagnitudePruningConfig(
+                        sparsity=active_settings.magnitude.sparsity,
+                        min_tensor_ndim=active_settings.magnitude.min_tensor_ndim,
+                    )
                 )
-            )
-            result = pruner.compress(model.state_dict())
+                result = pruner.compress(model.state_dict())
         finally:
-            del model
+            if model is not None:
+                del model
             release_model()
 
         storage = RunStorage(active_settings)
@@ -66,15 +89,29 @@ class CompressionRecipe:
             result=result,
             settings=active_settings,
             run_id=run_id,
+            calibration=calibration.statistics,
+            calibration_cache_hit=calibration.cache_hit,
+            runtime_seconds={
+                "model_loading": model_timer.elapsed_seconds,
+                "dataset_loading": calibration.dataset_loading_seconds,
+                "calibration": calibration.calibration_seconds,
+                "pruning": pruning_timer.elapsed_seconds,
+            },
         )
         payload = {
             "model_name": source_model,
             "state_dict": result.state_dict,
             "metadata": metadata,
         }
-        checkpoint_size = save_compressed_checkpoint(payload, output_path)
+        with PhaseTimer(LOGGER, "checkpoint serialization") as serialization_timer:
+            checkpoint_size = save_compressed_checkpoint(payload, output_path)
         metadata["checkpoint_size_bytes"] = checkpoint_size
-        storage.persist_compressed(output_path, metadata)
+        metadata["runtime_seconds"]["checkpoint_serialization"] = serialization_timer.elapsed_seconds
+        with PhaseTimer(LOGGER, "saving experiment metadata"):
+            storage.persist_compressed(output_path, metadata)
+        total_timer.__exit__(None, None, None)
+        metadata["runtime_seconds"]["total"] = total_timer.elapsed_seconds
+        storage.update_metadata(metadata)
         LOGGER.info(
             "Magnitude pruning complete: requested=%.4f achieved=%.4f",
             active_settings.magnitude.sparsity,
@@ -104,6 +141,69 @@ class CompressionRecipe:
         RunStorage(self.settings).persist_restored(output_path, metadata)
         LOGGER.info("Restoration complete: %s", output_path)
 
+    def _calibrate(
+        self,
+        model: object,
+        model_name: str,
+        settings: ProjectSettings,
+    ) -> CalibrationRun:
+        """Load cached linear activations or collect them with model inference."""
+        import torch
+        from tqdm.auto import tqdm
+        from transformers import AutoTokenizer
+
+        if not isinstance(model, torch.nn.Module):
+            raise TypeError("Calibration requires a torch.nn.Module")
+        calibration_settings = settings.calibration
+        cache_key = CalibrationCacheKey(
+            model_name=model_name,
+            dataset=calibration_settings.dataset,
+            split=calibration_settings.split,
+            samples=calibration_settings.samples,
+            max_length=calibration_settings.max_length,
+            seed=calibration_settings.seed,
+        )
+        cached_statistics = load_cached_statistics(settings.cache_path, cache_key)
+        if cached_statistics is not None:
+            return CalibrationRun(cached_statistics, True, 0.0, 0.0)
+
+        with PhaseTimer(LOGGER, "calibration dataset loading") as dataset_timer:
+            dataset = load_calibration_dataset(calibration_settings)
+        with PhaseTimer(LOGGER, "activation calibration") as calibration_timer:
+            LOGGER.info("Loading tokenizer for activation calibration")
+            tokenizer = AutoTokenizer.from_pretrained(
+                model_name,
+                trust_remote_code=settings.model.trust_remote_code,
+            )
+            input_device = _input_device(model)
+            was_training = model.training
+            model.eval()
+            try:
+                with ActivationRecorder() as recorder, torch.inference_mode():
+                    recorder.attach_linear_layers(model)
+                    for text in tqdm(
+                        dataset.samples,
+                        desc="Collecting activations",
+                        unit="sample",
+                    ):
+                        encoded = tokenizer(
+                            text,
+                            return_tensors="pt",
+                            truncation=True,
+                            max_length=calibration_settings.max_length,
+                        )
+                        model(**{name: value.to(input_device) for name, value in encoded.items()})
+                    statistics = recorder.statistics(len(dataset.samples))
+            finally:
+                model.train(was_training)
+        save_cached_statistics(settings.cache_path, cache_key, statistics)
+        return CalibrationRun(
+            statistics=statistics,
+            cache_hit=False,
+            dataset_loading_seconds=dataset_timer.elapsed_seconds,
+            calibration_seconds=calibration_timer.elapsed_seconds,
+        )
+
     def _settings_for_sparsity(self, sparsity: float | None) -> ProjectSettings:
         """Use the API override while retaining the YAML default when omitted."""
         if sparsity is None:
@@ -112,3 +212,15 @@ class CompressionRecipe:
             self.settings,
             magnitude=replace(self.settings.magnitude, sparsity=float(sparsity)),
         )
+
+
+def _input_device(model: object):
+    """Find the device used by the model's input embedding layer."""
+    import torch
+
+    if not isinstance(model, torch.nn.Module):
+        raise TypeError("Expected a torch.nn.Module")
+    embeddings = model.get_input_embeddings()
+    if embeddings is None or not hasattr(embeddings, "weight"):
+        raise ValueError("Model does not expose input embeddings for calibration")
+    return embeddings.weight.device

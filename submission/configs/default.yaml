@@ -10,6 +10,7 @@ magnitude_pruning:
 
 storage:
   root: models
+  cache_directory: cache
   latest_directory: latest
   best_directory: best
   archive_directory: archive
@@ -22,11 +23,12 @@ storage:
   performance_score_environment_variable: CS6013_EVALUATION_SCORE
 
 calibration:
-  dataset: null
-  split: null
-  text_field: null
-  num_samples: 0
+  dataset: AI-MO/NuminaMath-CoT
+  split: train
+  samples: 256
+  max_length: 2048
+  seed: 42
 
 logging:
   level: INFO
-  format: "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+  format: "[%(asctime)s] %(levelname)s %(name)s | %(message)s"

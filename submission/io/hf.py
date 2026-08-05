@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
-import logging
 from pathlib import Path
 from typing import Mapping
 
 import torch
 from transformers import AutoModelForCausalLM
 
-from ..compression.utils import ModelSettings
+from ..compression.utils import ModelSettings, get_logger
 
 
-LOGGER = logging.getLogger(__name__)
+LOGGER = get_logger("io.hf")
 
 
 class HuggingFaceModelIO:

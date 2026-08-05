@@ -1,6 +1,13 @@
-"""Reusable calibration data and activation-observation utilities."""
+"""Reusable calibration dataset, cache, and activation-observation utilities."""
 
-from .dataset import load_calibration_texts
-from .hooks import ActivationRecorder, ActivationSummary
+from .dataset import CalibrationCacheKey, CalibrationDataset, load_calibration_dataset
+from .hooks import ActivationRecorder, CalibrationStatistics, ModuleActivationStatistics
 
-__all__ = ["ActivationRecorder", "ActivationSummary", "load_calibration_texts"]
+__all__ = [
+    "ActivationRecorder",
+    "CalibrationCacheKey",
+    "CalibrationDataset",
+    "CalibrationStatistics",
+    "ModuleActivationStatistics",
+    "load_calibration_dataset",
+]

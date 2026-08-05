@@ -31,5 +31,5 @@ uv run python evaluation/eval_submission.py \
   --submission submission/code.py \
   --model Qwen/Qwen3.5-4B \
   --max-new-tokens 32000 \
-  --limit 5
+  --limit 1
 ```

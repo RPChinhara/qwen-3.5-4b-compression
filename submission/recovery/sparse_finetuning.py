@@ -143,6 +143,8 @@ def sparse_finetune(
     dataloader = _build_dataloader(dataset, settings)
     optimizer = _build_optimizer(model, settings)
 
+    start_epoch = 0
+
     if recovery_checkpoint_exists(settings):
         LOGGER.info("Loading sparse fine-tuning checkpoint")
 

@@ -10,7 +10,7 @@ from tqdm.auto import tqdm
 from transformers import AutoTokenizer
 
 from submission.compression.base import CompressionContext
-from submission.recovery.sparse_finetuning import sparse_finetune
+from submission.recovery import sparse_finetune
 
 from .magnitude import MagnitudePruner, MagnitudePruningConfig
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings

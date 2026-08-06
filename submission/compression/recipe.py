@@ -202,6 +202,14 @@ class CompressionRecipe:
                         )
                         model(**{name: value.to(input_device) for name, value in encoded.items()})
                     statistics = recorder.statistics(len(dataset.samples))
+
+                    layer_name, layer = next(iter(statistics.module_statistics.items()))
+                    LOGGER.info(
+                        "Example layer %s | mean_abs=%s | rms=%s",
+                        layer_name,
+                        tuple(layer.feature_mean_abs.shape),
+                        tuple(layer.feature_rms.shape),
+                    )
             finally:
                 model.train(was_training)
         save_cached_statistics(settings.cache_path, cache_key, statistics)

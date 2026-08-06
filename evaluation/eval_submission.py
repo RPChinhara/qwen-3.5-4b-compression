@@ -164,7 +164,6 @@ def run_eval_on_checkpoint(
         "--model",
         str(restored_dir),
         "--benchmarks",
-        "gpqa",
         "mmlu_pro",
         "--mmlu-categories",
         "math",

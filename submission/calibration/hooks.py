@@ -1,4 +1,8 @@
-"""Forward-hook activation measurement for every linear layer."""
+"""Collect feature-wise activation statistics for every Linear layer.
+
+Running sums are accumulated without storing individual activations,
+making the statistics reusable for activation-aware pruning methods.
+"""
 
 from __future__ import annotations
 
@@ -32,7 +36,7 @@ class ModuleActivationStatistics:
 
 @dataclass
 class CalibrationStatistics:
-    """Serializable activation statistics indexed by module name."""
+    """Feature-wise activation statistics for every calibrated Linear layer."""
 
     sample_count: int
     module_statistics: dict[str, ModuleActivationStatistics]
@@ -72,11 +76,15 @@ class ActivationRecorder:
 
     def statistics(self, sample_count: int) -> CalibrationStatistics:
         """Produce immutable module statistics from accumulated scalar totals."""
-        summaries = {}
+        summaries: dict[str, ModuleActivationStatistics] = {}
 
         for name in self._feature_abs_sum:
 
             tokens = self._token_count[name]
+
+            if tokens == 0:
+                LOGGER.warning("Layer %s observed zero tokens.", name)
+                continue
 
             feature_mean_abs = (
                 self._feature_abs_sum[name]
@@ -97,13 +105,13 @@ class ActivationRecorder:
 
                 token_count=tokens,
 
-                feature_abs_sum=self._feature_abs_sum[name],
+                feature_abs_sum=self._feature_abs_sum[name].clone(),
 
-                feature_sq_sum=self._feature_sq_sum[name],
+                feature_sq_sum=self._feature_sq_sum[name].clone(),
 
-                feature_mean_abs=feature_mean_abs,
+                feature_mean_abs=feature_mean_abs.clone(),
 
-                feature_rms=feature_rms,
+                feature_rms=feature_rms.clone(),
             )
 
             LOGGER.debug(
@@ -112,6 +120,11 @@ class ActivationRecorder:
                 tokens,
                 feature_mean_abs.numel(),
             )
+
+        LOGGER.info(
+            "Collected activation statistics for %d Linear layers.",
+            len(summaries),
+        )
 
         return CalibrationStatistics(
             sample_count=sample_count,

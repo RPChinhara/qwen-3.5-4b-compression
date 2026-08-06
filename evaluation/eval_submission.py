@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
-"""Evaluate a compression submission end-to-end on GPQA + MMLU-Pro (10 samples)."""
+"""Evaluate a compression submission end-to-end on MMLU-Pro Maths (10 samples)."""
 
 from __future__ import annotations
+
+import warnings
+
+warnings.filterwarnings(
+    "ignore",
+    message=".*register_constant.*Enum subclasses.*",
+)
 
 import argparse
 import importlib.util

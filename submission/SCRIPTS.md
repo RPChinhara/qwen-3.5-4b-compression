@@ -7,7 +7,7 @@ VECLIB_MAXIMUM_THREADS=16 \
 BLIS_NUM_THREADS=16 \
 TORCH_NUM_THREADS=16 \
 TOKENIZERS_PARALLELISM=false \
-uv run python evaluation/run_eval.py \
+uv run python -m evaluation.run_eval \
     --model Qwen/Qwen3.5-4B \
     --limit 5 \
     --benchmark mmlu_pro \
@@ -27,10 +27,9 @@ VECLIB_MAXIMUM_THREADS=16 \
 BLIS_NUM_THREADS=16 \
 TORCH_NUM_THREADS=16 \
 TOKENIZERS_PARALLELISM=false \
-uv run python evaluation/eval_submission.py \
+uv run python -m evaluation.eval_submission \
   --submission submission/code.py \
   --model Qwen/Qwen3.5-4B \
   --max-new-tokens 32000 \
-  --limit 1 \
-  --output-dir results \
+  --limit 5
 ```

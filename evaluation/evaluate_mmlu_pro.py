@@ -30,6 +30,10 @@ def build_mmlu_pro_examples(
     limit: int | None = None,
 ) -> list[EvalExample]:
     dataset = load_dataset("TIGER-Lab/MMLU-Pro", split=split)
+
+    if not categories:
+        categories = ['math']
+
     if categories:
         allowed = {c.lower() for c in categories}
         dataset = dataset.filter(lambda x: str(x["category"]).lower() in allowed)

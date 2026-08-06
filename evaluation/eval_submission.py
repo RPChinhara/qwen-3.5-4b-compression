@@ -166,6 +166,8 @@ def run_eval_on_checkpoint(
         "--benchmarks",
         "gpqa",
         "mmlu_pro",
+        "--mmlu-categories",
+        "math",
         "--limit",
         str(limit),
         "--output-dir",
@@ -269,7 +271,7 @@ def main() -> None:
     ensure_tokenizer(args.model, restored_dir)
     print_checkpoint_size(restored_dir)
 
-    print(f"[3/3] run_eval.py on {args.limit} samples (gpqa + mmlu_pro)")
+    print(f"[3/3] run_eval.py on {args.limit} math samples (MMLU-Pro)")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     run_eval_on_checkpoint(
         restored_dir,

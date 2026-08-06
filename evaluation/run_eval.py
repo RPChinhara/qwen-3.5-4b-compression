@@ -26,9 +26,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--benchmarks",
         nargs="+",
-        default=["gpqa", "mmlu_pro"],
+        default=["mmlu_pro"],
         choices=["gpqa", "mmlu_pro"],
         help="Which benchmarks to run",
+    )
+    parser.add_argument(
+        "--mmlu-categories",
+        nargs="*",
+        default=["math"],
+        help="MMLU-Pro categories (default: math)",
     )
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--dtype", default="bfloat16", choices=["bfloat16", "float16", "float32"])
@@ -87,7 +93,7 @@ def main() -> None:
         )
 
     if "mmlu_pro" in args.benchmarks:
-        examples = build_mmlu_pro_examples(split=args.mmlu_split, limit=args.limit)
+        examples = build_mmlu_pro_examples(split=args.mmlu_split, categories=args.mmlu_categories, limit=args.limit)
         print(f"[mmlu_pro] Evaluating {len(examples)} examples")
         predictions = run_multiple_choice_eval(
             examples,
@@ -96,7 +102,7 @@ def main() -> None:
             max_new_tokens=args.max_new_tokens,
             temperature=args.temperature,
             batch_size=args.batch_size,
-            desc="MMLU-Pro",
+            desc="MMLU-Pro (Math)" if args.mmlu_categories == ["math"] else "MMLU-Pro",
         )
         summary = summarize_predictions(predictions)
         category_stats = per_category_accuracy(predictions)
@@ -105,7 +111,7 @@ def main() -> None:
             f"({summary['num_correct']}/{summary['num_examples']})"
         )
         save_results(
-            args.output_dir / "mmlu_pro.json",
+            args.output_dir / "mmlu_pro_math.json" if args.mmlu_categories == ["math"] else "mmlu_pro.json" ,
             benchmark="mmlu_pro",
             model_name=args.model,
             summary=summary,

@@ -19,6 +19,8 @@ from transformers import AutoTokenizer
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import DEFAULT_MODEL, configure_logging
+from submission.io.checkpoint import RunStorage
+from submission.compression.recipe import CompressionRecipe
 
 
 def count_total_size(state_dict: Mapping[str, torch.Tensor]) -> dict[str, float | int]:
@@ -242,6 +244,10 @@ def main() -> None:
     submission = load_submission(args.submission)
     print(f"[submission] Loaded from {Path(args.submission).resolve()}")
 
+    recipe = CompressionRecipe.from_default_config()
+
+    storage = RunStorage(recipe.settings)
+
     work_dir = args.work_dir
     if work_dir is None:
         work_dir = Path(tempfile.mkdtemp(prefix="eval_submission_", dir="/tmp"))
@@ -282,6 +288,8 @@ def main() -> None:
         device_map=args.device_map,
         verbose=args.verbose,
     )
+
+    storage.record_evaluation(args.output_dir)
 
     print(f"[done] Results in {args.output_dir.resolve()}")
     print(f"[done] Intermediate checkpoints in {work_dir}")

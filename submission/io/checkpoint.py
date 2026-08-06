@@ -18,6 +18,12 @@ from tqdm.auto import tqdm
 from ..compression.base import CompressionResult
 from ..compression.utils import ProjectSettings, get_logger
 from ..calibration.hooks import CalibrationStatistics
+from .evaluation import (
+    copy_results,
+    load_results,
+    update_metadata,
+    evaluation_score,
+)
 
 
 LOGGER = get_logger("io.checkpoint")
@@ -106,7 +112,7 @@ def build_metadata(
 
         "git_commit": _git_commit(settings.project_root),
 
-        "performance_score": _performance_score(settings),
+        "evaluation": {},
     }
 
     return metadata
@@ -154,6 +160,8 @@ class RunStorage:
 
     def __init__(self, settings: ProjectSettings) -> None:
         self.settings = settings
+        self.latest_dir = self.settings.latest_path
+        
 
     def begin_run(self) -> str:
         """Archive the previous latest run and initialise storage for a new one."""
@@ -162,6 +170,7 @@ class RunStorage:
         latest.mkdir(parents=True, exist_ok=True)
         (latest / self.settings.storage.compressed_directory).mkdir(exist_ok=True)
         (latest / self.settings.storage.restored_directory).mkdir(exist_ok=True)
+        (latest / "evaluation").mkdir(exist_ok=True)
         return create_run_id()
 
     def persist_compressed(
@@ -198,8 +207,46 @@ class RunStorage:
         destination = latest / self.settings.storage.restored_directory
         self._replace_directory(source, destination)
         self._write_metadata(latest, metadata)
-        self._update_best_if_improved(metadata)
         LOGGER.info("Saved permanent restored checkpoint: %s", destination)
+
+    def record_evaluation(
+        self,
+        results_directory: str | Path,
+    ) -> None:
+        """
+        Persist evaluation artifacts, update metadata and refresh the best model.
+        """
+
+        evaluation_dir = self.latest_dir / "evaluation"
+
+        copy_results(
+            results_directory,
+            evaluation_dir,
+        )
+
+        metadata_path = self.latest_dir / "metadata.json"
+
+        if not metadata_path.is_file():
+            raise FileNotFoundError(metadata_path)
+
+        with metadata_path.open("r", encoding="utf-8") as file:
+            metadata = json.load(file)
+
+        results = load_results(results_directory)
+
+        metadata = update_metadata(
+            metadata,
+            results,
+        )
+
+        self._write_metadata(
+            self.latest_dir,
+            metadata,
+        )
+
+        LOGGER.info("Updated metadata with evaluation results.")
+
+        self._update_best_from_evaluation(metadata)
 
     def update_metadata(self, metadata: Mapping[str, Any]) -> None:
         """Update latest metadata without recopying a large checkpoint."""
@@ -229,22 +276,51 @@ class RunStorage:
             shutil.rmtree(obsolete)
             LOGGER.info("Removed old archive: %s", obsolete)
 
-    def _update_best_if_improved(self, metadata: Mapping[str, Any]) -> None:
-        best = self.settings.best_path
-        best_metadata = self._read_metadata(best)
-        candidate_score = _as_score(metadata.get("performance_score"))
-        best_score = _as_score(
-            best_metadata.get("performance_score") if best_metadata is not None else None
-        )
-        should_replace = best_metadata is None or (
-            candidate_score is not None
-            and (best_score is None or candidate_score > best_score)
-        )
-        if not should_replace:
+    def _update_best_from_evaluation(
+        self,
+        candidate_metadata: dict,
+    ) -> None:
+        """
+        Replace the current best experiment if the evaluation score improves.
+        """
+
+        candidate_score = evaluation_score(candidate_metadata)
+
+        if candidate_score is None:
+            LOGGER.warning(
+                "Candidate run has no evaluation score; "
+                "best model not updated."
+            )
             return
 
-        self._replace_directory(self.settings.latest_path, best)
-        LOGGER.info("Updated best model artifacts: %s", best)
+        best_metadata_path = (
+            self.settings.best_path
+            / self.settings.storage.metadata_filename
+        )
+
+        if not best_metadata_path.exists():
+            LOGGER.info("No previous best model found.")
+            self._replace_best()
+            return
+
+        with best_metadata_path.open("r", encoding="utf-8") as file:
+            best_metadata = json.load(file)
+
+        best_score = evaluation_score(best_metadata)
+
+        if best_score is None or candidate_score > best_score:
+            LOGGER.info(
+                "New best model %.4f > %.4f",
+                candidate_score,
+                best_score if best_score is not None else float("-inf"),
+            )
+            self._replace_best()
+        else:
+            LOGGER.info(
+                "Best model unchanged (%.4f >= %.4f)",
+                best_score,
+                candidate_score,
+            )
 
     def _write_metadata(self, directory: Path, metadata: Mapping[str, Any]) -> None:
         directory.mkdir(parents=True, exist_ok=True)
@@ -262,6 +338,17 @@ class RunStorage:
         if not isinstance(raw, dict):
             raise ValueError(f"Best metadata at {path} must be a JSON object")
         return raw
+
+    def _replace_best(self) -> None:
+        self._replace_directory(
+            self.settings.latest_path,
+            self.settings.best_path,
+        )
+
+        LOGGER.info(
+            "Updated best experiment: %s",
+            self.settings.best_path,
+        )
 
     @staticmethod
     def _replace_directory(source: Path, destination: Path) -> None:
@@ -291,24 +378,3 @@ def _git_commit(project_root: Path) -> str | None:
     except (OSError, subprocess.CalledProcessError):
         return None
     return result.stdout.strip() or None
-
-
-def _performance_score(settings: ProjectSettings) -> float | None:
-    raw_score = os.getenv(settings.storage.performance_score_environment_variable)
-    if raw_score is None or not raw_score.strip():
-        return None
-    try:
-        return float(raw_score)
-    except ValueError:
-        LOGGER.warning(
-            "Ignoring non-numeric %s value: %r",
-            settings.storage.performance_score_environment_variable,
-            raw_score,
-        )
-        return None
-
-
-def _as_score(value: object) -> float | None:
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return float(value)
-    return None

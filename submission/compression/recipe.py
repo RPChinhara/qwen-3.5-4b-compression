@@ -5,7 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+import torch
+from tqdm.auto import tqdm
+from transformers import AutoTokenizer
+
 from submission.compression.base import CompressionContext
+from submission.recovery.sparse_finetuning import sparse_finetune
 
 from .magnitude import MagnitudePruner, MagnitudePruningConfig
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
@@ -85,6 +90,26 @@ class CompressionRecipe:
                 )
 
                 result = pruner.compress(context)
+
+                # Update the live model with the pruned weights
+                model.load_state_dict(result.state_dict)
+
+            with PhaseTimer(LOGGER, "sparse fine-tuning") as recovery_timer:
+                calibration_settings = active_settings.calibration
+                tokenizer = AutoTokenizer.from_pretrained(
+                    source_model,
+                    trust_remote_code=active_settings.model.trust_remote_code,
+                )
+                dataset = load_calibration_dataset(calibration_settings)
+
+                sparse_finetune(
+                    model=model,
+                    tokenizer=tokenizer,
+                    dataset=dataset,
+                    masks=result.masks,
+                    settings=active_settings,
+                )
+
         finally:
             if model is not None:
                 del model
@@ -156,9 +181,6 @@ class CompressionRecipe:
         settings: ProjectSettings,
     ) -> CalibrationRun:
         """Load cached linear activations or collect them with model inference."""
-        import torch
-        from tqdm.auto import tqdm
-        from transformers import AutoTokenizer
 
         if not isinstance(model, torch.nn.Module):
             raise TypeError("Calibration requires a torch.nn.Module")
@@ -232,8 +254,6 @@ class CompressionRecipe:
 
 def _input_device(model: object):
     """Find the device used by the model's input embedding layer."""
-    import torch
-
     if not isinstance(model, torch.nn.Module):
         raise TypeError("Expected a torch.nn.Module")
     get_input_embeddings = getattr(model, "get_input_embeddings", None)

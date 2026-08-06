@@ -46,6 +46,7 @@ class MagnitudePruner(CompressionMethod):
         prunable_parameters = 0
         zero_parameters = 0
         newly_pruned_parameters = 0
+        masks: dict[str, torch.Tensor] = {}
 
         LOGGER.info(
             "Magnitude pruning %.1f%% sparsity on %d tensors",
@@ -61,7 +62,8 @@ class MagnitudePruner(CompressionMethod):
         ):
             total_parameters += tensor.numel()
             if self._is_prunable(tensor):
-                pruned, zeros, newly_pruned = self._prune_tensor(tensor)
+                pruned, keep_mask, zeros, newly_pruned = self._prune_tensor(tensor)
+                masks[name] = keep_mask
                 compressed[name] = pruned
                 prunable_parameters += tensor.numel()
                 zero_parameters += zeros
@@ -82,26 +84,31 @@ class MagnitudePruner(CompressionMethod):
                 zero_parameters=zero_parameters,
                 newly_pruned_parameters=newly_pruned_parameters,
             ),
+            masks=masks
         )
 
     def _is_prunable(self, tensor: torch.Tensor) -> bool:
         """Select floating-point weight tensors, excluding vectors and scalars."""
         return tensor.is_floating_point() and tensor.ndim >= self.config.min_tensor_ndim
 
-    def _prune_tensor(self, tensor: torch.Tensor) -> tuple[torch.Tensor, int, int]:
+    def _prune_tensor(self, tensor: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, int, int]:
         """Return a CPU tensor with its smallest magnitudes set to zero."""
         source = self._identity.apply(tensor)
         values_to_prune = int(source.numel() * self.config.sparsity)
         if values_to_prune == 0:
-            return source, int(torch.count_nonzero(source == 0).item()), 0
+            keep_mask = torch.ones_like(source, dtype=torch.bool)
+            zeros = int(torch.count_nonzero(source == 0).item())
+            return source, keep_mask, zeros, 0
         if values_to_prune == source.numel():
             newly_pruned = int(torch.count_nonzero(source).item())
-            return torch.zeros_like(source), source.numel(), newly_pruned
+            keep_mask = torch.zeros_like(source, dtype=torch.bool)
+            return torch.zeros_like(source), keep_mask, source.numel(), newly_pruned
 
         magnitudes = source.to(dtype=torch.float32).abs().reshape(-1)
         threshold = torch.kthvalue(magnitudes, values_to_prune).values
         zero_mask = source.abs() <= threshold.to(dtype=source.dtype)
         pruned = source.masked_fill(zero_mask, 0)
         zeros = int(torch.count_nonzero(pruned == 0).item())
+        keep_mask = (~zero_mask).to(dtype=torch.bool)
         newly_pruned = int(torch.count_nonzero((source != 0) & zero_mask).item())
-        return pruned, zeros, newly_pruned
+        return pruned, keep_mask, zeros, newly_pruned

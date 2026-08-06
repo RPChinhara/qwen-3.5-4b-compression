@@ -32,3 +32,10 @@ calibration:
 logging:
   level: INFO
   format: "[%(asctime)s] %(levelname)s %(name)s | %(message)s"
+
+finetune:
+  epochs: 1
+  batch_size: 8
+  learning_rate: 1e-5
+  weight_decay: 0.0
+  max_grad_norm: 1.0

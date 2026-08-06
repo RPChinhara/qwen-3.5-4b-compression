@@ -75,6 +75,8 @@ class CompressionResult:
 
     statistics: PruningStatistics
 
+    masks: dict[str, torch.Tensor] = field(default_factory=dict)
+
 
 # ---------------------------------------------------------------------
 # Compression interface

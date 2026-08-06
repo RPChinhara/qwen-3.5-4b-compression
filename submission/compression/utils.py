@@ -46,6 +46,13 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "level": "INFO",
         "format": "%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     },
+    "finetune": {
+        "epochs": 1,
+        "batch_size": 8,
+        "learning_rate": 1e-5,
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+    },
 }
 
 
@@ -103,6 +110,14 @@ class LoggingSettings:
     level: str
     format: str
 
+@dataclass(frozen=True)
+class FineTuningSettings:
+    epochs: int
+    batch_size: int
+    learning_rate: float
+    weight_decay: float
+    max_grad_norm: float
+
 
 @dataclass(frozen=True)
 class ProjectSettings:
@@ -115,6 +130,7 @@ class ProjectSettings:
     storage: StorageSettings
     calibration: CalibrationSettings
     logging: LoggingSettings
+    finetune: FineTuningSettings
 
     @property
     def latest_path(self) -> Path:
@@ -170,6 +186,7 @@ def _load_settings(path: Path) -> ProjectSettings:
     storage_raw = _mapping(raw, "storage")
     calibration_raw = _mapping(raw, "calibration")
     logging_raw = _mapping(raw, "logging")
+    finetune_raw = _mapping(raw, "finetune")
     storage_root = project_root / _string(storage_raw, "root")
 
     return ProjectSettings(
@@ -212,6 +229,13 @@ def _load_settings(path: Path) -> ProjectSettings:
             level=_string(logging_raw, "level"),
             format=_string(logging_raw, "format"),
         ),
+        finetune=FineTuningSettings(
+            epochs=_integer(finetune_raw, "epochs"),
+            batch_size=_integer(finetune_raw, "batch_size"),
+            learning_rate=_number(finetune_raw, "learning_rate"),
+            weight_decay=_number(finetune_raw, "weight_decay"),
+            max_grad_norm=_number(finetune_raw, "max_grad_norm"),
+        ),
     )
 
 
@@ -241,23 +265,7 @@ def configure_logging(settings: LoggingSettings) -> None:
     if project_logger.handlers:
         return
     handler = logging.StreamHandler()
-    try:
-        from colorlog import ColoredFormatter
-
-        handler.setFormatter(
-            ColoredFormatter(
-                "%(log_color)s" + settings.format,
-                log_colors={
-                    "DEBUG": "cyan",
-                    "INFO": "green",
-                    "WARNING": "yellow",
-                    "ERROR": "red",
-                    "CRITICAL": "red,bg_white",
-                },
-            )
-        )
-    except ImportError:
-        handler.setFormatter(logging.Formatter(settings.format))
+    handler.setFormatter(logging.Formatter(settings.format))
     project_logger.addHandler(handler)
 
 

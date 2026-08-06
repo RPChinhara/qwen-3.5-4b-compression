@@ -77,6 +77,7 @@ def main() -> None:
             batch_size=args.batch_size,
             valid_letters=["A", "B", "C", "D"],
             desc="GPQA Diamond",
+            checkpoint_path=args.output_dir / "gpqa_diamond.responses.jsonl",
         )
         summary = summarize_predictions(predictions)
         print(
@@ -102,7 +103,14 @@ def main() -> None:
             max_new_tokens=args.max_new_tokens,
             temperature=args.temperature,
             batch_size=args.batch_size,
-            desc="MMLU-Pro (Math)" if args.mmlu_categories == ["math"] else "MMLU-Pro",
+            desc="MMLU-Pro (Math)"
+            if args.mmlu_categories == ["math"]
+            else "MMLU-Pro",
+            checkpoint_path=args.output_dir / (
+                "mmlu_pro_math.responses.jsonl"
+                if args.mmlu_categories == ["math"]
+                else "mmlu_pro.responses.jsonl"
+            ),
         )
         summary = summarize_predictions(predictions)
         category_stats = per_category_accuracy(predictions)

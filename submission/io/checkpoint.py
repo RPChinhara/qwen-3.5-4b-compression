@@ -39,18 +39,49 @@ def build_metadata(
     calibration_cache_hit: bool = False,
     runtime_seconds: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Build the metadata record required for a reproducible experiment."""
+    """Build reproducible experiment metadata."""
+
     statistics = result.statistics
-    calibration = calibration or CalibrationStatistics(sample_count=0, module_statistics={})
-    return {
+
+    calibration_info: dict[str, Any] = {
+        "dataset": settings.calibration.dataset,
+        "split": settings.calibration.split,
+        "requested_samples": settings.calibration.samples,
+        "max_length": settings.calibration.max_length,
+        "seed": settings.calibration.seed,
+        "cache_hit": calibration_cache_hit,
+        "collected_samples": 0,
+        "linear_layers": 0,
+        "tokens_processed": 0,
+    }
+
+    if calibration is not None:
+
+        calibration_info["collected_samples"] = calibration.sample_count
+
+        calibration_info["linear_layers"] = len(
+            calibration.module_statistics
+        )
+
+        calibration_info["tokens_processed"] = sum(
+            module.token_count
+            for module in calibration.module_statistics.values()
+        )
+
+    metadata = {
         "timestamp": datetime.now(UTC).isoformat(),
+
         "run_id": run_id,
+
         "base_model": model_name,
+
         "compression_method": "magnitude_pruning",
+
         "compression_parameters": {
             "sparsity": settings.magnitude.sparsity,
             "min_tensor_ndim": settings.magnitude.min_tensor_ndim,
         },
+
         "sparsity": {
             "requested": settings.magnitude.sparsity,
             "achieved": statistics.achieved_sparsity,
@@ -58,27 +89,27 @@ def build_metadata(
             "zero_parameters": statistics.zero_parameters,
             "newly_pruned_parameters": statistics.newly_pruned_parameters,
         },
+
         "checkpoint_size_bytes": None,
+
         "parameter_count": statistics.total_parameters,
+
         "dtype": settings.model.dtype,
-        "calibration_dataset": settings.calibration.dataset,
-        "calibration_samples": settings.calibration.samples,
-        "calibration": {
-            "dataset": settings.calibration.dataset,
-            "split": settings.calibration.split,
-            "requested_samples": settings.calibration.samples,
-            "collected_samples": calibration.sample_count,
-            "max_length": settings.calibration.max_length,
-            "seed": settings.calibration.seed,
-            "cache_hit": calibration_cache_hit,
-            "linear_layers": len(calibration.module_statistics),
-        },
+
+        "calibration": calibration_info,
+
         "runtime_seconds": dict(runtime_seconds or {}),
+
         "torch_version": torch.__version__,
+
         "transformers_version": _package_version("transformers"),
+
         "git_commit": _git_commit(settings.project_root),
+
         "performance_score": _performance_score(settings),
     }
+
+    return metadata
 
 
 def save_compressed_checkpoint(

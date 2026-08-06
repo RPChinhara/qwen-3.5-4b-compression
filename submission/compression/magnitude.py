@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Mapping
 
 import torch
 from tqdm.auto import tqdm
 
-from .base import CompressionMethod, CompressionResult, PruningStatistics
+from .base import CompressionMethod, CompressionResult, PruningStatistics, CompressionContext
 from .identity import IdentityTransform
 from .utils import get_logger
 
@@ -39,13 +38,20 @@ class MagnitudePruner(CompressionMethod):
         self.config = config
         self._identity = IdentityTransform()
 
-    def compress(self, state_dict: Mapping[str, torch.Tensor]) -> CompressionResult:
+    def compress(self, context: CompressionContext) -> CompressionResult:
         """Prune eligible tensors and preserve all remaining state losslessly."""
+        state_dict = context.state_dict
         compressed: dict[str, torch.Tensor] = {}
         total_parameters = 0
         prunable_parameters = 0
         zero_parameters = 0
         newly_pruned_parameters = 0
+
+        LOGGER.info(
+            "Magnitude pruning %.1f%% sparsity on %d tensors",
+            self.config.sparsity * 100,
+            len(state_dict),
+        )
 
         for name, tensor in tqdm(
             state_dict.items(),

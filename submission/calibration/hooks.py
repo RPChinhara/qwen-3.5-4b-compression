@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
-import math
-from typing import Any
+from dataclasses import dataclass
 
 import torch
 
@@ -14,60 +12,46 @@ from ..compression.utils import get_logger
 LOGGER = get_logger("calibration.hooks")
 
 
-@dataclass(frozen=True)
+@dataclass
 class ModuleActivationStatistics:
-    """Streaming activation statistics for one named ``nn.Linear`` module."""
+    """Feature-wise activation statistics for one nn.Linear layer."""
 
     module_name: str
+
     sample_count: int
     call_count: int
-    element_count: int
-    mean_absolute_activation: float
-    l2_norm: float
+
+    token_count: int
+
+    feature_abs_sum: torch.Tensor
+    feature_sq_sum: torch.Tensor
+
+    feature_mean_abs: torch.Tensor
+    feature_rms: torch.Tensor
 
 
-@dataclass(frozen=True)
+@dataclass
 class CalibrationStatistics:
     """Serializable activation statistics indexed by module name."""
 
     sample_count: int
     module_statistics: dict[str, ModuleActivationStatistics]
 
-    def to_dict(self) -> dict[str, Any]:
-        """Convert this immutable record into JSON-compatible data."""
-        return {
-            "sample_count": self.sample_count,
-            "module_statistics": {
-                name: asdict(statistics)
-                for name, statistics in self.module_statistics.items()
-            },
-        }
-
-    @classmethod
-    def from_dict(cls, payload: dict[str, Any]) -> "CalibrationStatistics":
-        """Reconstruct statistics loaded from a calibration cache file."""
-        modules = payload.get("module_statistics")
-        if not isinstance(modules, dict):
-            raise ValueError("Calibration cache is missing module_statistics")
-        return cls(
-            sample_count=int(payload["sample_count"]),
-            module_statistics={
-                name: ModuleActivationStatistics(**values)
-                for name, values in modules.items()
-                if isinstance(name, str) and isinstance(values, dict)
-            },
-        )
-
 
 class ActivationRecorder:
     """Collect input-activation summaries without retaining activation tensors."""
 
     def __init__(self) -> None:
-        self._absolute_sums: dict[str, float] = {}
-        self._squared_sums: dict[str, float] = {}
-        self._elements: dict[str, int] = {}
+        self._feature_abs_sum: dict[str, torch.Tensor] = {}
+
+        self._feature_sq_sum: dict[str, torch.Tensor] = {}
+
+        self._token_count: dict[str, int] = {}
+
         self._samples: dict[str, int] = {}
+
         self._calls: dict[str, int] = {}
+
         self._handles: list[torch.utils.hooks.RemovableHandle] = []
 
     def attach_linear_layers(self, model: torch.nn.Module) -> int:
@@ -88,27 +72,51 @@ class ActivationRecorder:
 
     def statistics(self, sample_count: int) -> CalibrationStatistics:
         """Produce immutable module statistics from accumulated scalar totals."""
-        summaries = {
-            name: ModuleActivationStatistics(
+        summaries = {}
+
+        for name in self._feature_abs_sum:
+
+            tokens = self._token_count[name]
+
+            feature_mean_abs = (
+                self._feature_abs_sum[name]
+                / tokens
+            )
+
+            feature_rms = torch.sqrt(
+                self._feature_sq_sum[name]
+                / tokens
+            )
+
+            summaries[name] = ModuleActivationStatistics(
                 module_name=name,
+
                 sample_count=self._samples[name],
+
                 call_count=self._calls[name],
-                element_count=self._elements[name],
-                mean_absolute_activation=self._absolute_sums[name] / self._elements[name],
-                l2_norm=math.sqrt(self._squared_sums[name]),
+
+                token_count=tokens,
+
+                feature_abs_sum=self._feature_abs_sum[name],
+
+                feature_sq_sum=self._feature_sq_sum[name],
+
+                feature_mean_abs=feature_mean_abs,
+
+                feature_rms=feature_rms,
             )
-            for name in self._calls
-            if self._elements[name]
-        }
-        for name, summary in summaries.items():
+
             LOGGER.debug(
-                "Activation %s: samples=%d mean_abs=%.6f l2=%.6f",
+                "Layer %-60s tokens=%8d hidden_dim=%5d",
                 name,
-                summary.sample_count,
-                summary.mean_absolute_activation,
-                summary.l2_norm,
+                tokens,
+                feature_mean_abs.numel(),
             )
-        return CalibrationStatistics(sample_count=sample_count, module_statistics=summaries)
+
+        return CalibrationStatistics(
+            sample_count=sample_count,
+            module_statistics=summaries,
+        )
 
     def close(self) -> None:
         """Remove every registered hook."""
@@ -125,22 +133,63 @@ class ActivationRecorder:
         self.close()
 
     def _hook(self, name: str):
+        """Create a forward hook that accumulates feature-wise activation statistics."""
         def observe(
             _module: torch.nn.Module,
             inputs: tuple[object, ...],
             _output: object,
         ) -> None:
+
             tensor = _first_tensor(inputs)
+
             if tensor is None or tensor.numel() == 0:
                 LOGGER.warning("Skipped empty activation for layer %s", name)
                 return
-            values = tensor.detach().to(dtype=torch.float32)
-            batch_samples = values.shape[0] if values.ndim else 1
-            self._calls[name] = self._calls.get(name, 0) + 1
-            self._samples[name] = self._samples.get(name, 0) + batch_samples
-            self._elements[name] = self._elements.get(name, 0) + values.numel()
-            self._absolute_sums[name] = self._absolute_sums.get(name, 0.0) + values.abs().sum().item()
-            self._squared_sums[name] = self._squared_sums.get(name, 0.0) + values.square().sum().item()
+
+            values = tensor.detach().to(torch.float32)
+
+            #
+            # Convert activations to shape:
+            #
+            # (tokens, hidden_dim)
+            #
+            if values.ndim == 1:
+                values = values.unsqueeze(0)
+
+            elif values.ndim > 2:
+                values = values.reshape(-1, values.shape[-1])
+
+            tokens = values.shape[0]
+
+            feature_abs = values.abs().sum(dim=0).cpu()
+
+            feature_sq = values.square().sum(dim=0).cpu()
+
+            batch_samples = tensor.shape[0] if tensor.ndim > 0 else 1
+
+            if name not in self._feature_abs_sum:
+
+                self._feature_abs_sum[name] = feature_abs.clone()
+
+                self._feature_sq_sum[name] = feature_sq.clone()
+
+                self._token_count[name] = tokens
+
+                self._samples[name] = batch_samples
+
+                self._calls[name] = 1
+
+            else:
+
+                self._feature_abs_sum[name] += feature_abs
+
+                self._feature_sq_sum[name] += feature_sq
+
+                self._token_count[name] += tokens
+
+                self._samples[name] += batch_samples
+
+                self._calls[name] += 1
 
         return observe
 

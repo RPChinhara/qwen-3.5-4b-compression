@@ -10,6 +10,8 @@ import re
 from typing import Any
 
 from tqdm.auto import tqdm
+import torch
+
 
 from ..compression.utils import CalibrationSettings, get_logger
 from .hooks import CalibrationStatistics
@@ -48,7 +50,7 @@ class CalibrationCacheKey:
         return (
             f"{_slug(self.model_name)}__{_slug(self.dataset)}__{_slug(self.split)}"
             f"__samples-{self.samples}__max-length-{self.max_length}"
-            f"__seed-{self.seed}__{self.digest}.json"
+            f"__seed-{self.seed}__{self.digest}.pt"
         )
 
 
@@ -92,23 +94,42 @@ def load_cached_statistics(
     cache_directory: Path,
     key: CalibrationCacheKey,
 ) -> CalibrationStatistics | None:
-    """Load matching cached statistics, or return ``None`` for a cache miss."""
+    """Load cached calibration statistics."""
+
     path = cache_path(cache_directory, key)
-    if not path.is_file():
-        LOGGER.warning("Calibration cache miss: %s", path.name)
+
+    if not path.exists():
+        LOGGER.info("Calibration cache miss: %s", path.name)
         return None
+
     try:
-        with path.open("r", encoding="utf-8") as cache_file:
-            payload = json.load(cache_file)
-        if payload.get("cache_key") != asdict(key):
-            LOGGER.warning("Calibration cache configuration mismatch: %s", path.name)
+        payload = torch.load(path, map_location="cpu")
+
+        if payload["cache_key"] != asdict(key):
+            LOGGER.warning(
+                "Calibration cache configuration mismatch: %s",
+                path.name,
+            )
             return None
-        statistics = CalibrationStatistics.from_dict(payload["statistics"])
-    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
-        LOGGER.warning("Ignoring invalid calibration cache %s: %s", path.name, error)
+
+        statistics = payload["statistics"]
+
+        LOGGER.info(
+            "Loaded calibration cache: %s",
+            path.name,
+        )
+
+        return statistics
+
+    except Exception as error:
+
+        LOGGER.warning(
+            "Ignoring invalid calibration cache %s: %s",
+            path.name,
+            error,
+        )
+
         return None
-    LOGGER.info("Loaded calibration cache: %s", path.name)
-    return statistics
 
 
 def save_cached_statistics(
@@ -116,14 +137,24 @@ def save_cached_statistics(
     key: CalibrationCacheKey,
     statistics: CalibrationStatistics,
 ) -> Path:
-    """Persist activation statistics for the exact calibration configuration."""
+    """Persist calibration statistics."""
+
     cache_directory.mkdir(parents=True, exist_ok=True)
+
     path = cache_path(cache_directory, key)
-    payload = {"cache_key": asdict(key), "statistics": statistics.to_dict()}
-    with path.open("w", encoding="utf-8") as cache_file:
-        json.dump(payload, cache_file, indent=2, sort_keys=True)
-        cache_file.write("\n")
-    LOGGER.info("Saved calibration cache: %s", path)
+
+    payload = {
+        "cache_key": asdict(key),
+        "statistics": statistics,
+    }
+
+    torch.save(payload, path)
+
+    LOGGER.info(
+        "Saved calibration cache: %s",
+        path.name,
+    )
+
     return path
 
 

@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from submission.compression.base import CompressionContext
+
 from .magnitude import MagnitudePruner, MagnitudePruningConfig
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
 from ..calibration.dataset import (
@@ -76,7 +78,13 @@ class CompressionRecipe:
                         min_tensor_ndim=active_settings.magnitude.min_tensor_ndim,
                     )
                 )
-                result = pruner.compress(model.state_dict())
+                context = CompressionContext(
+                    model=model,
+                    state_dict=model.state_dict(),
+                    calibration=calibration.statistics,
+                )
+
+                result = pruner.compress(context)
         finally:
             if model is not None:
                 del model
@@ -220,7 +228,10 @@ def _input_device(model: object):
 
     if not isinstance(model, torch.nn.Module):
         raise TypeError("Expected a torch.nn.Module")
-    embeddings = model.get_input_embeddings()
+    get_input_embeddings = getattr(model, "get_input_embeddings", None)
+    if not callable(get_input_embeddings):
+        raise ValueError("Model does not expose input embeddings for calibration")
+    embeddings: object = get_input_embeddings()
     if embeddings is None or not hasattr(embeddings, "weight"):
         raise ValueError("Model does not expose input embeddings for calibration")
-    return embeddings.weight.device
+    return getattr(embeddings, "weight").device

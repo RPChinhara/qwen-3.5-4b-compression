@@ -323,7 +323,7 @@ def run_multiple_choice_eval(
                 max_new_tokens=max_new_tokens,
                 temperature=temperature,
                 batch_size=len(batch_prompts),
-                show_progress=False
+                show_progress=False,
                 desc=f"{desc} batch",
             )
 

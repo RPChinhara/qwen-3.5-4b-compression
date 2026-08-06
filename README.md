@@ -1,8 +1,6 @@
-# efficient_ai_CS6013_2026Fall
+# Efficient AI CS6013 2026 Fall (IITB)
 
-This repository develops one CS6013 model-compression recipe incrementally.
-The current method is magnitude pruning; its implementation and experiment
-workflow are documented in [submission/README.md](submission/README.md).
+This repository develops a CS6013: Efficient AI model-compression recipe for Qwen3.5-4B and tests on the math domain.
 Omit `--sparsity` to use `submission/configs/default.yaml`, or provide it for
 a one-off experiment override.
 
@@ -15,5 +13,5 @@ python evaluation/eval_submission.py \
 ```
 
 This compresses the model with the submission, restores it to HF format, then
-runs GPQA Diamond and MMLU-Pro (default: 10 samples each). Use `--limit 1` for a
+runs MMLU-Pro Math (default: 10 samples each). Use `--limit 1` for a
 smoke test.

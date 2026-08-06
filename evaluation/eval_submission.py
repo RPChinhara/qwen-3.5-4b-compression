@@ -96,7 +96,7 @@ def load_submission(submission: str | Path) -> ModuleType:
     return module
 
 
-def print_checkpoint_size(checkpoint_path: Path) -> None:
+def print_checkpoint_size(checkpoint_path: Path) -> dict[str, float | int] | None:
     """Print on-disk size and parameter/dtype aggregate size when possible."""
     if checkpoint_path.is_file():
         disk_bytes = checkpoint_path.stat().st_size
@@ -119,6 +119,7 @@ def print_checkpoint_size(checkpoint_path: Path) -> None:
         return
     stats = count_total_size(state_dict)
     print(_format_size_report("[size] compressed state_dict", stats))
+    return stats
 
 
 def ensure_tokenizer(model_name: str, restored_dir: Path) -> None:
@@ -269,7 +270,32 @@ def main() -> None:
     submission.convert_from_hf_checkpoint(
         args.model, str(compressed_path), sparsity=args.sparsity
     )
-    print_checkpoint_size(compressed_path)
+
+    compressed_stats = print_checkpoint_size(compressed_path)
+
+    if compressed_stats:
+        compression_percent = (
+            compressed_stats["total_bytes"] /
+            9682900992
+        ) * 100
+
+        print(f"[metric] Compression ratio: {compression_percent:.2f}% of BF16")
+
+        eligible = []
+
+        if compression_percent <= 40:
+            eligible.append("40%")
+
+        if compression_percent <= 20:
+            eligible.append("20%")
+
+        if compression_percent <= 10:
+            eligible.append("10%")
+
+        print(
+            "[metric] Eligible evaluation heads: "
+            + (", ".join(eligible) if eligible else "None")
+        )
 
     print(f"[2/3] convert_to_hf_checkpoint -> {restored_dir}")
     submission.convert_to_hf_checkpoint(args.model, str(compressed_path), str(restored_dir))

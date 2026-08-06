@@ -8,6 +8,12 @@ from transformers import PreTrainedTokenizerBase
 
 from ..calibration.dataset import CalibrationDataset
 from ..compression.utils import ProjectSettings, get_logger
+from .checkpoint import (
+    delete_recovery_checkpoint,
+    load_recovery_checkpoint,
+    recovery_checkpoint_exists,
+    save_recovery_checkpoint,
+)
 
 LOGGER = get_logger('recovery.sparse_finetuning')
 
@@ -137,8 +143,22 @@ def sparse_finetune(
     dataloader = _build_dataloader(dataset, settings)
     optimizer = _build_optimizer(model, settings)
 
+    if recovery_checkpoint_exists(settings):
+        LOGGER.info("Loading sparse fine-tuning checkpoint")
+
+        start_epoch = load_recovery_checkpoint(
+            model=model,
+            optimizer=optimizer,
+            settings=settings,
+        )
+
+        LOGGER.info(
+            "Resuming sparse fine-tuning from epoch %d",
+            start_epoch + 1,
+        )
+
     try:
-        for epoch in range(settings.finetune.epochs):
+        for epoch in range(start_epoch, settings.finetune.epochs):
             epoch_loss = 0.0
             num_batches = 0
 
@@ -175,6 +195,15 @@ def sparse_finetune(
                 epoch + 1,
                 epoch_loss / num_batches,
             )
+
+            save_recovery_checkpoint(
+                model=model,
+                optimizer=optimizer,
+                epoch=epoch + 1,
+                settings=settings,
+            )
+
+        delete_recovery_checkpoint(settings)
 
         LOGGER.info(
             "Sparse fine-tuning complete after %d epochs",

@@ -25,14 +25,12 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "root": "models",
         "cache_directory": "cache",
         "latest_directory": "latest",
-        "best_directory": "best",
         "archive_directory": "archive",
         "compressed_directory": "compressed",
         "restored_directory": "restored",
         "metadata_filename": "metadata.json",
         "config_filename": "config.yaml",
         "checkpoint_filename": "checkpoint.pt",
-        "archive_keep": 5,
         "performance_score_environment_variable": "CS6013_EVALUATION_SCORE",
     },
     "calibration": {
@@ -81,14 +79,12 @@ class StorageSettings:
     root: Path
     cache_directory: str
     latest_directory: str
-    best_directory: str
     archive_directory: str
     compressed_directory: str
     restored_directory: str
     metadata_filename: str
     config_filename: str
     checkpoint_filename: str
-    archive_keep: int
     performance_score_environment_variable: str
 
 
@@ -136,11 +132,6 @@ class ProjectSettings:
     def latest_path(self) -> Path:
         """Return the persistent directory for the current experiment."""
         return self.storage.root / self.storage.latest_directory
-
-    @property
-    def best_path(self) -> Path:
-        """Return the persistent directory for the best scored experiment."""
-        return self.storage.root / self.storage.best_directory
 
     @property
     def archive_path(self) -> Path:
@@ -206,14 +197,12 @@ def _load_settings(path: Path) -> ProjectSettings:
             root=storage_root,
             cache_directory=_string(storage_raw, "cache_directory"),
             latest_directory=_string(storage_raw, "latest_directory"),
-            best_directory=_string(storage_raw, "best_directory"),
             archive_directory=_string(storage_raw, "archive_directory"),
             compressed_directory=_string(storage_raw, "compressed_directory"),
             restored_directory=_string(storage_raw, "restored_directory"),
             metadata_filename=_string(storage_raw, "metadata_filename"),
             config_filename=_string(storage_raw, "config_filename"),
             checkpoint_filename=_string(storage_raw, "checkpoint_filename"),
-            archive_keep=_integer(storage_raw, "archive_keep"),
             performance_score_environment_variable=_string(
                 storage_raw, "performance_score_environment_variable"
             ),

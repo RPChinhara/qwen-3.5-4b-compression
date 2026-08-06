@@ -23,7 +23,6 @@ from .evaluation import (
     copy_results,
     load_results,
     update_metadata,
-    evaluation_score,
 )
 
 
@@ -157,7 +156,7 @@ def load_compressed_checkpoint(checkpoint_path: str | Path) -> dict[str, Any]:
 
 
 class RunStorage:
-    """Maintain the latest, best, and bounded archive experiment directories."""
+    """Maintain the latest experiment directory and its evaluation artifacts."""
 
     def __init__(self, settings: ProjectSettings) -> None:
         self.settings = settings
@@ -166,12 +165,13 @@ class RunStorage:
 
     def begin_run(self) -> str:
         """Archive the previous latest run and initialise storage for a new one."""
-        self._archive_latest_if_present()
-        latest = self.settings.latest_path
-        latest.mkdir(parents=True, exist_ok=True)
-        (latest / self.settings.storage.compressed_directory).mkdir(exist_ok=True)
-        (latest / self.settings.storage.restored_directory).mkdir(exist_ok=True)
-        (latest / "evaluation").mkdir(exist_ok=True)
+        if self.latest_dir.exists():
+            shutil.rmtree(self.latest_dir)
+
+        self.latest_dir.mkdir(parents=True, exist_ok=True)
+        (self.latest_dir / self.settings.storage.compressed_directory).mkdir(exist_ok=True)
+        (self.latest_dir / self.settings.storage.restored_directory).mkdir(exist_ok=True)
+        (self.latest_dir / "evaluation").mkdir(exist_ok=True)
         return create_run_id()
 
     def persist_compressed(
@@ -183,15 +183,14 @@ class RunStorage:
         source = Path(checkpoint_path)
         if not source.is_file():
             raise FileNotFoundError(f"Compressed checkpoint not found: {source}")
-        latest = self.settings.latest_path
-        compressed = latest / self.settings.storage.compressed_directory
+        compressed = self.latest_dir / self.settings.storage.compressed_directory
         compressed.mkdir(parents=True, exist_ok=True)
         destination = compressed / self.settings.storage.checkpoint_filename
         shutil.copy2(source, destination)
-        self._write_metadata(latest, metadata)
+        self._write_metadata(self.latest_dir, metadata)
         shutil.copy2(
             self.settings.config_path,
-            latest / self.settings.storage.config_filename,
+            self.latest_dir / self.settings.storage.config_filename,
         )
         LOGGER.info("Saved permanent compressed checkpoint: %s", destination)
 
@@ -200,14 +199,13 @@ class RunStorage:
         restored_path: str | Path,
         metadata: dict[str, Any],
     ) -> None:
-        """Copy the restored HF directory, then update metadata and best model."""
+        """Copy the restored Hugging Face directory and update metadata."""
         source = Path(restored_path)
         if not source.is_dir():
             raise FileNotFoundError(f"Restored Hugging Face directory not found: {source}")
-        latest = self.settings.latest_path
-        destination = latest / self.settings.storage.restored_directory
+        destination = self.latest_dir / self.settings.storage.restored_directory
         self._replace_directory(source, destination)
-        self._write_metadata(latest, metadata)
+        self._write_metadata(self.latest_dir, metadata)
         LOGGER.info("Saved permanent restored checkpoint: %s", destination)
 
     def record_evaluation(
@@ -215,7 +213,7 @@ class RunStorage:
         results_directory: str | Path,
     ) -> None:
         """
-        Persist evaluation artifacts, update metadata and refresh the best model.
+        Persist evaluation artifacts and update metadata.
         """
 
         evaluation_dir = self.latest_dir / "evaluation"
@@ -245,83 +243,11 @@ class RunStorage:
             metadata,
         )
 
-        LOGGER.info("Updated metadata with evaluation results.")
-
-        self._update_best_from_evaluation(metadata)
+        LOGGER.info("Saved evaluation results to latest experiment.")
 
     def update_metadata(self, metadata: Mapping[str, Any]) -> None:
         """Update latest metadata without recopying a large checkpoint."""
         self._write_metadata(self.settings.latest_path, metadata)
-
-    def _archive_latest_if_present(self) -> None:
-        latest = self.settings.latest_path
-        metadata = latest / self.settings.storage.metadata_filename
-        if not metadata.is_file():
-            return
-
-        archive_root = self.settings.archive_path
-        archive_root.mkdir(parents=True, exist_ok=True)
-        archive_destination = archive_root / create_run_id()
-        shutil.copytree(latest, archive_destination)
-        shutil.rmtree(latest)
-        LOGGER.info("Archived previous latest run: %s", archive_destination)
-        self._trim_archives(archive_root)
-
-    def _trim_archives(self, archive_root: Path) -> None:
-        archives = sorted(
-            (path for path in archive_root.iterdir() if path.is_dir()),
-            key=lambda path: path.name,
-            reverse=True,
-        )
-        for obsolete in archives[self.settings.storage.archive_keep :]:
-            shutil.rmtree(obsolete)
-            LOGGER.info("Removed old archive: %s", obsolete)
-
-    def _update_best_from_evaluation(
-        self,
-        candidate_metadata: dict,
-    ) -> None:
-        """
-        Replace the current best experiment if the evaluation score improves.
-        """
-
-        candidate_score = evaluation_score(candidate_metadata)
-
-        if candidate_score is None:
-            LOGGER.warning(
-                "Candidate run has no evaluation score; "
-                "best model not updated."
-            )
-            return
-
-        best_metadata_path = (
-            self.settings.best_path
-            / self.settings.storage.metadata_filename
-        )
-
-        if not best_metadata_path.exists():
-            LOGGER.info("No previous best model found.")
-            self._replace_best()
-            return
-
-        with best_metadata_path.open("r", encoding="utf-8") as file:
-            best_metadata = json.load(file)
-
-        best_score = evaluation_score(best_metadata)
-
-        if best_score is None or candidate_score > best_score:
-            LOGGER.info(
-                "New best model %.4f > %.4f",
-                candidate_score,
-                best_score if best_score is not None else float("-inf"),
-            )
-            self._replace_best()
-        else:
-            LOGGER.info(
-                "Best model unchanged (%.4f >= %.4f)",
-                best_score,
-                candidate_score,
-            )
 
     def _write_metadata(self, directory: Path, metadata: Mapping[str, Any]) -> None:
         directory.mkdir(parents=True, exist_ok=True)
@@ -329,27 +255,6 @@ class RunStorage:
         with destination.open("w", encoding="utf-8") as metadata_file:
             json.dump(metadata, metadata_file, indent=2, sort_keys=True)
             metadata_file.write("\n")
-
-    def _read_metadata(self, directory: Path) -> dict[str, Any] | None:
-        path = directory / self.settings.storage.metadata_filename
-        if not path.is_file():
-            return None
-        with path.open("r", encoding="utf-8") as metadata_file:
-            raw = json.load(metadata_file)
-        if not isinstance(raw, dict):
-            raise ValueError(f"Best metadata at {path} must be a JSON object")
-        return raw
-
-    def _replace_best(self) -> None:
-        self._replace_directory(
-            self.settings.latest_path,
-            self.settings.best_path,
-        )
-
-        LOGGER.info(
-            "Updated best experiment: %s",
-            self.settings.best_path,
-        )
 
     @staticmethod
     def _replace_directory(source: Path, destination: Path) -> None:

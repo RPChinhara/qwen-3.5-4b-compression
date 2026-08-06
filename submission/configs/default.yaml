@@ -12,14 +12,12 @@ storage:
   root: models
   cache_directory: cache
   latest_directory: latest
-  best_directory: best
   archive_directory: archive
   compressed_directory: compressed
   restored_directory: restored
   metadata_filename: metadata.json
   config_filename: config.yaml
   checkpoint_filename: checkpoint.pt
-  archive_keep: 5
   performance_score_environment_variable: CS6013_EVALUATION_SCORE
 
 calibration:

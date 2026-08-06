@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from pathlib import Path
+import sys
 
 import torch
 from tqdm.auto import tqdm
@@ -215,6 +216,7 @@ class CompressionRecipe:
                         dataset.samples,
                         desc="Collecting activations",
                         unit="sample",
+                        disable=not sys.stderr.isatty()
                     ):
                         encoded = tokenizer(
                             text,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import sys
 import warnings
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -186,7 +187,7 @@ def generate_responses(
 ) -> list[str]:
     responses: list[str] = []
     do_sample = temperature > 0
-    pbar = tqdm(total=len(prompts), desc=desc, unit="ex")
+    pbar = tqdm(total=len(prompts), desc=desc, unit="ex", disable=not sys.stderr.isatty())
 
     try:
         for start in range(0, len(prompts), batch_size):

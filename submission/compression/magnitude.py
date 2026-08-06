@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import sys
 
 import torch
 from tqdm.auto import tqdm
@@ -59,6 +60,7 @@ class MagnitudePruner(CompressionMethod):
             total=len(state_dict),
             desc="Magnitude pruning",
             unit="tensor",
+            disable=not sys.stderr.isatty()
         ):
             total_parameters += tensor.numel()
             if self._is_prunable(tensor):

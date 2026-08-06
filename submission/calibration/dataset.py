@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 from typing import Any
 
 from tqdm.auto import tqdm
@@ -73,7 +74,7 @@ def load_calibration_dataset(settings: CalibrationSettings) -> CalibrationDatase
     source_size = len(shuffled) if hasattr(shuffled, "__len__") else None
     target = min(settings.samples, source_size) if source_size is not None else settings.samples
     texts: list[str] = []
-    for row in tqdm(shuffled, total=target, desc="Loading calibration", unit="sample"):
+    for row in tqdm(shuffled, total=target, desc="Loading calibration", unit="sample", disable=not sys.stderr.isatty()):
         text = _extract_text(row)
         if text:
             texts.append(text)

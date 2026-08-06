@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from typing import Any, Mapping
 from uuid import uuid4
 
@@ -130,7 +131,7 @@ def save_compressed_checkpoint(
         raise ValueError("Compressed checkpoint payload must include metadata")
 
     previous_size: int | None = None
-    with tqdm(desc="Serializing checkpoint", total=1, unit="checkpoint") as progress:
+    with tqdm(desc="Serializing checkpoint", total=1, unit="checkpoint", disable=not sys.stderr.isatty()) as progress:
         while True:
             torch.save(serialized, destination)
             current_size = destination.stat().st_size

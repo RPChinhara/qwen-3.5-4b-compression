@@ -187,7 +187,7 @@ def generate_responses(
 ) -> list[str]:
     responses: list[str] = []
     do_sample = temperature > 0
-    pbar = tqdm(total=len(prompts), desc=desc, unit="ex", disable=not sys.stderr.isatty())
+    pbar = tqdm(total=len(prompts), desc=desc, unit="ex")
 
     try:
         for start in range(0, len(prompts), batch_size):

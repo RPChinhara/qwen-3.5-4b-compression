@@ -13,7 +13,8 @@ uv run python -m evaluation.eval_submission \
   --submission submission/code.py \
   --model Qwen/Qwen3.5-4B \
   --max-new-tokens 32000 \
-  --limit 5
+  --limit 5 \
+  > logs/eval_submission_smoke_test.log 2>&1
 ```
 
 ### Full evaluation

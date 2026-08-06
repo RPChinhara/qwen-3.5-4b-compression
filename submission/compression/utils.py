@@ -45,6 +45,7 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "format": "%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     },
     "finetune": {
+        "enabled": True,
         "epochs": 1,
         "batch_size": 8,
         "learning_rate": 1e-5,
@@ -108,6 +109,7 @@ class LoggingSettings:
 
 @dataclass(frozen=True)
 class FineTuningSettings:
+    enabled: bool
     epochs: int
     batch_size: int
     learning_rate: float
@@ -219,6 +221,7 @@ def _load_settings(path: Path) -> ProjectSettings:
             format=_string(logging_raw, "format"),
         ),
         finetune=FineTuningSettings(
+            enabled=_boolean(finetune_raw, "enabled"),
             epochs=_integer(finetune_raw, "epochs"),
             batch_size=_integer(finetune_raw, "batch_size"),
             learning_rate=_number(finetune_raw, "learning_rate"),

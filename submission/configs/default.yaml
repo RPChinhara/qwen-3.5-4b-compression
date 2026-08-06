@@ -5,7 +5,7 @@ model:
   trust_remote_code: true
 
 magnitude_pruning:
-  sparsity: 0.5
+  sparsity: 0.2
   min_tensor_ndim: 2
 
 storage:
@@ -32,6 +32,7 @@ logging:
   format: "[%(asctime)s] | %(levelname)s | %(name)s | %(message)s"
 
 finetune:
+  enabled: True
   epochs: 10
   batch_size: 1
   learning_rate: 0.00001

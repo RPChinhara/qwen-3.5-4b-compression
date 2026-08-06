@@ -109,33 +109,38 @@ class CompressionRecipe:
                     for k, v in model.state_dict().items()
                 }
 
-                sparse_finetune(
-                    model=model,
-                    tokenizer=tokenizer,
-                    dataset=dataset,
-                    masks=result.masks,
-                    settings=active_settings,
-                )
+                if active_settings.finetune.enabled:
+                    LOGGER.info("Starting sparse fine-tuning")
 
-                changed = 0
-
-                for name, parameter in model.named_parameters():
-                    if not torch.equal(parameter, before[name]):
-                        changed += 1
-
-                LOGGER.info("%d tensors changed during fine-tuning", changed)
-
-                for name, parameter in model.named_parameters():
-                    mask = result.masks.get(name)
-                    if mask is None:
-                        continue
-
-                    mask = mask.to(parameter.device)
-
-                    assert torch.allclose(
-                        parameter[mask == 0],
-                        torch.zeros_like(parameter[mask == 0]),
+                    sparse_finetune(
+                        model=model,
+                        tokenizer=tokenizer,
+                        dataset=dataset,
+                        masks=result.masks,
+                        settings=active_settings,
                     )
+
+                    changed = 0
+                    
+                    for name, parameter in model.named_parameters():
+                        if not torch.equal(parameter, before[name]):
+                            changed += 1
+    
+                    LOGGER.info("%d tensors changed during fine-tuning", changed)
+    
+                    for name, parameter in model.named_parameters():
+                        mask = result.masks.get(name)
+                        if mask is None:
+                            continue
+    
+                        mask = mask.to(parameter.device)
+    
+                        assert torch.allclose(
+                            parameter[mask == 0],
+                            torch.zeros_like(parameter[mask == 0]),
+                        )
+                else:
+                    LOGGER.info("Skipping sparse fine-tuning")
 
         finally:
             if model is not None:

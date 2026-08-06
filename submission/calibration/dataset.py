@@ -103,7 +103,7 @@ def load_cached_statistics(
         return None
 
     try:
-        payload = torch.load(path, map_location="cpu")
+        payload = torch.load(path, weights_only=False, map_location="cpu")
 
         if payload["cache_key"] != asdict(key):
             LOGGER.warning(

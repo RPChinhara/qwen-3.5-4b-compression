@@ -64,8 +64,13 @@ def _apply_gradient_masks(
             continue
 
         mask = masks.get(name)
-        if mask is not None:
-            parameter.grad.mul_(mask)
+        if mask is None:
+            continue
+
+        if mask.device != parameter.device:
+            mask = mask.to(parameter.device)
+
+        parameter.grad.mul_(mask)
 
 
 @torch.no_grad()
@@ -73,11 +78,15 @@ def _apply_weight_masks(
     model: torch.nn.Module,
     masks: dict[str, torch.Tensor],
 ) -> None:
-    """Restore exact sparsity after each optimizer step."""
     for name, parameter in model.named_parameters():
         mask = masks.get(name)
-        if mask is not None:
-            parameter.mul_(mask)
+        if mask is None:
+            continue
+
+        if mask.device != parameter.device:
+            mask = mask.to(parameter.device)
+
+        parameter.mul_(mask)
 
 @torch.inference_mode()
 def _verify_masks(
@@ -88,6 +97,9 @@ def _verify_masks(
         mask = masks.get(name)
         if mask is None:
             continue
+
+        if mask.device != parameter.device:
+            mask = mask.to(parameter.device)
 
         assert torch.allclose(
             parameter[mask == 0],
@@ -115,6 +127,10 @@ def sparse_finetune(
     """Recover accuracy after pruning while preserving sparsity."""
 
     device = next(model.parameters()).device
+    masks = {
+        name: mask.to(device)
+        for name, mask in masks.items()
+    }
     was_training = model.training
     model.train()
 
@@ -135,7 +151,6 @@ def sparse_finetune(
                 )
 
                 optimizer.zero_grad(set_to_none=True)
-
                 loss = model(**batch).loss
                 epoch_loss += loss.item()
                 num_batches += 1

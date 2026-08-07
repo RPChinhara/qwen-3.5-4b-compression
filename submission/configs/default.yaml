@@ -36,7 +36,7 @@ logging:
 
 finetune:
   enabled: True
-  epochs: 10
+  epochs: 25
   batch_size: 1
   learning_rate: 0.00001
   weight_decay: 0.0

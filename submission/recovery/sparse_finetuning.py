@@ -4,7 +4,10 @@ from collections.abc import Sequence
 
 import torch
 from torch.utils.data import DataLoader, Dataset
-from transformers import PreTrainedTokenizerBase
+from transformers import (
+    PreTrainedModel,
+    PreTrainedTokenizerBase,
+)
 
 from ..calibration.dataset import CalibrationDataset
 from ..compression.utils import ProjectSettings, get_logger
@@ -73,9 +76,6 @@ def _apply_gradient_masks(
         if mask is None:
             continue
 
-        if mask.device != parameter.device:
-            mask = mask.to(parameter.device)
-
         parameter.grad.mul_(mask)
 
 
@@ -88,9 +88,6 @@ def _apply_weight_masks(
         mask = masks.get(name)
         if mask is None:
             continue
-
-        if mask.device != parameter.device:
-            mask = mask.to(parameter.device)
 
         parameter.mul_(mask)
 
@@ -124,7 +121,7 @@ def _build_optimizer(
     )
 
 def sparse_finetune(
-    model: torch.nn.Module,
+    model: PreTrainedModel,
     tokenizer: PreTrainedTokenizerBase,
     dataset: CalibrationDataset,
     masks: dict[str, torch.Tensor],
@@ -140,8 +137,19 @@ def sparse_finetune(
     was_training = model.training
     model.train()
 
+    model.gradient_checkpointing_enable()
+    model.config.use_cache = False
+
     dataloader = _build_dataloader(dataset, settings)
     optimizer = _build_optimizer(model, settings)
+
+    num_trainable = sum(
+        p.numel()
+        for p in model.parameters()
+        if p.requires_grad
+    )
+
+    LOGGER.info("Trainable parameters: %d", num_trainable)
 
     start_epoch = 0
 
@@ -187,7 +195,11 @@ def sparse_finetune(
 
                 optimizer.step()
 
+                del loss
+                del batch
+
                 _apply_weight_masks(model, masks)
+                torch.cuda.empty_cache()
 
                 if __debug__:
                     _verify_masks(model, masks)
@@ -205,6 +217,13 @@ def sparse_finetune(
                 settings=settings,
             )
 
+            if epoch % 5 == 0:
+                LOGGER.info(
+                    "allocated %.2f GB | reserved %.2f GB",
+                    torch.cuda.memory_allocated() / 1024**3,
+                    torch.cuda.memory_reserved() / 1024**3,
+                )
+
         delete_recovery_checkpoint(settings)
 
         LOGGER.info(
@@ -213,6 +232,8 @@ def sparse_finetune(
         )
 
     finally:
+        model.gradient_checkpointing_disable()
+        model.config.use_cache = True
         model.train(was_training)
 
 

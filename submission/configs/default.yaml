@@ -4,6 +4,9 @@ model:
   device_map: auto
   trust_remote_code: true
 
+compression:
+  algorithm: "magnitude_pruning"
+
 magnitude_pruning:
   sparsity: 0.2
   min_tensor_ndim: 2

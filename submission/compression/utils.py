@@ -20,6 +20,9 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "device_map": "auto",
         "trust_remote_code": True,
     },
+    "compression": {
+        "algorithm": "magnitude_pruning"
+    },
     "magnitude_pruning": {"sparsity": 0.5, "min_tensor_ndim": 2},
     "storage": {
         "root": "models",
@@ -72,6 +75,11 @@ class MagnitudeSettings:
     sparsity: float
     min_tensor_ndim: int
 
+@dataclass(frozen=True)
+class CompressionAlgorithm:
+    """Compression Algorithm settings from YAML file."""
+
+    algorithm: str
 
 @dataclass(frozen=True)
 class StorageSettings:
@@ -124,6 +132,7 @@ class ProjectSettings:
     config_path: Path
     project_root: Path
     model: ModelSettings
+    compression: CompressionAlgorithm
     magnitude: MagnitudeSettings
     storage: StorageSettings
     calibration: CalibrationSettings
@@ -175,6 +184,7 @@ def _load_settings(path: Path) -> ProjectSettings:
 
     project_root = path.parents[2]
     model_raw = _mapping(raw, "model")
+    compression_raw = _mapping(raw, "compression")
     magnitude_raw = _mapping(raw, "magnitude_pruning")
     storage_raw = _mapping(raw, "storage")
     calibration_raw = _mapping(raw, "calibration")
@@ -190,6 +200,9 @@ def _load_settings(path: Path) -> ProjectSettings:
             dtype=_string(model_raw, "dtype"),
             device_map=_string(model_raw, "device_map"),
             trust_remote_code=_boolean(model_raw, "trust_remote_code"),
+        ),
+        compression=CompressionAlgorithm(
+            algorithm=_string(compression_raw, "algorithm")
         ),
         magnitude=MagnitudeSettings(
             sparsity=_number(magnitude_raw, "sparsity"),

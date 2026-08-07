@@ -16,6 +16,8 @@ from uuid import uuid4
 import torch
 from tqdm.auto import tqdm
 
+from submission.io.experiments import append_experiment
+
 from ..compression.base import CompressionResult
 from ..compression.utils import ProjectSettings, get_logger
 from ..calibration.hooks import CalibrationStatistics
@@ -81,7 +83,7 @@ def build_metadata(
 
         "base_model": model_name,
 
-        "compression_method": "magnitude_pruning",
+        "compression_method": settings.compression.algorithm,
 
         "compression_parameters": {
             "sparsity": settings.magnitude.sparsity,
@@ -236,6 +238,11 @@ class RunStorage:
         metadata = update_metadata(
             metadata,
             results,
+        )
+
+        append_experiment(
+            metadata,
+            self.settings,
         )
 
         self._write_metadata(

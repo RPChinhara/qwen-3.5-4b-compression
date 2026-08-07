@@ -45,7 +45,6 @@ def append_experiment(
     write_header = not csv_path.exists()
 
     evaluation = metadata.get("evaluation", {})
-    runtime = metadata.get("runtime_seconds", {})
     calibration = metadata.get("calibration", {})
     compression = metadata.get("compression_parameters", {})
     sparsity = metadata.get("sparsity", {})
@@ -64,11 +63,8 @@ def append_experiment(
         "batch_size": settings.finetune.batch_size,
         "calibration_dataset": calibration.get("dataset"),
         "calibration_samples": calibration.get("requested_samples"),
-        "compression_time_s": runtime.get("compression_recipe"),
-        "finetune_time_s": runtime.get("sparse_finetuning"),
         "checkpoint_size_bytes": metadata.get("checkpoint_size_bytes"),
-        "accuracy": evaluation.get("accuracy"),
-        "parse_rate": evaluation.get("parse_rate"),
+        "accuracy": evaluation.get("mmlu_pro_math").get("accuracy"),
     }
 
     with csv_path.open(

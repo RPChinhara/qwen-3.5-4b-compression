@@ -4,6 +4,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+import warnings
+
+warnings.filterwarnings(
+    "ignore",
+    message=".*register_constant.*Enum subclasses.*",
+)
 
 def response_checkpoint_path(
     output_directory: str | Path,

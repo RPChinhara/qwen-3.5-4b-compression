@@ -15,6 +15,13 @@ import torch
 from tqdm.auto import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedModel, PreTrainedTokenizerBase
 
+import warnings
+
+warnings.filterwarnings(
+    "ignore",
+    message=".*register_constant.*Enum subclasses.*",
+)
+
 DEFAULT_MODEL = "Qwen/Qwen3.5-4B"
 
 BOXED_INSTRUCTION = (

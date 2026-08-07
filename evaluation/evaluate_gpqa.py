@@ -23,6 +23,13 @@ from common import (
     summarize_predictions,
 )
 
+import warnings
+
+warnings.filterwarnings(
+    "ignore",
+    message=".*register_constant.*Enum subclasses.*",
+)
+
 
 def preprocess_gpqa_example(doc: dict, rng: random.Random) -> tuple[list[str], str]:
     choices = [

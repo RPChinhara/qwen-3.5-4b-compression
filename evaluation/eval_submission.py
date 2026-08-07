@@ -3,13 +3,6 @@
 
 from __future__ import annotations
 
-import warnings
-
-warnings.filterwarnings(
-    "ignore",
-    message=".*register_constant.*Enum subclasses.*",
-)
-
 import argparse
 import importlib.util
 import os
@@ -28,6 +21,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import DEFAULT_MODEL, configure_logging
 from submission.io.checkpoint import RunStorage
 from submission.compression.recipe import CompressionRecipe
+
+import warnings
+
+warnings.filterwarnings(
+    "ignore",
+    message=".*register_constant.*Enum subclasses.*",
+)
 
 
 def count_total_size(state_dict: Mapping[str, torch.Tensor]) -> dict[str, float | int]:

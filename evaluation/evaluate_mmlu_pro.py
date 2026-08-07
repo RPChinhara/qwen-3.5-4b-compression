@@ -23,6 +23,13 @@ from common import (
     summarize_predictions,
 )
 
+import warnings
+
+warnings.filterwarnings(
+    "ignore",
+    message=".*register_constant.*Enum subclasses.*",
+)
+
 
 def build_mmlu_pro_examples(
     split: str = "test",

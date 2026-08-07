@@ -20,6 +20,13 @@ from common import (
 from evaluate_gpqa import build_gpqa_examples
 from evaluate_mmlu_pro import build_mmlu_pro_examples, per_category_accuracy
 
+import warnings
+
+warnings.filterwarnings(
+    "ignore",
+    message=".*register_constant.*Enum subclasses.*",
+)
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)

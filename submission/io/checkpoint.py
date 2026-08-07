@@ -181,12 +181,17 @@ class RunStorage:
     ) -> None:
         """Copy the evaluator checkpoint and metadata into ``models/latest``."""
         source = Path(checkpoint_path)
-        if not source.is_file():
+        if not source.exists():
             raise FileNotFoundError(f"Compressed checkpoint not found: {source}")
         compressed = self.latest_dir / self.settings.storage.compressed_directory
         compressed.mkdir(parents=True, exist_ok=True)
-        destination = compressed / self.settings.storage.checkpoint_filename
-        shutil.copy2(source, destination)
+        destination = compressed / (
+            source.name if source.is_dir() else self.settings.storage.checkpoint_filename
+        )
+        if source.is_dir():
+            self._replace_directory(source, destination)
+        else:
+            shutil.copy2(source, destination)
         self._write_metadata(self.latest_dir, metadata)
         shutil.copy2(
             self.settings.config_path,

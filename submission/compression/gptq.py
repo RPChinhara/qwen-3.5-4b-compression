@@ -16,13 +16,13 @@ from .utils import ProjectSettings
 
 
 def quantize_model(
-    model_name: str,
+    model_path: str | Path,
     output_directory: str | Path,
     settings: ProjectSettings,
 ) -> None:
 
     tokenizer = AutoTokenizer.from_pretrained(
-        model_name,
+        model_path,
         trust_remote_code=settings.model.trust_remote_code,
     )
 
@@ -59,7 +59,7 @@ def quantize_model(
     )
 
     model = GPTQModel.load(
-        model_name,
+        str(model_path),
         quantize_config=quant_config,
         trust_remote_code=settings.model.trust_remote_code,
     )
@@ -162,4 +162,3 @@ def dequantize_to_bf16(
             setattr(model.model, name, linear)
 
     return model.model
-

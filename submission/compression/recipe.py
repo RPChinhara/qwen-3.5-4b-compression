@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
+import tempfile
 
 import torch
 from tqdm.auto import tqdm
@@ -14,6 +15,7 @@ from submission.compression.base import CompressionArtifact, CompressionContext
 from submission.compression.pipeline import CompressionPipeline
 from submission.recovery.stage import SparseRecoveryStage
 
+from .gptq import quantize_model
 from .magnitude import MagnitudePruningConfig, MagnitudePruningStage
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
 from ..calibration.dataset import (
@@ -125,7 +127,22 @@ class CompressionRecipe:
                 "metadata": metadata,
             }
             with PhaseTimer(LOGGER, "checkpoint serialization") as serialization_timer:
-                checkpoint_size = save_compressed_checkpoint(payload, output_path)
+                if active_settings.gptq.enabled:
+                    tokenizer = AutoTokenizer.from_pretrained(
+                        source_model,
+                        trust_remote_code=active_settings.model.trust_remote_code,
+                    )
+                    with tempfile.TemporaryDirectory() as temp_dir:
+                        model.save_pretrained(temp_dir)
+                        tokenizer.save_pretrained(temp_dir)
+                        quantize_model(
+                            model_path=temp_dir,
+                            output_directory=output_path,
+                            settings=active_settings,
+                        )
+                    checkpoint_size = _directory_size(output_path)
+                else:
+                    checkpoint_size = save_compressed_checkpoint(payload, output_path)
             metadata["checkpoint_size_bytes"] = checkpoint_size
             metadata["runtime_seconds"]["checkpoint_serialization"] = serialization_timer.elapsed_seconds
             with PhaseTimer(LOGGER, "saving experiment metadata"):
@@ -257,3 +274,8 @@ def _input_device(model: object):
     if embeddings is None or not hasattr(embeddings, "weight"):
         raise ValueError("Model does not expose input embeddings for calibration")
     return getattr(embeddings, "weight").device
+
+
+def _directory_size(directory: str | Path) -> int:
+    path = Path(directory)
+    return sum(file.stat().st_size for file in path.rglob("*") if file.is_file())

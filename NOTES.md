@@ -128,28 +128,64 @@ With recovery:
 
 ## Quantization
 
-### Naive BF16 → INT8
+### GPTQ Integration
+
+#### Initial implementation
+
+**Issue**
+
+- GPTQ was integrated into the existing compression pipeline, but the quantized checkpoints consistently produced collapsed outputs after restoration.
+- The problem was not the quantization itself, but a checkpoint format mismatch between the saved model and the restoration pipeline.
+
+**Investigation**
+
+- Traced the GPTQ serialization and loading pipeline.
+- Identified that the checkpoint was being saved with the legacy `gptq` format label while the underlying tensors had already been converted to the newer `gptq_v2` representation.
+- During loading, the restoration code interpreted the checkpoint as a legacy format and applied a second format conversion, corrupting the quantized zero-points.
+
+**Fix**
+
+- Explicitly saved checkpoints using the `gptq_v2` format so that the checkpoint metadata matched the stored tensor representation.
+- Updated the GPTQ serialization pipeline to preserve format consistency throughout compression and restoration.
 
 **Result**
-- Model collapsed.
-- Generated repeated punctuation and repeated phrases.
 
-**Conclusion**
-- Direct casting is unusable.
+- Eliminated the double-conversion bug during restoration.
+- Quantized checkpoints could be loaded without corrupting the quantized weights.
 
 ---
 
-### GPTQ (INT8)
+#### Loading and restoration
 
-Implemented GPTQ compression and BF16 restoration.
+**Issue**
+
+- The existing evaluation pipeline expected a dense BF16 Hugging Face model, while GPTQ models consist of quantized linear layers.
+
+**Fix**
+
+- Added support for:
+  - loading GPTQ checkpoints,
+  - configurable GPTQ backends,
+  - dequantizing GPTQ linear layers back into BF16 `nn.Linear` modules.
+
+**Result**
+
+- GPTQ checkpoints became compatible with the existing restoration and evaluation pipeline.
+
+---
+
+#### Evaluation
 
 **Observation**
-- Restored model still produced poor outputs.
+
+- After fixing the checkpoint format mismatch, restored GPTQ models still produced noticeably worse outputs than the original dense models.
 
 **Conclusion**
-- GPTQ is not well suited to the current evaluation pipeline, which restores a dense BF16 model before evaluation.
 
----
+- The remaining degradation is attributable to the current evaluation workflow, which restores GPTQ models back to dense BF16 before evaluation instead of evaluating them using native quantized operators.
+- The pipeline therefore does not reflect GPTQ's intended inference path, making it unsuitable for accurately measuring GPTQ performance.
+
+
 
 ## Checkpoint Size
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Mapping
 
 import torch
-from transformers import AutoModelForCausalLM
+from transformers import AutoModelForCausalLM, PreTrainedModel
 
 from ..compression.utils import ModelSettings, get_logger
 
@@ -20,7 +20,7 @@ class HuggingFaceModelIO:
     def __init__(self, settings: ModelSettings) -> None:
         self.settings = settings
 
-    def load_model(self, model_name: str) -> torch.nn.Module:
+    def load_model(self, model_name: str) -> PreTrainedModel:
         """Load a causal language model with the configured runtime settings."""
         dtype = getattr(torch, self.settings.dtype, None)
         if not isinstance(dtype, torch.dtype):
@@ -37,7 +37,7 @@ class HuggingFaceModelIO:
         self,
         model_name: str,
         state_dict: Mapping[str, torch.Tensor],
-    ) -> torch.nn.Module:
+    ) -> PreTrainedModel:
         """Load the source architecture and populate it with checkpoint tensors."""
         model = self.load_model(model_name)
         missing, unexpected = model.load_state_dict(dict(state_dict), strict=True)
@@ -48,7 +48,7 @@ class HuggingFaceModelIO:
             )
         return model
 
-    def save_model(self, model: torch.nn.Module, output_path: str | Path) -> None:
+    def save_model(self, model: PreTrainedModel, output_path: str | Path) -> None:
         """Save a model in standard Hugging Face format."""
         destination = Path(output_path)
         destination.mkdir(parents=True, exist_ok=True)

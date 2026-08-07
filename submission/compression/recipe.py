@@ -8,12 +8,13 @@ import sys
 
 import torch
 from tqdm.auto import tqdm
-from transformers import AutoTokenizer
+from transformers import AutoTokenizer, PreTrainedModel
 
-from submission.compression.base import CompressionContext
+from submission.compression.base import CompressionArtifact, CompressionContext
+from submission.compression.pipeline import CompressionPipeline
 from submission.recovery import sparse_finetune
 
-from .magnitude import MagnitudePruner, MagnitudePruningConfig
+from .magnitude import MagnitudePruningConfig, MagnitudePruningStage
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
 from ..calibration.dataset import (
     CalibrationCacheKey,
@@ -72,37 +73,47 @@ class CompressionRecipe:
         total_timer.__enter__()
         active_settings = self._settings_for_sparsity(sparsity)
         source_model = model_name or active_settings.model.base_model
-        model: object | None = None
+        model: PreTrainedModel | None = None
         try:
             with PhaseTimer(LOGGER, "model loading") as model_timer:
                 model = self.model_io.load_model(source_model)
+
+            assert model is not None, "Model loading failed"
+
             calibration = self._calibrate(model, source_model, active_settings)
+
+            calibration_settings = active_settings.calibration
+            tokenizer = AutoTokenizer.from_pretrained(
+                source_model,
+                trust_remote_code=active_settings.model.trust_remote_code,
+            )
+
+            dataset = load_calibration_dataset(
+                calibration_settings,
+            )
+
             with PhaseTimer(LOGGER, "magnitude pruning") as pruning_timer:
-                pruner = MagnitudePruner(
-                    MagnitudePruningConfig(
-                        sparsity=active_settings.magnitude.sparsity,
-                        min_tensor_ndim=active_settings.magnitude.min_tensor_ndim,
-                    )
+                pipeline = CompressionPipeline(
+                    [
+                        MagnitudePruningStage(
+                            MagnitudePruningConfig(
+                                sparsity=active_settings.magnitude.sparsity,
+                                min_tensor_ndim=active_settings.magnitude.min_tensor_ndim,
+                            )
+                        ),
+                    ]
                 )
+
                 context = CompressionContext(
                     model=model,
-                    state_dict=model.state_dict(),
+                    tokenizer=tokenizer,
+                    dataset=dataset,
+                    settings=active_settings,
                     calibration=calibration.statistics,
                 )
-
-                result = pruner.compress(context)
-
-                # Update the live model with the pruned weights
-                model.load_state_dict(result.state_dict)
+                pipeline.run(context)
 
             with PhaseTimer(LOGGER, "sparse fine-tuning") as recovery_timer:
-                calibration_settings = active_settings.calibration
-                tokenizer = AutoTokenizer.from_pretrained(
-                    source_model,
-                    trust_remote_code=active_settings.model.trust_remote_code,
-                )
-                dataset = load_calibration_dataset(calibration_settings)
-
                 # check if weights changed or not after finetuning
                 before = {
                     k: v.detach().clone()
@@ -114,9 +125,9 @@ class CompressionRecipe:
 
                     sparse_finetune(
                         model=model,
-                        tokenizer=tokenizer,
-                        dataset=dataset,
-                        masks=result.masks,
+                        tokenizer=context.tokenizer,
+                        dataset=context.dataset,
+                        masks=context.artifacts[CompressionArtifact.MASKS],
                         settings=active_settings,
                     )
 
@@ -129,7 +140,7 @@ class CompressionRecipe:
                     LOGGER.info("%d tensors changed during fine-tuning", changed)
     
                     for name, parameter in model.named_parameters():
-                        mask = result.masks.get(name)
+                        mask = context.artifacts[CompressionArtifact.MASKS].get(name)
                         if mask is None:
                             continue
     
@@ -142,46 +153,47 @@ class CompressionRecipe:
                 else:
                     LOGGER.info("Skipping sparse fine-tuning")
 
+            storage = RunStorage(active_settings)
+            run_id = storage.begin_run()
+            
+            metadata = build_metadata(
+                model_name=source_model,
+                statistics=context.artifacts[CompressionArtifact.PRUNING_STATISTICS],
+                settings=active_settings,
+                run_id=run_id,
+                calibration=calibration.statistics,
+                calibration_cache_hit=calibration.cache_hit,
+                runtime_seconds={
+                    "model_loading": model_timer.elapsed_seconds,
+                    "dataset_loading": calibration.dataset_loading_seconds,
+                    "calibration": calibration.calibration_seconds,
+                    "pruning": pruning_timer.elapsed_seconds,
+                },
+            )
+            payload = {
+                "model_name": source_model,
+                "state_dict": model.state_dict(),
+                "metadata": metadata,
+            }
+            with PhaseTimer(LOGGER, "checkpoint serialization") as serialization_timer:
+                checkpoint_size = save_compressed_checkpoint(payload, output_path)
+            metadata["checkpoint_size_bytes"] = checkpoint_size
+            metadata["runtime_seconds"]["checkpoint_serialization"] = serialization_timer.elapsed_seconds
+            with PhaseTimer(LOGGER, "saving experiment metadata"):
+                storage.persist_compressed(output_path, metadata)
+            total_timer.__exit__(None, None, None)
+            metadata["runtime_seconds"]["total"] = total_timer.elapsed_seconds
+            storage.update_metadata(metadata)
+            LOGGER.info(
+                "Magnitude pruning complete: requested=%.4f achieved=%.4f",
+                active_settings.magnitude.sparsity,
+                context.artifacts[CompressionArtifact.PRUNING_STATISTICS].achieved_sparsity,
+            )
+
         finally:
             if model is not None:
                 del model
             release_model()
-
-        storage = RunStorage(active_settings)
-        run_id = storage.begin_run()
-        metadata = build_metadata(
-            model_name=source_model,
-            result=result,
-            settings=active_settings,
-            run_id=run_id,
-            calibration=calibration.statistics,
-            calibration_cache_hit=calibration.cache_hit,
-            runtime_seconds={
-                "model_loading": model_timer.elapsed_seconds,
-                "dataset_loading": calibration.dataset_loading_seconds,
-                "calibration": calibration.calibration_seconds,
-                "pruning": pruning_timer.elapsed_seconds,
-            },
-        )
-        payload = {
-            "model_name": source_model,
-            "state_dict": result.state_dict,
-            "metadata": metadata,
-        }
-        with PhaseTimer(LOGGER, "checkpoint serialization") as serialization_timer:
-            checkpoint_size = save_compressed_checkpoint(payload, output_path)
-        metadata["checkpoint_size_bytes"] = checkpoint_size
-        metadata["runtime_seconds"]["checkpoint_serialization"] = serialization_timer.elapsed_seconds
-        with PhaseTimer(LOGGER, "saving experiment metadata"):
-            storage.persist_compressed(output_path, metadata)
-        total_timer.__exit__(None, None, None)
-        metadata["runtime_seconds"]["total"] = total_timer.elapsed_seconds
-        storage.update_metadata(metadata)
-        LOGGER.info(
-            "Magnitude pruning complete: requested=%.4f achieved=%.4f",
-            active_settings.magnitude.sparsity,
-            result.statistics.achieved_sparsity,
-        )
 
     def restore(
         self,
@@ -208,7 +220,7 @@ class CompressionRecipe:
 
     def _calibrate(
         self,
-        model: object,
+        model: PreTrainedModel,
         model_name: str,
         settings: ProjectSettings,
     ) -> CalibrationRun:

@@ -18,7 +18,7 @@ from tqdm.auto import tqdm
 
 from submission.io.experiments import append_experiment
 
-from ..compression.base import CompressionResult
+from ..compression.base import PruningStatistics
 from ..compression.utils import ProjectSettings, get_logger
 from ..calibration.hooks import CalibrationStatistics
 from .evaluation import (
@@ -40,7 +40,7 @@ def create_run_id() -> str:
 def build_metadata(
     *,
     model_name: str,
-    result: CompressionResult,
+    statistics: PruningStatistics,
     settings: ProjectSettings,
     run_id: str,
     calibration: CalibrationStatistics | None = None,
@@ -48,8 +48,6 @@ def build_metadata(
     runtime_seconds: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Build reproducible experiment metadata."""
-
-    statistics = result.statistics
 
     calibration_info: dict[str, Any] = {
         "dataset": settings.calibration.dataset,

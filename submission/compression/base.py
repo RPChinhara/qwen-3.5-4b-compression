@@ -6,8 +6,13 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, MutableMapping
 from collections import OrderedDict
+from enum import Enum, auto
 
 import torch
+from transformers import PreTrainedModel, PreTrainedTokenizerBase
+
+from submission.calibration.dataset import CalibrationDataset
+from submission.compression.utils import ProjectSettings
 
 from ..calibration.hooks import CalibrationStatistics
 
@@ -26,11 +31,17 @@ class CompressionContext:
     interface of compression methods.
     """
 
-    model: torch.nn.Module
+    model: PreTrainedModel
 
-    state_dict: dict[str, torch.Tensor]
+    tokenizer: PreTrainedTokenizerBase
+
+    dataset: CalibrationDataset
+
+    settings: ProjectSettings
 
     calibration: CalibrationStatistics | None = None
+
+    artifacts: dict[CompressionArtifact, Any] = field(default_factory=dict)
 
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -61,36 +72,19 @@ class PruningStatistics:
 
         return self.zero_parameters / self.prunable_parameters
 
-
-# ---------------------------------------------------------------------
-# Compression result
-# ---------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class CompressionResult:
-    """Result produced by one compression stage."""
-
-    state_dict: MutableMapping[str, torch.Tensor]
-
-    statistics: PruningStatistics
-
-    masks: dict[str, torch.Tensor] = field(default_factory=dict)
-
-
 # ---------------------------------------------------------------------
 # Compression interface
 # ---------------------------------------------------------------------
 
 
-class CompressionMethod(ABC):
+class CompressionStage(ABC):
     """Base interface implemented by every compression algorithm."""
 
     @abstractmethod
-    def compress(
+    def run(
         self,
         context: CompressionContext,
-    ) -> CompressionResult:
+    ) -> None:
         """
         Compress the model contained in ``context``.
 
@@ -108,3 +102,22 @@ class CompressionMethod(ABC):
             statistics.
         """
         raise NotImplementedError
+
+class CompressionArtifact(Enum):
+    """Keys used to store intermediate results in the compression context."""
+
+    MASKS = auto()
+
+    PRUNING_STATISTICS = auto()
+
+    HESSIAN = auto()
+
+    ACTIVATIONS = auto()
+
+    GPTQ = auto()
+
+    SERIALIZATION = auto()
+
+    CHECKPOINT = auto()
+
+    SERIALIZED_MODEL = auto()

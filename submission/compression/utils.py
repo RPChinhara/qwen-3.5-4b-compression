@@ -12,7 +12,6 @@ from typing import Any
 
 import yaml
 
-
 BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
     "model": {
         "base_model": "Qwen/Qwen3.5-4B",

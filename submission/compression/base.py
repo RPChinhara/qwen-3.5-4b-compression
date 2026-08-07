@@ -108,4 +108,4 @@ class CompressionArtifact(Enum):
 
     ACTIVATIONS = auto()
 
-    GPTQ = auto()
+    QUANTIZED_MODEL = auto()

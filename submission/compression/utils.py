@@ -54,6 +54,12 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "weight_decay": 0.0,
         "max_grad_norm": 1.0,
     },
+    "gptq": {
+        "enabled": False,
+        "bits": 4,
+        "group_size": 128,
+        "backend": "torch"
+    },
 }
 
 
@@ -123,6 +129,12 @@ class FineTuningSettings:
     weight_decay: float
     max_grad_norm: float
 
+@dataclass(frozen=True)
+class GPTQSettings:
+    enabled: bool
+    bits: int
+    group_size: int
+    backend: str
 
 @dataclass(frozen=True)
 class ProjectSettings:
@@ -137,6 +149,7 @@ class ProjectSettings:
     calibration: CalibrationSettings
     logging: LoggingSettings
     finetune: FineTuningSettings
+    gptq: GPTQSettings
 
     @property
     def latest_path(self) -> Path:
@@ -189,6 +202,7 @@ def _load_settings(path: Path) -> ProjectSettings:
     calibration_raw = _mapping(raw, "calibration")
     logging_raw = _mapping(raw, "logging")
     finetune_raw = _mapping(raw, "finetune")
+    gptq_raw = _mapping(raw, "gptq")
     storage_root = project_root / _string(storage_raw, "root")
 
     return ProjectSettings(
@@ -240,6 +254,12 @@ def _load_settings(path: Path) -> ProjectSettings:
             weight_decay=_number(finetune_raw, "weight_decay"),
             max_grad_norm=_number(finetune_raw, "max_grad_norm"),
         ),
+        gptq=GPTQSettings(
+            enabled=_boolean(gptq_raw, "enabled"),
+            bits=_integer(gptq_raw, "bits"),
+            group_size=_integer(gptq_raw, "group_size"),
+            backend=_string(gptq_raw, "backend"),
+        )
     )
 
 

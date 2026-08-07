@@ -11,6 +11,12 @@ magnitude_pruning:
   sparsity: 0.2
   min_tensor_ndim: 2
 
+gptq:
+  enabled: true
+  bits: 4
+  group_size: 128
+  backend: torch
+
 storage:
   root: models
   cache_directory: cache

@@ -12,7 +12,7 @@ from transformers import AutoTokenizer, PreTrainedModel
 
 from submission.compression.base import CompressionArtifact, CompressionContext
 from submission.compression.pipeline import CompressionPipeline
-from submission.recovery import sparse_finetune
+from submission.recovery.stage import SparseRecoveryStage
 
 from .magnitude import MagnitudePruningConfig, MagnitudePruningStage
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
@@ -82,17 +82,7 @@ class CompressionRecipe:
 
             calibration = self._calibrate(model, source_model, active_settings)
 
-            calibration_settings = active_settings.calibration
-            tokenizer = AutoTokenizer.from_pretrained(
-                source_model,
-                trust_remote_code=active_settings.model.trust_remote_code,
-            )
-
-            dataset = load_calibration_dataset(
-                calibration_settings,
-            )
-
-            with PhaseTimer(LOGGER, "magnitude pruning") as pruning_timer:
+            with PhaseTimer(LOGGER, "magnitude pruning") as pipeline_timer:
                 pipeline = CompressionPipeline(
                     [
                         MagnitudePruningStage(
@@ -101,57 +91,16 @@ class CompressionRecipe:
                                 min_tensor_ndim=active_settings.magnitude.min_tensor_ndim,
                             )
                         ),
+                        SparseRecoveryStage(),
                     ]
                 )
 
                 context = CompressionContext(
                     model=model,
-                    tokenizer=tokenizer,
-                    dataset=dataset,
                     settings=active_settings,
                     calibration=calibration.statistics,
                 )
                 pipeline.run(context)
-
-            with PhaseTimer(LOGGER, "sparse fine-tuning") as recovery_timer:
-                # check if weights changed or not after finetuning
-                before = {
-                    k: v.detach().clone()
-                    for k, v in model.state_dict().items()
-                }
-
-                if active_settings.finetune.enabled:
-                    LOGGER.info("Starting sparse fine-tuning")
-
-                    sparse_finetune(
-                        model=model,
-                        tokenizer=context.tokenizer,
-                        dataset=context.dataset,
-                        masks=context.artifacts[CompressionArtifact.MASKS],
-                        settings=active_settings,
-                    )
-
-                    changed = 0
-                    
-                    for name, parameter in model.named_parameters():
-                        if not torch.equal(parameter, before[name]):
-                            changed += 1
-    
-                    LOGGER.info("%d tensors changed during fine-tuning", changed)
-    
-                    for name, parameter in model.named_parameters():
-                        mask = context.artifacts[CompressionArtifact.MASKS].get(name)
-                        if mask is None:
-                            continue
-    
-                        mask = mask.to(parameter.device)
-    
-                        assert torch.allclose(
-                            parameter[mask == 0],
-                            torch.zeros_like(parameter[mask == 0]),
-                        )
-                else:
-                    LOGGER.info("Skipping sparse fine-tuning")
 
             storage = RunStorage(active_settings)
             run_id = storage.begin_run()
@@ -167,7 +116,7 @@ class CompressionRecipe:
                     "model_loading": model_timer.elapsed_seconds,
                     "dataset_loading": calibration.dataset_loading_seconds,
                     "calibration": calibration.calibration_seconds,
-                    "pruning": pruning_timer.elapsed_seconds,
+                    "pipeline": pipeline_timer.elapsed_seconds,
                 },
             )
             payload = {
@@ -185,7 +134,7 @@ class CompressionRecipe:
             metadata["runtime_seconds"]["total"] = total_timer.elapsed_seconds
             storage.update_metadata(metadata)
             LOGGER.info(
-                "Magnitude pruning complete: requested=%.4f achieved=%.4f",
+                "Compression pipeline complete: requested=%.4f achieved=%.4f",
                 active_settings.magnitude.sparsity,
                 context.artifacts[CompressionArtifact.PRUNING_STATISTICS].achieved_sparsity,
             )

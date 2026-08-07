@@ -33,17 +33,11 @@ class CompressionContext:
 
     model: PreTrainedModel
 
-    tokenizer: PreTrainedTokenizerBase
-
-    dataset: CalibrationDataset
-
     settings: ProjectSettings
 
     calibration: CalibrationStatistics | None = None
 
     artifacts: dict[CompressionArtifact, Any] = field(default_factory=dict)
-
-    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------
@@ -81,7 +75,7 @@ class CompressionStage(ABC):
     """Base interface implemented by every compression algorithm."""
 
     @abstractmethod
-    def run(
+    def apply(
         self,
         context: CompressionContext,
     ) -> None:
@@ -115,9 +109,3 @@ class CompressionArtifact(Enum):
     ACTIVATIONS = auto()
 
     GPTQ = auto()
-
-    SERIALIZATION = auto()
-
-    CHECKPOINT = auto()
-
-    SERIALIZED_MODEL = auto()

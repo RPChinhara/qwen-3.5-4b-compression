@@ -3,6 +3,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from .base import CompressionContext, CompressionStage
+from .utils import get_logger
+
+LOGGER = get_logger("compression.pipeline")
 
 
 class CompressionPipeline:
@@ -11,11 +14,15 @@ class CompressionPipeline:
         self,
         stages: Sequence[CompressionStage],
     ) -> None:
-        self._stages = tuple(stages)
+        self.stages = list(stages)
 
     def run(
         self,
         context: CompressionContext,
     ) -> None:
-        for stage in self._stages:
-            stage.run(context)
+        for stage in self.stages:
+            LOGGER.info(
+                "Running stage: %s",
+                stage.__class__.__name__,
+            )
+            stage.apply(context)

@@ -25,6 +25,21 @@ def recovery_checkpoint_exists(
     return recovery_checkpoint_path(settings).is_file()
 
 
+def _fingerprint(
+    settings: ProjectSettings,
+) -> dict[str, object]:
+    return {
+        "model": settings.model.base_model,
+        "sparsity": settings.magnitude.sparsity,
+        "epochs": settings.finetune.epochs,
+        "learning_rate": settings.finetune.learning_rate,
+        "weight_decay": settings.finetune.weight_decay,
+        "batch_size": settings.finetune.batch_size,
+        "dataset": settings.calibration.dataset,
+        "max_length": settings.calibration.max_length,
+    }
+
+
 def save_recovery_checkpoint(
     *,
     model: torch.nn.Module,
@@ -37,6 +52,7 @@ def save_recovery_checkpoint(
 
     checkpoint = {
         "version": CHECKPOINT_VERSION,
+        "fingerprint": _fingerprint(settings),
         "epoch": epoch,
         "model": model.state_dict(),
         "optimizer": optimizer.state_dict(),
@@ -61,8 +77,10 @@ def load_recovery_checkpoint(
     optimizer: torch.optim.Optimizer,
     settings: ProjectSettings,
 ) -> int:
+    path = recovery_checkpoint_path(settings)
+
     checkpoint = torch.load(
-        recovery_checkpoint_path(settings),
+        path,
         map_location="cpu",
         weights_only=False,
     )
@@ -72,6 +90,18 @@ def load_recovery_checkpoint(
         raise RuntimeError(
             f"Unsupported recovery checkpoint version: {version}"
         )
+
+    checkpoint_fingerprint = checkpoint.get("fingerprint")
+    current_fingerprint = _fingerprint(settings)
+
+    if checkpoint_fingerprint != current_fingerprint:
+        LOGGER.warning(
+            "Recovery checkpoint belongs to a different experiment. "
+            "Discarding checkpoint and restarting fine-tuning."
+        )
+
+        path.unlink(missing_ok=True)
+        return 0
 
     model.load_state_dict(checkpoint["model"])
 
@@ -85,10 +115,7 @@ def load_recovery_checkpoint(
 
     torch.set_rng_state(checkpoint["torch_rng"])
 
-    if (
-        torch.cuda.is_available()
-        and "cuda_rng" in checkpoint
-    ):
+    if torch.cuda.is_available() and "cuda_rng" in checkpoint:
         torch.cuda.set_rng_state_all(checkpoint["cuda_rng"])
 
     LOGGER.info(

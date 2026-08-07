@@ -65,6 +65,7 @@ def append_experiment(
         "calibration_samples": calibration.get("requested_samples"),
         "checkpoint_size_bytes": metadata.get("checkpoint_size_bytes"),
         "accuracy": evaluation.get("mmlu_pro_math").get("accuracy"),
+        "parse_rate": evaluation.get("mmlu_pro_math").get("parse_rate"),
     }
 
     with csv_path.open(

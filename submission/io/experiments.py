@@ -23,8 +23,6 @@ CSV_COLUMNS = (
     "batch_size",
     "calibration_dataset",
     "calibration_samples",
-    "compression_time_s",
-    "finetune_time_s",
     "checkpoint_size_bytes",
     "accuracy",
     "parse_rate",

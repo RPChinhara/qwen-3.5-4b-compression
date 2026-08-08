@@ -363,6 +363,10 @@ def main() -> None:
         verbose=args.verbose,
     )
 
+    for checkpoint in args.output_dir.glob("*.responses.jsonl"):
+        checkpoint.unlink()
+        print(f"[eval] Deleted response checkpoint: {checkpoint}")
+
     storage.record_evaluation(args.output_dir)
 
     print(f"[done] Results in {args.output_dir.resolve()}")

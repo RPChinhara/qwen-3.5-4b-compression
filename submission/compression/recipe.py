@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 import tempfile
+import json
 
 import torch
 from tqdm.auto import tqdm
@@ -15,7 +16,7 @@ from submission.compression.base import CompressionArtifact, CompressionContext
 from submission.compression.pipeline import CompressionPipeline
 from submission.recovery.stage import SparseRecoveryStage
 
-from .gptq import quantize_model
+from .gptq import dequantize_to_bf16, load_quantized_model, quantize_model
 from .magnitude import MagnitudePruningConfig, MagnitudePruningStage
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
 from ..calibration.dataset import (
@@ -168,12 +169,61 @@ class CompressionRecipe:
         output_path: str | Path,
     ) -> None:
         """Restore a compressed state into an evaluator-compatible HF directory."""
+        source_model = model_name or self.settings.model.base_model
+
+        # GPTQ checkpoints are Hugging Face directories rather than the
+        # serialized ``state_dict`` payload used by magnitude pruning.
+        # Load the quantized model and explicitly dequantize it before handing
+        # it to the normal HF serializer/evaluator.
+        if self.settings.gptq.enabled:
+            checkpoint_directory = Path(checkpoint_path)
+            if not checkpoint_directory.is_dir():
+                raise ValueError(
+                    "GPTQ restoration expects checkpoint_path to be a directory"
+                )
+
+            metadata_path = checkpoint_directory / self.settings.storage.metadata_filename
+            if not metadata_path.is_file():
+                # ``quantize_model`` writes a Hugging Face model directory,
+                # while experiment metadata is persisted separately by
+                # ``RunStorage.persist_compressed``.
+                metadata_path = (
+                    self.settings.latest_path
+                    / self.settings.storage.metadata_filename
+                )
+            if not metadata_path.is_file():
+                raise FileNotFoundError(
+                    f"GPTQ checkpoint metadata not found in checkpoint or latest run: "
+                    f"{checkpoint_directory}"
+                )
+
+            with metadata_path.open("r", encoding="utf-8") as file:
+                metadata = json.load(file)
+            if not isinstance(metadata, dict):
+                raise ValueError("GPTQ checkpoint metadata must be a dictionary")
+
+            quantized_model = load_quantized_model(
+                checkpoint_directory,
+                self.settings,
+            )
+            try:
+                model = dequantize_to_bf16(quantized_model)
+                self.model_io.save_model(model, output_path) # type: ignore
+            finally:
+                del quantized_model
+                if "model" in locals():
+                    del model
+                release_model()
+
+            RunStorage(self.settings).persist_restored(output_path, metadata)
+            LOGGER.info("GPTQ dequantization and restoration complete: %s", output_path)
+            return
+
         payload = load_compressed_checkpoint(checkpoint_path)
         state_dict = payload["state_dict"]
         metadata = payload.get("metadata")
         if not isinstance(metadata, dict):
             raise ValueError("Compressed checkpoint is missing metadata")
-        source_model = model_name or self.settings.model.base_model
         model = self.model_io.restore_model(source_model, state_dict)
         try:
             self.model_io.save_model(model, output_path)

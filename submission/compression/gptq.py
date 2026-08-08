@@ -39,7 +39,7 @@ def quantize_model(
             truncation=True,
             max_length=settings.calibration.max_length,
             return_tensors=None
-        )
+        )["input_ids"]
         for sample in dataset.samples
     ]
 

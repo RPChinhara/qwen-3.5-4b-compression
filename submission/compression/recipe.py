@@ -176,6 +176,7 @@ class CompressionRecipe:
     ) -> None:
         """Restore a compressed state into an evaluator-compatible HF directory."""
         source_model = model_name or self.settings.model.base_model
+        storage = RunStorage(self.settings)
 
         # GPTQ checkpoints are Hugging Face directories rather than the
         # serialized ``state_dict`` payload used by magnitude pruning.
@@ -221,7 +222,7 @@ class CompressionRecipe:
                     del model
                 release_model()
 
-            RunStorage(self.settings).persist_restored(output_path, metadata)
+            storage.persist_restored(output_path, metadata)
             LOGGER.info("GPTQ dequantization and restoration complete: %s", output_path)
             return
 
@@ -237,7 +238,7 @@ class CompressionRecipe:
             del model
             release_model()
 
-        RunStorage(self.settings).persist_restored(output_path, metadata)
+        storage.persist_restored(output_path, metadata)
         LOGGER.info("Restoration complete: %s", output_path)
 
     def _calibrate(

@@ -124,10 +124,7 @@ def load_quantized_model(
         trust_remote_code=settings.model.trust_remote_code,
     )
 
-def dequantize_to_bf16(
-    model,
-):
-
+def dequantize_to_bf16(model):
     named = dict(model.model.named_modules())
 
     for name, module in list(model.model.named_modules()):

@@ -103,29 +103,66 @@ def load_submission(submission: str | Path) -> ModuleType:
     return module
 
 
-def print_checkpoint_size(checkpoint_path: Path) -> dict[str, float | int] | None:
+def print_checkpoint_size(
+    checkpoint_path: Path,
+) -> dict[str, float | int] | None:
     """Print on-disk size and parameter/dtype aggregate size when possible."""
+
     if checkpoint_path.is_file():
         disk_bytes = checkpoint_path.stat().st_size
     elif checkpoint_path.is_dir():
-        disk_bytes = sum(p.stat().st_size for p in checkpoint_path.rglob("*") if p.is_file())
+        disk_bytes = sum(
+            p.stat().st_size
+            for p in checkpoint_path.rglob("*")
+            if p.is_file()
+        )
     else:
-        raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
+        raise FileNotFoundError(
+            f"Checkpoint not found: {checkpoint_path}"
+        )
 
     print(
         f"[size] on-disk {checkpoint_path}: "
-        f"{disk_bytes:,} bytes ({disk_bytes / (1024**2):.2f} MiB)"
+        f"{disk_bytes:,} bytes ({disk_bytes / (1024 ** 2):.2f} MiB)"
     )
 
-    if not checkpoint_path.is_file():
-        return
+    # GPTQ checkpoints are directories. We can only report
+    # serialized size, not state_dict tensor statistics.
+    if checkpoint_path.is_dir():
+        return {
+            "total_bytes": disk_bytes,
+        }
 
-    payload = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
-    state_dict = payload["state_dict"] if isinstance(payload, dict) and "state_dict" in payload else payload
+    payload = torch.load(
+        checkpoint_path,
+        map_location="cpu",
+        weights_only=False,
+    )
+
+    state_dict = (
+        payload["state_dict"]
+        if isinstance(payload, dict)
+        and "state_dict" in payload
+        else payload
+    )
+
     if not isinstance(state_dict, dict):
-        return
+        return {
+            "total_bytes": disk_bytes,
+        }
+
     stats = count_total_size(state_dict)
-    print(_format_size_report("[size] compressed state_dict", stats))
+
+    print(
+        _format_size_report(
+            "[size] compressed state_dict",
+            stats,
+        )
+    )
+
+    # Use the actual serialized size for the competition metric.
+    stats["total_bytes"] = disk_bytes
+
     return stats
 
 
@@ -278,32 +315,35 @@ def main() -> None:
         args.model, str(compressed_path), sparsity=args.sparsity
     )
 
-    disk_bytes = compressed_path.stat().st_size
+    compressed_stats = print_checkpoint_size(compressed_path)
 
-    compression_percent = (
-        disk_bytes / 9682900992
-    ) * 100
+    if compressed_stats is None:
+        print("Unable to determine compressed checkpoint size.")
+    else:
+        compression_percent = (
+            compressed_stats["total_bytes"] / 9682900992
+        ) * 100
 
-    print(
-        f"[metric] Compression ratio: "
-        f"{compression_percent:.2f}% of BF16"
-    )
+        print(
+            f"[metric] Compression ratio: "
+            f"{compression_percent:.2f}% of BF16"
+        )
 
-    eligible = []
+        eligible = []
 
-    if compression_percent <= 40:
-        eligible.append("40%")
+        if compression_percent <= 40:
+            eligible.append("40%")
 
-    if compression_percent <= 20:
-        eligible.append("20%")
+        if compression_percent <= 20:
+            eligible.append("20%")
 
-    if compression_percent <= 10:
-        eligible.append("10%")
+        if compression_percent <= 10:
+            eligible.append("10%")
 
-    print(
-        "[metric] Eligible evaluation heads: "
-        + (", ".join(eligible) if eligible else "None")
-    )
+        print(
+            "[metric] Eligible evaluation heads: "
+            + (", ".join(eligible) if eligible else "None")
+        )
 
     print(f"[2/3] convert_to_hf_checkpoint -> {restored_dir}")
     submission.convert_to_hf_checkpoint(args.model, str(compressed_path), str(restored_dir))

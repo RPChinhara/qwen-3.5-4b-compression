@@ -321,7 +321,7 @@ def main() -> None:
         print("Unable to determine compressed checkpoint size.")
     else:
         compression_percent = (
-            compressed_stats["total_bytes"] / 9682900992
+            compressed_stats["total_bytes"] / 8411678963
         ) * 100
 
         print(

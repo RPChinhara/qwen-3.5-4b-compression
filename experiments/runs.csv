@@ -1,2 +1,3 @@
 timestamp,run_id,model,algorithm,requested_sparsity,achieved_sparsity,recovery,epochs,learning_rate,weight_decay,batch_size,calibration_dataset,calibration_samples,checkpoint_size_bytes,accuracy,parse_rate
 2026-08-07T13:49:49.424089+00:00,20260807T134949423689Z-40bd23d359f34ec595f69ecf248028a7,Qwen/Qwen3.5-4B,magnitude_pruning,0.2,0.2006600233081721,True,25,1e-05,0.0,1,AI-MO/NuminaMath-CoT,256,9683042752,0.87,0.92
+2026-08-08T05:40:22.232057+00:00,20260808T054022231735Z-cc825b5ad62342e88bd7487e7b0d264a,Qwen/Qwen3.5-4B,magnitude_pruning,0.2,0.2006336541007316,False,10,1e-05,0.0,1,AI-MO/NuminaMath-CoT,256,,,3156623337,0.8,1.0

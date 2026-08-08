@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import json
+from typing import cast
 
 import torch
 from tqdm.auto import tqdm
@@ -122,11 +123,6 @@ class CompressionRecipe:
                     "pipeline": pipeline_timer.elapsed_seconds,
                 },
             )
-            payload = {
-                "model_name": source_model,
-                "state_dict": model.state_dict(),
-                "metadata": metadata,
-            }
             with PhaseTimer(LOGGER, "checkpoint serialization") as serialization_timer:
                 if active_settings.gptq.enabled:
                     tokenizer = AutoTokenizer.from_pretrained(
@@ -136,6 +132,11 @@ class CompressionRecipe:
                     with tempfile.TemporaryDirectory() as temp_dir:
                         model.save_pretrained(temp_dir)
                         tokenizer.save_pretrained(temp_dir)
+
+                        del model
+                        model = None
+                        release_model()
+
                         quantize_model(
                             model_path=temp_dir,
                             output_directory=output_path,
@@ -143,6 +144,11 @@ class CompressionRecipe:
                         )
                     checkpoint_size = _directory_size(output_path)
                 else:
+                    payload = {
+                        "model_name": source_model,
+                        "state_dict": model.state_dict(),
+                        "metadata": metadata,
+                    }
                     checkpoint_size = save_compressed_checkpoint(payload, output_path)
             metadata["checkpoint_size_bytes"] = checkpoint_size
             metadata["runtime_seconds"]["checkpoint_serialization"] = serialization_timer.elapsed_seconds
@@ -207,7 +213,7 @@ class CompressionRecipe:
                 self.settings,
             )
             try:
-                model = dequantize_to_bf16(quantized_model)
+                model = dequantize_to_bf16(cast(torch.nn.Module, quantized_model.model))
                 self.model_io.save_model(model, output_path) # type: ignore
             finally:
                 del quantized_model

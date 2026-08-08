@@ -278,31 +278,32 @@ def main() -> None:
         args.model, str(compressed_path), sparsity=args.sparsity
     )
 
-    compressed_stats = print_checkpoint_size(compressed_path)
+    disk_bytes = compressed_path.stat().st_size
 
-    if compressed_stats:
-        compression_percent = (
-            compressed_stats["total_bytes"] /
-            9682900992
-        ) * 100
+    compression_percent = (
+        disk_bytes / 9682900992
+    ) * 100
 
-        print(f"[metric] Compression ratio: {compression_percent:.2f}% of BF16")
+    print(
+        f"[metric] Compression ratio: "
+        f"{compression_percent:.2f}% of BF16"
+    )
 
-        eligible = []
+    eligible = []
 
-        if compression_percent <= 40:
-            eligible.append("40%")
+    if compression_percent <= 40:
+        eligible.append("40%")
 
-        if compression_percent <= 20:
-            eligible.append("20%")
+    if compression_percent <= 20:
+        eligible.append("20%")
 
-        if compression_percent <= 10:
-            eligible.append("10%")
+    if compression_percent <= 10:
+        eligible.append("10%")
 
-        print(
-            "[metric] Eligible evaluation heads: "
-            + (", ".join(eligible) if eligible else "None")
-        )
+    print(
+        "[metric] Eligible evaluation heads: "
+        + (", ".join(eligible) if eligible else "None")
+    )
 
     print(f"[2/3] convert_to_hf_checkpoint -> {restored_dir}")
     submission.convert_to_hf_checkpoint(args.model, str(compressed_path), str(restored_dir))

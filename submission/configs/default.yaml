@@ -15,7 +15,7 @@ gptq:
   enabled: true
   bits: 4
   group_size: 128
-  backend: torch
+  backend: gptq_torch
 
 storage:
   root: models
@@ -41,8 +41,8 @@ logging:
   format: "[%(asctime)s] | %(levelname)s | %(name)s | %(message)s"
 
 finetune:
-  enabled: True
-  epochs: 25
+  enabled: False
+  epochs: 10
   batch_size: 1
   learning_rate: 0.00001
   weight_decay: 0.0

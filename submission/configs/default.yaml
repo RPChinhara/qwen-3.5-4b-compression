@@ -5,14 +5,14 @@ model:
   trust_remote_code: true
 
 compression:
-  algorithm: "baseline+recovery_finetuning"
+  algorithm: "baseline+recovery_finetuning+gptq"
 
 magnitude_pruning:
   sparsity: 0.0
   min_tensor_ndim: 2
 
 gptq:
-  enabled: False
+  enabled: True
   bits: 4
   group_size: 128
   backend: gptq_torch

@@ -1,17 +1,15 @@
 # Efficient AI CS6013 2026 Fall (IITB)
 
-This repository develops a CS6013: Efficient AI model-compression recipe for Qwen3.5-4B and tests on the math domain.
-Omit `--sparsity` to use `submission/configs/default.yaml`, or provide it for
-a one-off experiment override.
+This repository develops a CS6013: Efficient AI model-compression recipe for Qwen3.5-4B and tests on the math domain. Omit `--sparsity` to use `submission/configs/default.yaml`, or provide it for a one-off experiment override.
 
 ## Evaluate a submission
 
 ```bash
-python evaluation/eval_submission.py \
+uv run python -u -m evaluation.eval_submission \
   --submission submission/code.py \
-  --model Qwen/Qwen3.5-4B
+  --model Qwen/Qwen3.5-4B \
+  --max-new-tokens 32000 \
+  --limit 100
 ```
 
-This compresses the model with the submission, restores it to HF format, then
-runs MMLU-Pro Math (default: 10 samples each). Use `--limit 1` for a
-smoke test.
+This compresses the model with the submission, restores it to HF format, and then runs MMLU-Pro Math (default: 10 samples per run). Use `--limit 1` for a smoke test.

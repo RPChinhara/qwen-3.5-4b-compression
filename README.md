@@ -1,6 +1,6 @@
 # Efficient AI CS6013 2026 Fall (IITB)
 
-This repository develops a CS6013: Efficient AI model-compression recipe for Qwen3.5-4B and tests on the math domain. Omit `--sparsity` to use `submission/configs/default.yaml`, or provide it for a one-off experiment override.
+This repository develops a CS6013: Efficient AI model-compression recipe for Qwen3.5-4B and tests on the math domain.
 
 ## Evaluate a submission
 

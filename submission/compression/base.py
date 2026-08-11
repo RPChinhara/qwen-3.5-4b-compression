@@ -4,14 +4,11 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, MutableMapping
-from collections import OrderedDict
+from typing import Any
 from enum import Enum, auto
 
-import torch
-from transformers import PreTrainedModel, PreTrainedTokenizerBase
+from transformers import PreTrainedModel
 
-from submission.calibration.dataset import CalibrationDataset
 from submission.compression.utils import ProjectSettings
 
 from ..calibration.hooks import CalibrationStatistics

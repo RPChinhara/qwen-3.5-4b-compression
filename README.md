@@ -4,6 +4,8 @@ This repository develops a CS6013: Efficient AI model-compression recipe for Qwe
 
 ## Evaluate a submission
 
+Runs using the configurations from `submission/configs/default.yaml`. Change to run various experiments.
+
 ```bash
 uv run python -u -m evaluation.eval_submission \
   --submission submission/code.py \

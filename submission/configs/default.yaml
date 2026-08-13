@@ -5,7 +5,7 @@ model:
   trust_remote_code: true
 
 compression:
-  algorithm: "baseline+recovery_finetuning+gptq"
+  algorithm: "magnitude_pruning+recovery_finetuning+gptq"
 
 magnitude_pruning:
   sparsity: 0.2

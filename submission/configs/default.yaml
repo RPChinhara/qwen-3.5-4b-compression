@@ -8,7 +8,7 @@ compression:
   algorithm: "baseline+recovery_finetuning+gptq"
 
 magnitude_pruning:
-  sparsity: 0.0
+  sparsity: 0.2
   min_tensor_ndim: 2
 
 gptq:

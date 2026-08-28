@@ -104,12 +104,6 @@ class SparseGPTPruningStage(CompressionStage):
                 zero_parameters += zeros
                 newly_pruned_parameters += newly_pruned
 
-                LOGGER.info(
-                    "[SparseGPT] %s: %.2f%% zeros",
-                    name,
-                    100.0 * zeros / parameter_count,
-                )
-
                 del hessian
 
                 if torch.cuda.is_available():

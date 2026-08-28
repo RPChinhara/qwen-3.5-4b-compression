@@ -5,10 +5,14 @@ model:
   trust_remote_code: true
 
 compression:
-  algorithm: "magnitude_pruning+recovery_finetuning+gptq"
+  algorithm: "sparsegpt_2_4+recovery_finetuning+gptq"
+
+pruning:
+  method: sparsegpt
+  pattern: "2:4"
 
 magnitude_pruning:
-  sparsity: 0.2
+  sparsity: 0.5
   min_tensor_ndim: 2
 
 gptq:

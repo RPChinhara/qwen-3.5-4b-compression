@@ -19,6 +19,7 @@ from submission.recovery.stage import SparseRecoveryStage
 
 from .gptq import dequantize_to_bf16, load_quantized_model, quantize_model
 from .magnitude import MagnitudePruningConfig, MagnitudePruningStage
+from .sparsegpt import SparseGPTPruningStage
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
 from ..calibration.dataset import (
     CalibrationCacheKey,
@@ -86,15 +87,10 @@ class CompressionRecipe:
 
             calibration = self._calibrate(model, source_model, active_settings)
 
-            with PhaseTimer(LOGGER, "magnitude pruning") as pipeline_timer:
+            with PhaseTimer(LOGGER, "pruning") as pipeline_timer:
                 pipeline = CompressionPipeline(
                     [
-                        MagnitudePruningStage(
-                            MagnitudePruningConfig(
-                                sparsity=active_settings.magnitude.sparsity,
-                                min_tensor_ndim=active_settings.magnitude.min_tensor_ndim,
-                            )
-                        ),
+                        self._pruning_stage(active_settings),
                         SparseRecoveryStage(),
                     ]
                 )
@@ -314,10 +310,31 @@ class CompressionRecipe:
         """Use the API override while retaining the YAML default when omitted."""
         if sparsity is None:
             return self.settings
+        if self.settings.pruning.method == "sparsegpt":
+            if float(sparsity) != 0.5:
+                raise ValueError(
+                    "SparseGPT 2:4 pruning requires sparsity=None or sparsity=0.5"
+                )
+            sparsity = 0.5
         return replace(
             self.settings,
             magnitude=replace(self.settings.magnitude, sparsity=float(sparsity)),
         )
+
+    def _pruning_stage(
+        self,
+        settings: ProjectSettings,
+    ):
+        if settings.pruning.method == "sparsegpt":
+            return SparseGPTPruningStage()
+        if settings.pruning.method == "magnitude":
+            return MagnitudePruningStage(
+                MagnitudePruningConfig(
+                    sparsity=settings.magnitude.sparsity,
+                    min_tensor_ndim=settings.magnitude.min_tensor_ndim,
+                )
+            )
+        raise ValueError(f"Unsupported pruning method: {settings.pruning.method}")
 
 
 def _input_device(model: object):

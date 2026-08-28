@@ -20,8 +20,9 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "trust_remote_code": True,
     },
     "compression": {
-        "algorithm": "magnitude_pruning"
+        "algorithm": "sparsegpt_2_4"
     },
+    "pruning": {"method": "sparsegpt", "pattern": "2:4"},
     "magnitude_pruning": {"sparsity": 0.5, "min_tensor_ndim": 2},
     "storage": {
         "root": "models",
@@ -79,6 +80,13 @@ class MagnitudeSettings:
 
     sparsity: float
     min_tensor_ndim: int
+
+@dataclass(frozen=True)
+class PruningSettings:
+    """Pruning method settings loaded from YAML."""
+
+    method: str
+    pattern: str
 
 @dataclass(frozen=True)
 class CompressionAlgorithm:
@@ -144,6 +152,7 @@ class ProjectSettings:
     project_root: Path
     model: ModelSettings
     compression: CompressionAlgorithm
+    pruning: PruningSettings
     magnitude: MagnitudeSettings
     storage: StorageSettings
     calibration: CalibrationSettings
@@ -197,6 +206,7 @@ def _load_settings(path: Path) -> ProjectSettings:
     project_root = path.parents[2]
     model_raw = _mapping(raw, "model")
     compression_raw = _mapping(raw, "compression")
+    pruning_raw = _mapping(raw, "pruning")
     magnitude_raw = _mapping(raw, "magnitude_pruning")
     storage_raw = _mapping(raw, "storage")
     calibration_raw = _mapping(raw, "calibration")
@@ -216,6 +226,10 @@ def _load_settings(path: Path) -> ProjectSettings:
         ),
         compression=CompressionAlgorithm(
             algorithm=_string(compression_raw, "algorithm")
+        ),
+        pruning=PruningSettings(
+            method=_string(pruning_raw, "method"),
+            pattern=_string(pruning_raw, "pattern"),
         ),
         magnitude=MagnitudeSettings(
             sparsity=_number(magnitude_raw, "sparsity"),

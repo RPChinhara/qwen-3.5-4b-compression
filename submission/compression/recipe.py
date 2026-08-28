@@ -51,7 +51,7 @@ class CalibrationRun:
 
 
 class CompressionRecipe:
-    """Run magnitude pruning now while keeping the public evaluator API stable."""
+    """Run the configured compression recipe through the evaluator API."""
 
     def __init__(self, settings: ProjectSettings) -> None:
         self.settings = settings

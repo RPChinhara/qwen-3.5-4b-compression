@@ -1,10 +1,12 @@
-"""SparseGPT-style 2:4 structured pruning with memory-efficient calibration."""
+"""SparseGPT 2:4 structured pruning."""
 
 from __future__ import annotations
 
 import sys
+from typing import Any
 
 import torch
+import torch.nn as nn
 from tqdm.auto import tqdm
 from transformers import AutoTokenizer
 
@@ -20,27 +22,16 @@ from .utils import get_logger
 
 LOGGER = get_logger("compression.sparsegpt")
 
-# Small enough to keep activation/Hessian update temporaries under control.
-# This is the number of tokens processed in one X^T @ X operation.
-_HESSIAN_CHUNK_SIZE = 256
-
-# Row chunk size for SparseGPT error compensation.
-# Smaller values reduce temporary VRAM at the cost of some additional kernels.
-_COMPENSATION_ROW_CHUNK_SIZE = 512
-
 
 class SparseGPTPruningStage(CompressionStage):
-    """Prune eligible Linear weights to exact 2:4 sparsity with Hessian compensation."""
+    """Apply SparseGPT-style 2:4 structured pruning."""
 
-    def apply(
-        self,
-        context: CompressionContext,
-    ) -> None:
+    def apply(self, context: CompressionContext) -> None:
         settings = context.settings
 
         if settings.pruning.pattern != "2:4":
             raise ValueError(
-                "SparseGPT only supports 2:4 pruning, "
+                "SparseGPT pruning requires pattern='2:4', "
                 f"got {settings.pruning.pattern!r}"
             )
 
@@ -83,21 +74,11 @@ class SparseGPTPruningStage(CompressionStage):
             for name, module in tqdm(
                 modules,
                 total=len(modules),
-                desc="SparseGPT pruning",
+                desc="SparseGPT 2:4 pruning",
                 unit="layer",
                 disable=not sys.stderr.isatty(),
             ):
-                if module.weight.device.type == "cuda":
-                    torch.cuda.reset_peak_memory_stats(
-                        module.weight.device
-                    )
-
-                LOGGER.info(
-                    "[SparseGPT] Processing %s | weight=%s | device=%s",
-                    name,
-                    tuple(module.weight.shape),
-                    module.weight.device,
-                )
+                LOGGER.info("[SparseGPT] Collecting Hessian: %s", name)
 
                 hessian = self._collect_hessian(
                     model=model,
@@ -111,47 +92,27 @@ class SparseGPTPruningStage(CompressionStage):
                 keep_mask, zeros, newly_pruned = self._prune_linear(
                     module,
                     hessian,
+                    blocksize=128,
+                    percdamp=0.01,
                 )
 
-                # Only the CPU mask needs to survive until recovery.
                 masks[f"{name}.weight"] = keep_mask.cpu()
 
-                prunable_parameters += module.weight.numel()
+                parameter_count = module.weight.numel()
+
+                prunable_parameters += parameter_count
                 zero_parameters += zeros
                 newly_pruned_parameters += newly_pruned
 
                 LOGGER.info(
-                    "[SparseGPT] %s: 2:4 sparsity=%.2f%%",
+                    "[SparseGPT] %s: %.2f%% zeros",
                     name,
-                    zeros / module.weight.numel() * 100.0,
+                    100.0 * zeros / parameter_count,
                 )
 
-                del keep_mask
                 del hessian
 
-                if module.weight.device.type == "cuda":
-                    allocated = (
-                        torch.cuda.max_memory_allocated(
-                            module.weight.device
-                        )
-                        / 1024**3
-                    )
-                    reserved = (
-                        torch.cuda.max_memory_reserved(
-                            module.weight.device
-                        )
-                        / 1024**3
-                    )
-
-                    LOGGER.info(
-                        "[SparseGPT] %s peak GPU memory: "
-                        "%.2f GiB allocated, %.2f GiB reserved",
-                        name,
-                        allocated,
-                        reserved,
-                    )
-
-                    # Release cached allocator blocks before the next layer.
+                if torch.cuda.is_available():
                     torch.cuda.empty_cache()
 
         finally:
@@ -168,28 +129,19 @@ class SparseGPTPruningStage(CompressionStage):
             newly_pruned_parameters=newly_pruned_parameters,
         )
 
-        LOGGER.info(
-            "[SparseGPT] Complete: prunable=%d, zeros=%d, newly_pruned=%d",
-            prunable_parameters,
-            zero_parameters,
-            newly_pruned_parameters,
-        )
-
     @staticmethod
     def _is_eligible(
         name: str,
-        module: torch.nn.Module,
+        module: nn.Module,
     ) -> bool:
-        """Return whether a Linear layer can receive an exact 2:4 mask."""
-
-        if not isinstance(module, torch.nn.Linear):
+        if not isinstance(module, nn.Linear):
             return False
 
-        # Keep lm_head dense.
+        # Do not prune the output projection.
         if name == "lm_head" or name.endswith(".lm_head"):
             return False
 
-        # 2:4 groups operate along the input dimension.
+        # SparseGPT 2:4 operates over groups of four input columns.
         return (
             module.weight.ndim == 2
             and module.weight.shape[1] % 4 == 0
@@ -199,52 +151,37 @@ class SparseGPTPruningStage(CompressionStage):
     def _collect_hessian(
         self,
         *,
-        model: torch.nn.Module,
-        module: torch.nn.Linear,
-        tokenizer,
+        model: nn.Module,
+        module: nn.Linear,
+        tokenizer: Any,
         samples: tuple[str, ...],
         max_length: int,
         input_device: torch.device,
     ) -> torch.Tensor:
         """
-        Collect a damped FP32 Hessian approximation.
+        Collect H = X^T X / N for one layer.
 
-        Memory behavior:
-
-            activation
-                ↓
-            flatten
-                ↓
-            process in small chunks
-                ↓
-            X_chunk.T @ X_chunk
-                ↓
-            accumulate directly into H
-                ↓
-            immediately release X_chunk
-
-        No calibration activations are retained between samples.
+        Only the Hessian for the current layer is kept, avoiding
+        simultaneous Hessians for the entire model.
         """
-
         columns = module.weight.shape[1]
-        hessian_device = module.weight.device
 
         hessian = torch.zeros(
             (columns, columns),
-            device=hessian_device,
+            device=module.weight.device,
             dtype=torch.float32,
         )
 
-        token_count = 0
+        nsamples = 0
 
         def hook(
-            _module: torch.nn.Module,
+            _module: nn.Module,
             inputs: tuple[object, ...],
             _output: object,
         ) -> None:
-            nonlocal token_count
+            nonlocal nsamples
 
-            tensor = next(
+            inp = next(
                 (
                     value
                     for value in inputs
@@ -253,45 +190,46 @@ class SparseGPTPruningStage(CompressionStage):
                 None,
             )
 
-            if tensor is None or tensor.numel() == 0:
+            if inp is None or inp.numel() == 0:
                 return
 
-            # Detach immediately. We never need autograd information.
-            values = tensor.detach()
+            if inp.ndim == 1:
+                inp = inp.unsqueeze(0)
 
-            if values.ndim == 1:
-                values = values.unsqueeze(0)
-            elif values.ndim > 2:
-                values = values.reshape(-1, values.shape[-1])
+            if inp.ndim == 3:
+                inp = inp.reshape(-1, inp.shape[-1])
+            elif inp.ndim > 3:
+                inp = inp.reshape(-1, inp.shape[-1])
 
-            # Move only this layer's activation to the layer's device.
-            values = values.to(
-                device=hessian_device,
+            inp = inp.detach().to(
+                device=hessian.device,
                 dtype=torch.float32,
             )
 
-            rows = values.shape[0]
+            batch_samples = inp.shape[0]
 
-            # Avoid computing X^T @ X over the entire activation tensor.
-            for start in range(0, rows, _HESSIAN_CHUNK_SIZE):
-                chunk = values[
-                    start : start + _HESSIAN_CHUNK_SIZE
-                ]
+            if batch_samples == 0:
+                return
 
-                hessian.addmm_(
-                    chunk.transpose(0, 1),
-                    chunk,
+            # Same running-average formulation used by SparseGPT.
+            if nsamples > 0:
+                hessian.mul_(
+                    nsamples / (nsamples + batch_samples)
                 )
 
-                token_count += chunk.shape[0]
+            nsamples += batch_samples
 
-            # Explicitly release the activation copy.
-            del values
+            inp = inp * (2.0 / nsamples) ** 0.5
+
+            hessian.addmm_(
+                inp.T,
+                inp,
+            )
 
         handle = module.register_forward_hook(hook)
 
         try:
-            for sample_index, sample in enumerate(samples):
+            for sample in samples:
                 encoded = tokenizer(
                     sample,
                     return_tensors="pt",
@@ -299,207 +237,246 @@ class SparseGPTPruningStage(CompressionStage):
                     max_length=max_length,
                 )
 
-                model_inputs = {
+                encoded = {
                     key: value.to(input_device)
                     for key, value in encoded.items()
                 }
 
-                model(**model_inputs)
-
-                # Do not retain tokenized calibration samples.
-                del model_inputs
-                del encoded
-
-                if (
-                    hessian_device.type == "cuda"
-                    and (sample_index + 1) % 16 == 0
-                ):
-                    torch.cuda.empty_cache()
+                model(**encoded)
 
         finally:
             handle.remove()
 
-        if token_count == 0:
-            del hessian
-            raise ValueError(
-                "SparseGPT did not collect any calibration activations"
+        if nsamples == 0:
+            raise RuntimeError(
+                "SparseGPT collected no activations for "
+                f"layer {module}"
             )
-
-        # Convert the accumulated X^T X into an empirical second moment.
-        hessian.div_(token_count)
-
-        # Damping improves numerical stability before inversion.
-        diagonal = torch.arange(
-            columns,
-            device=hessian_device,
-        )
-
-        damp = (
-            0.01
-            * torch.mean(
-                torch.diag(hessian)
-            )
-        )
-
-        if not torch.isfinite(damp) or damp <= 0:
-            damp = hessian.new_tensor(1e-6)
-
-        hessian[diagonal, diagonal] += damp
-
-        LOGGER.debug(
-            "[SparseGPT] Hessian collected: columns=%d tokens=%d",
-            columns,
-            token_count,
-        )
 
         return hessian
 
     @torch.no_grad()
     def _prune_linear(
         self,
-        module: torch.nn.Linear,
+        module: nn.Linear,
         hessian: torch.Tensor,
+        *,
+        blocksize: int,
+        percdamp: float,
     ) -> tuple[torch.Tensor, int, int]:
         """
-        Apply SparseGPT-style pruning and enforce exact 2:4 sparsity.
+        SparseGPT pruning with exact 2:4 structured sparsity.
 
-        The compensation update is performed in row chunks so that:
-
-            error[:, None] * inverse_row
-
-        never materializes for the entire output dimension at once.
+        This follows the original SparseGPT Cholesky/error-propagation
+        procedure rather than using the raw inverse Hessian directly.
         """
+        hessian = hessian.clone()
 
-        weight = module.weight.detach().to(
-            dtype=torch.float32
+        device = module.weight.device
+
+        weight_before = module.weight.detach()
+
+        # Work in FP32 for Hessian calculations and pruning.
+        weight = weight_before.float().clone()
+
+        rows, columns = weight.shape
+
+        # Handle dead Hessian dimensions.
+        diagonal_h = torch.diag(hessian)
+
+        dead = diagonal_h == 0
+
+        if torch.any(dead):
+            hessian[dead, dead] = 1.0
+            weight[:, dead] = 0.0
+
+        # Damping.
+        damp = (
+            percdamp
+            * torch.mean(torch.diag(hessian))
         )
 
-        try:
-            inverse = torch.linalg.inv(hessian)
-        except torch.linalg.LinAlgError:
-            LOGGER.warning(
-                "[SparseGPT] Hessian inversion failed; "
-                "falling back to pseudoinverse"
-            )
-            inverse = torch.linalg.pinv(hessian)
+        if not torch.isfinite(damp) or damp <= 0:
+            damp = hessian.new_tensor(1e-6)
 
-        # The Hessian is no longer needed once the inverse has been created.
+        diag = torch.arange(
+            columns,
+            device=device,
+        )
+
+        hessian[diag, diag] += damp
+
+        # SparseGPT does not use inv(H) directly.
+        #
+        # H
+        #  -> Cholesky(H)
+        #  -> H^-1
+        #  -> Cholesky(H^-1)
+        #
+        # The resulting upper triangular matrix is used for
+        # sequential error compensation.
+        chol = torch.linalg.cholesky(hessian)
+
+        hessian_inv = torch.cholesky_inverse(chol)
+
+        h_inv = torch.linalg.cholesky(
+            hessian_inv,
+            upper=True,
+        )
+
         del hessian
+        del chol
+        del hessian_inv
 
-        diagonal = (
-            torch.diag(inverse)
-            .abs()
-            .clamp_min(1e-8)
-        )
-
-        # SparseGPT importance scores.
-        #
-        # Reuse a tensor for the scores rather than keeping multiple
-        # large intermediate tensors alive.
-        scores = weight.square()
-        scores.div_(
-            diagonal.square().unsqueeze(0)
-        )
-
-        # Exact 2:4 mask.
-        keep_mask = torch.zeros_like(
-            weight,
+        keep_mask = torch.zeros(
+            (rows, columns),
             dtype=torch.bool,
+            device=device,
         )
 
-        for start in range(0, weight.shape[1], 4):
-            group_scores = scores[
-                :,
-                start : start + 4,
+        # Process columns in manageable blocks.
+        for start in range(0, columns, blocksize):
+            end = min(start + blocksize, columns)
+
+            count = end - start
+
+            weight_block = weight[:, start:end].clone()
+
+            q_block = torch.zeros_like(weight_block)
+            error_block = torch.zeros_like(weight_block)
+
+            h_inv_block = h_inv[
+                start:end,
+                start:end,
             ]
 
-            keep = torch.topk(
-                group_scores,
-                k=2,
-                dim=1,
-                largest=True,
-            ).indices + start
+            # Select exactly two weights to remove in every
+            # four-column group.
+            for local_column in range(count):
+                global_column = start + local_column
 
-            keep_mask.scatter_(
-                1,
-                keep,
-                True,
-            )
-
-        del scores
-        del diagonal
-
-        # Work on a FP32 copy.
-        corrected = weight.clone()
-
-        rows = corrected.shape[0]
-        columns = corrected.shape[1]
-
-        # SparseGPT-style sequential error compensation.
-        #
-        # Process rows in chunks so the temporary outer product remains
-        # bounded in memory.
-        for column in range(columns):
-            original = corrected[:, column].clone()
-
-            pruned = torch.where(
-                keep_mask[:, column],
-                original,
-                torch.zeros_like(original),
-            )
-
-            inverse_diagonal = (
-                inverse[column, column]
-                .abs()
-                .clamp_min(1e-8)
-            )
-
-            error = (
-                original - pruned
-            ) / inverse_diagonal
-
-            inverse_row = inverse[
-                column,
-                column:,
-            ]
-
-            for row_start in range(
-                0,
-                rows,
-                _COMPENSATION_ROW_CHUNK_SIZE,
-            ):
-                row_end = min(
-                    row_start + _COMPENSATION_ROW_CHUNK_SIZE,
-                    rows,
-                )
-
-                error_chunk = error[
-                    row_start:row_end
+                weight_column = weight_block[:, local_column]
+                diagonal = h_inv_block[
+                    local_column,
+                    local_column,
                 ]
 
-                corrected[
-                    row_start:row_end,
-                    column:,
-                ].sub_(
-                    error_chunk.unsqueeze(1)
-                    * inverse_row.unsqueeze(0)
-                )
+                # Start of each 4-column group.
+                if global_column % 4 == 0:
+                    group_end = min(
+                        local_column + 4,
+                        count,
+                    )
 
-            corrected[:, column] = pruned
+                    # Normal Qwen linear dimensions are divisible by 4,
+                    # so this should always contain four columns.
+                    if group_end - local_column != 4:
+                        raise RuntimeError(
+                            "Incomplete 2:4 group encountered"
+                        )
 
-            del original
-            del pruned
-            del error
+                    group_hessian_diag = torch.diag(
+                        h_inv_block[
+                            local_column:group_end,
+                            local_column:group_end,
+                        ]
+                    )
 
-        # Guarantee exact sparsity after compensation.
-        corrected.masked_fill_(
-            ~keep_mask,
-            0,
-        )
+                    scores = (
+                        weight_block[
+                            :,
+                            local_column:group_end,
+                        ].square()
+                        / group_hessian_diag.square().clamp_min(
+                            1e-12
+                        ).unsqueeze(0)
+                    )
+
+                    # Remove the two smallest scores.
+                    prune_indices = torch.topk(
+                        scores,
+                        k=2,
+                        dim=1,
+                        largest=False,
+                    ).indices
+
+                    keep_mask[
+                        :,
+                        start + local_column:(
+                            start + group_end
+                        ),
+                    ].fill_(True)
+
+                    keep_mask[
+                        :,
+                        start + local_column:(
+                            start + group_end
+                        ),
+                    ].scatter_(
+                        1,
+                        prune_indices,
+                        False,
+                    )
+
+                mask_column = ~keep_mask[
+                    :,
+                    global_column,
+                ]
+
+                original = weight_column.clone()
+
+                quantized_or_pruned = original.clone()
+                quantized_or_pruned[mask_column] = 0
+
+                q_block[:, local_column] = quantized_or_pruned
+
+                # SparseGPT error.
+                error = (
+                    original - quantized_or_pruned
+                ) / diagonal.clamp_min(1e-12)
+
+                error_block[:, local_column] = error
+
+                # Propagate pruning error to the remaining columns
+                # in the current block.
+                if local_column + 1 < count:
+                    weight_block[
+                        :,
+                        local_column + 1:,
+                    ] -= (
+                        error.unsqueeze(1)
+                        * h_inv_block[
+                            local_column,
+                            local_column + 1:,
+                        ].unsqueeze(0)
+                    )
+
+            # Commit current block.
+            weight[
+                :,
+                start:end,
+            ] = q_block
+
+            # Propagate block error into future columns.
+            if end < columns:
+                weight[
+                    :,
+                    end:,
+                ] -= error_block @ h_inv[
+                    start:end,
+                    end:,
+                ]
+
+            del weight_block
+            del q_block
+            del error_block
+
+        # Enforce the exact sparse structure.
+        weight.masked_fill_(~keep_mask, 0)
 
         module.weight.copy_(
-            corrected.to(
-                dtype=module.weight.dtype
+            weight.to(
+                dtype=weight_before.dtype,
             )
         )
 
@@ -509,21 +486,17 @@ class SparseGPTPruningStage(CompressionStage):
         )
 
         zeros = int(
-            (module.weight == 0)
-            .sum()
-            .item()
+            (module.weight == 0).sum().item()
         )
 
         newly_pruned = int(
-            ((weight != 0) & ~keep_mask)
-            .sum()
-            .item()
+            (
+                (weight_before != 0)
+                & ~keep_mask
+            ).sum().item()
         )
 
-        # The mask is returned to the caller; everything else can go.
-        del corrected
-        del inverse
-        del weight
+        del h_inv
 
         return (
             keep_mask,
@@ -536,40 +509,36 @@ class SparseGPTPruningStage(CompressionStage):
         weight: torch.Tensor,
         keep_mask: torch.Tensor,
     ) -> None:
-        """Validate exact 2:4 structure."""
-
-        grouped_mask = keep_mask.reshape(
+        mask_groups = keep_mask.reshape(
             keep_mask.shape[0],
             -1,
             4,
         )
 
         if not torch.all(
-            grouped_mask.sum(dim=2) == 2
+            mask_groups.sum(dim=-1) == 2
         ):
             raise AssertionError(
-                "SparseGPT mask does not satisfy 2:4 structure"
+                "SparseGPT mask violates 2:4 structure"
             )
 
-        grouped_nonzero = weight.ne(0).reshape(
+        weight_groups = weight.ne(0).reshape(
             weight.shape[0],
             -1,
             4,
         )
 
         if not torch.all(
-            grouped_nonzero.sum(dim=2) == 2
+            weight_groups.sum(dim=-1) == 2
         ):
             raise AssertionError(
-                "SparseGPT weights do not satisfy 2:4 structure"
+                "SparseGPT weights violate 2:4 structure"
             )
 
 
 def _input_device(
-    model: torch.nn.Module,
+    model: nn.Module,
 ) -> torch.device:
-    """Return the device on which model inputs should initially be placed."""
-
     get_input_embeddings = getattr(
         model,
         "get_input_embeddings",

@@ -28,6 +28,4 @@ def convert_to_hf_checkpoint(
     output_path: str,
 ) -> None:
     """Load the configured recipe and restore its compressed checkpoint."""
-    CompressionRecipe.from_default_config().restore(
-        model_name, checkpoint_path, output_path
-    )
+    CompressionRecipe.from_default_config().restore(model_name, checkpoint_path, output_path)

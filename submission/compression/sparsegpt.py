@@ -78,7 +78,7 @@ class SparseGPTPruningStage(CompressionStage):
                 unit="layer",
                 disable=not sys.stderr.isatty(),
             ):
-                LOGGER.info("[SparseGPT] Collecting Hessian: %s", name)
+                LOGGER.info("[SparseGPT] Processing Layer: %s", name)
 
                 hessian = self._collect_hessian(
                     model=model,

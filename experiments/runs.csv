@@ -8,3 +8,4 @@ timestamp,run_id,model,algorithm,requested_sparsity,achieved_sparsity,recovery,e
 2026-08-10T07:45:33.304870+00:00,20260810T074533304455Z-b3d55c8bd5b841f892708991c9475f9e,Qwen/Qwen3.5-4B,baseline+recovery_finetuning+gptq,0.0,0.0,True,25,1e-05,0.0,1,AI-MO/NuminaMath-CoT,256,3156623337,0.93,1.0
 2026-08-27T11:38:47.892177+00:00,20260827T113847891928Z-daab31063d154668b1f5c5c88ed4d372,Qwen/Qwen3.5-4B,sparsegpt_2_4+recovery_finetuning+gptq,0.5,0.5,True,25,1e-05,0.0,1,AI-MO/NuminaMath-CoT,256,3156623337,0.2,0.8
 2026-08-28T14:17:33.371463+00:00,20260828T141733371328Z-22ef112dbb0c43d4842475da794c4c2c,Qwen/Qwen3.5-4B,sparsegpt_2_4+recovery_finetuning+gptq,0.5,0.5,True,25,1e-05,0.0,1,AI-MO/NuminaMath-CoT,256,3156623337,0.4,1.0
+2026-08-29T09:50:44.661153+00:00,20260829T095044660985Z-da4b8f431a724c8ebdfc0c429de46f7d,Qwen/Qwen3.5-4B,sparsegpt_2_4+recovery_finetuning+gptq,0.5,0.5,True,10,1e-05,0.0,1,AI-MO/NuminaMath-CoT,256,3156623337,0.6,1.0

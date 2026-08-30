@@ -1,0 +1,34 @@
+W0830 11:41:35.939000 434284 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W0830 11:41:35.959000 434284 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+
+INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
+WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
+INFO  ENV: Auto setting PYTORCH_ALLOC_CONF='expandable_segments:True,max_split_size_mb:256,garbage_collection_threshold:0.7' for memory saving.
+INFO  ENV: Auto setting CUDA_DEVICE_ORDER=PCI_BUS_ID for correctness.          
+INFO  
+
+┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
+│ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
+└─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
+GPT-QModel   : 7.3.2+3b1340a
+Transformers : 5.14.1
+Torch        : 2.13.0+cu130
+Triton       : 3.7.1
+[submission] Loaded from /home/rudrac/qwen-3.5-4b-compression/submission/code.py
+[1/3] convert_from_hf_checkpoint -> /tmp/eval_submission_0dj57n_l/compressed.pt (sparsity=config default)
+[2026-08-30 11:41:37,505] | INFO | submission.compression.recipe | Starting compression recipe
+[2026-08-30 11:41:37,505] | INFO | submission.compression.recipe | Memory before compression recipe: cpu_rss=906.5 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
+[2026-08-30 11:41:37,505] | INFO | submission.compression.recipe | Starting model loading
+[2026-08-30 11:41:37,506] | INFO | submission.compression.recipe | Memory before model loading: cpu_rss=906.6 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
+[2026-08-30 11:41:37,506] | INFO | submission.io.hf | Loading source model: Qwen/Qwen3.5-4B
+[2026-08-30 11:41:41,128] | INFO | submission.compression.recipe | Memory after model loading: cpu_rss=1034.0 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-08-30 11:41:41,128] | INFO | submission.compression.recipe | Finished model loading in 3.62s
+[2026-08-30 11:41:41,178] | INFO | submission.calibration.dataset | Loaded calibration cache: Qwen-Qwen3.5-4B__AI-MO-NuminaMath-CoT__train__samples-256__max-length-2048__seed-42__3c20b6a564c649cad00a35f036f7f1eb1dcab9a0cf70afbcd57e1d6c5d138ff5.pt
+[2026-08-30 11:41:41,178] | INFO | submission.compression.recipe | Starting pruning
+[2026-08-30 11:41:41,178] | INFO | submission.compression.recipe | Memory before pruning: cpu_rss=1048.9 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-08-30 11:41:41,178] | INFO | submission.compression.pipeline | Running stage: SparseGPTPruningStage
+[2026-08-30 11:41:41,179] | INFO | submission.compression.sparsegpt | SparseGPT 2:4 pruning on 248 Linear layers
+[2026-08-30 11:41:43,527] | INFO | submission.calibration.dataset | Loading calibration dataset: AI-MO/NuminaMath-CoT (train)
+Loading calibration:   0%|          | 0/256 [00:00<?, ?sample/s]Loading calibration: 100%|█████████▉| 255/256 [00:00<00:00, 12349.44sample/s]
+[2026-08-30 11:41:56,829] | INFO | submission.calibration.dataset | Loaded 256 calibration samples from 859494 source rows
+[2026-08-30 11:41:56,843] | INFO | submission.compression.sparsegpt | [SparseGPT] Processing Layer: model.layers.0.linear_attn.out_proj

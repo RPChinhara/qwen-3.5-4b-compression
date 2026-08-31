@@ -15,3 +15,5 @@ uv run python -u -m evaluation.eval_submission \
 ```
 
 This compresses the model with the submission, restores it to HF format, and then runs MMLU-Pro Math (default: 10 samples per run). Use `--limit 1` for a smoke test.
+
+Results are stored in `evaluation/results/submission/mmlu_pro_math.json`.

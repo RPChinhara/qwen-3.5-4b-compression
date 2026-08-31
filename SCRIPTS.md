@@ -13,7 +13,7 @@ uv run python -u -m evaluation.eval_submission \
   --submission submission/code.py \
   --model Qwen/Qwen3.5-4B \
   --max-new-tokens 32000 \
-  --limit 5 \
+  --limit 10 \
   --device-map "cuda:0"\
   > logs/eval_submission_smoke_test.log 2>&1
 ```

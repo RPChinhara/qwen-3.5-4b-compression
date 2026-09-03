@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import argparse
-import tempfile
 from pathlib import Path
 
 import sys
@@ -94,24 +93,17 @@ def resolve_checkpoint(checkpoint_path: str):
             "  - a Hugging Face repository URL."
         )
 
-    temporary_directory = tempfile.TemporaryDirectory(
-        prefix="cs6013_checkpoint_download_"
-    )
-
     local_path = snapshot_download(
-        repo_id=repo_id,
-        local_dir=temporary_directory.name,
+        repo_id=repo_id
     )
 
-    return Path(local_path), temporary_directory
+    return Path(local_path)
 
 
 def main() -> None:
     args = parse_args()
 
-    checkpoint_path, temporary_directory = resolve_checkpoint(
-        args.checkpoint_path
-    )
+    checkpoint_path = resolve_checkpoint(args.checkpoint_path)
 
     try:
         recipe = CompressionRecipe.from_default_config()
@@ -121,10 +113,9 @@ def main() -> None:
             checkpoint_path=str(checkpoint_path),
             output_path=args.output_path,
         )
-
-    finally:
-        if temporary_directory is not None:
-            temporary_directory.cleanup()
+    except Exception as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

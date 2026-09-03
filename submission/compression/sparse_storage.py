@@ -32,61 +32,114 @@ _PATTERN_TO_CODE = {
 
 
 def _pack_3bit(values: torch.Tensor) -> torch.Tensor:
-    """Pack uint8 values containing 0..5 into 3-bit bytes."""
+    """Pack values in [0, 7] into a dense 3-bit byte stream."""
+    import numpy as np
 
-    values = values.to(torch.uint8).flatten().cpu()
-
-    n = values.numel()
-    out = torch.zeros(
-        (n * 3 + 7) // 8,
-        dtype=torch.uint8,
+    values = (
+        values.detach()
+        .cpu()
+        .to(torch.uint8)
+        .flatten()
+        .numpy()
     )
 
-    bit_pos = 0
+    if values.size == 0:
+        return torch.empty(0, dtype=torch.uint8)
 
-    for value in values.tolist():
-        byte_index = bit_pos // 8
-        offset = bit_pos % 8
-        value = int(value) & 0x7
+    if np.any(values > 7):
+        raise ValueError("3-bit values must be in [0, 7].")
 
-        out[byte_index] |= (value << offset) & 0xFF
+    n = values.size
+    n_bytes = (n * 3 + 7) // 8
 
-        if offset > 5:
-            out[byte_index + 1] |= value >> (8 - offset)
+    # Pad to 8 values = 24 bits = 3 bytes.
+    padded_n = ((n + 7) // 8) * 8
 
-        bit_pos += 3
+    if padded_n != n:
+        values = np.pad(
+            values,
+            (0, padded_n - n),
+            constant_values=0,
+        )
 
-    return out
+    groups = values.reshape(-1, 8).astype(np.uint32)
+
+    x = (
+        groups[:, 0]
+        | (groups[:, 1] << 3)
+        | (groups[:, 2] << 6)
+        | (groups[:, 3] << 9)
+        | (groups[:, 4] << 12)
+        | (groups[:, 5] << 15)
+        | (groups[:, 6] << 18)
+        | (groups[:, 7] << 21)
+    )
+
+    packed = np.empty(
+        (groups.shape[0], 3),
+        dtype=np.uint8,
+    )
+
+    packed[:, 0] = x & 0xFF
+    packed[:, 1] = (x >> 8) & 0xFF
+    packed[:, 2] = (x >> 16) & 0xFF
+
+    return torch.from_numpy(
+        packed.reshape(-1)[:n_bytes].copy()
+    )
 
 
 def _unpack_3bit(
     packed: torch.Tensor,
     count: int,
 ) -> torch.Tensor:
-    """Unpack 3-bit values."""
+    """Unpack a dense 3-bit byte stream into values in [0, 7]."""
+    import numpy as np
 
-    packed = packed.to(torch.uint8).flatten().cpu()
-
-    out = torch.empty(
-        count,
-        dtype=torch.uint8,
+    packed = (
+        packed.detach()
+        .cpu()
+        .to(torch.uint8)
+        .flatten()
+        .numpy()
     )
 
-    bit_pos = 0
+    if count == 0:
+        return torch.empty(0, dtype=torch.uint8)
 
-    for i in range(count):
-        byte_index = bit_pos // 8
-        offset = bit_pos % 8
+    n_groups = (count + 7) // 8
 
-        value = int(packed[byte_index]) >> offset
+    padded = np.zeros(
+        n_groups * 3,
+        dtype=np.uint8,
+    )
+    padded[: packed.size] = packed
 
-        if offset > 5:
-            value |= int(packed[byte_index + 1]) << (8 - offset)
+    b = padded.reshape(-1, 3).astype(np.uint32)
 
-        out[i] = value & 0x7
-        bit_pos += 3
+    x = (
+        b[:, 0]
+        | (b[:, 1] << 8)
+        | (b[:, 2] << 16)
+    )
 
-    return out
+    values = np.empty(
+        (n_groups, 8),
+        dtype=np.uint8,
+    )
+
+    values[:, 0] = x & 0x7
+    values[:, 1] = (x >> 3) & 0x7
+    values[:, 2] = (x >> 6) & 0x7
+    values[:, 3] = (x >> 9) & 0x7
+    values[:, 4] = (x >> 12) & 0x7
+    values[:, 5] = (x >> 15) & 0x7
+    values[:, 6] = (x >> 18) & 0x7
+    values[:, 7] = (x >> 21) & 0x7
+
+    return torch.from_numpy(
+        values.reshape(-1)[:count].copy()
+    )
 
 
 def _pack_4bit(values: torch.Tensor) -> torch.Tensor:

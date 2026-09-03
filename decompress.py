@@ -95,7 +95,7 @@ def resolve_checkpoint(checkpoint_path: str):
         )
 
     temporary_directory = tempfile.TemporaryDirectory(
-        prefix="cs6013_decompress_"
+        prefix="cs6013_checkpoint_download_"
     )
 
     local_path = snapshot_download(

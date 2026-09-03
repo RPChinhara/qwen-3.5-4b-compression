@@ -31,7 +31,6 @@ storage:
   metadata_filename: metadata.json
   config_filename: config.yaml
   checkpoint_filename: checkpoint.pt
-  performance_score_environment_variable: CS6013_EVALUATION_SCORE
 
 calibration:
   dataset: AI-MO/NuminaMath-CoT

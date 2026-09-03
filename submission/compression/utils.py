@@ -34,7 +34,6 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "metadata_filename": "metadata.json",
         "config_filename": "config.yaml",
         "checkpoint_filename": "checkpoint.pt",
-        "performance_score_environment_variable": "CS6013_EVALUATION_SCORE",
     },
     "calibration": {
         "dataset": "AI-MO/NuminaMath-CoT",
@@ -107,7 +106,6 @@ class StorageSettings:
     metadata_filename: str
     config_filename: str
     checkpoint_filename: str
-    performance_score_environment_variable: str
 
 
 @dataclass(frozen=True)
@@ -245,9 +243,6 @@ def _load_settings(path: Path) -> ProjectSettings:
             metadata_filename=_string(storage_raw, "metadata_filename"),
             config_filename=_string(storage_raw, "config_filename"),
             checkpoint_filename=_string(storage_raw, "checkpoint_filename"),
-            performance_score_environment_variable=_string(
-                storage_raw, "performance_score_environment_variable"
-            ),
         ),
         calibration=CalibrationSettings(
             dataset=_string(calibration_raw, "dataset"),

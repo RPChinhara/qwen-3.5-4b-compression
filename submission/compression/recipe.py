@@ -70,22 +70,23 @@ class CompressionRecipe:
     def compress(
         self,
         model_name: str,
+        checkpoint_path: str | Path,
         output_path: str | Path,
         sparsity: float | None = None,
     ) -> None:
-        """Load a model, apply magnitude pruning, and save evaluator/local artifacts."""
+        """Load a base checkpoint, apply the configured compression recipe, and save the compressed checkpoint."""
         total_timer = PhaseTimer(LOGGER, "compression recipe")
         total_timer.__enter__()
         active_settings = self._settings_for_sparsity(sparsity)
-        source_model = model_name or active_settings.model.base_model
+        base_model_name = model_name or active_settings.model.base_model
         model: PreTrainedModel | None = None
         try:
             with PhaseTimer(LOGGER, "model loading") as model_timer:
-                model = self.model_io.load_model(source_model)
+                model = self.model_io.load_model(str(checkpoint_path))
 
             assert model is not None, "Model loading failed"
 
-            calibration = self._calibrate(model, source_model, active_settings)
+            calibration = self._calibrate(model, base_model_name, active_settings)
 
             with PhaseTimer(LOGGER, "pruning") as pipeline_timer:
                 pipeline = CompressionPipeline(
@@ -106,7 +107,7 @@ class CompressionRecipe:
             run_id = storage.begin_run()
             
             metadata = build_metadata(
-                model_name=source_model,
+                model_name=base_model_name,
                 statistics=context.artifacts[CompressionArtifact.PRUNING_STATISTICS],
                 settings=active_settings,
                 run_id=run_id,
@@ -122,7 +123,7 @@ class CompressionRecipe:
             with PhaseTimer(LOGGER, "checkpoint serialization") as serialization_timer:
                 if active_settings.gptq.enabled:
                     tokenizer = AutoTokenizer.from_pretrained(
-                        source_model,
+                        base_model_name,
                         trust_remote_code=active_settings.model.trust_remote_code,
                     )
                     with tempfile.TemporaryDirectory() as temp_dir:
@@ -141,7 +142,7 @@ class CompressionRecipe:
                     checkpoint_size = _directory_size(output_path)
                 else:
                     payload = {
-                        "model_name": source_model,
+                        "model_name": base_model_name,
                         "state_dict": model.state_dict(),
                         "metadata": metadata,
                     }

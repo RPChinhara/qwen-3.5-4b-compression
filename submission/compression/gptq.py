@@ -19,10 +19,14 @@ from .utils import ProjectSettings
 
 def quantize_model(
     model_path: str | Path,
-    output_directory: str | Path,
+    output_directory: str | Path | None,
     settings: ProjectSettings,
-) -> None:
-    """Quantize a Hugging Face model with GPTQ and save a GPTQ_V2 checkpoint."""
+):
+    """Quantize a Hugging Face model with GPTQ.
+
+    Returns the GPTQModel instead of serializing it so that the caller
+    can perform sparsity-aware serialization.
+    """
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -55,8 +59,6 @@ def quantize_model(
         sym=True,
         true_sequential=True,
         lm_head=False,
-
-        # GPU when available, CPU fallback otherwise.
         device=device,
         offload_to_disk=True,
         calibration_data_device=device,
@@ -75,47 +77,39 @@ def quantize_model(
         batch_size=1,
     )
 
-    output_directory = Path(output_directory)
-    output_directory.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    model.save(
-        str(output_directory),
-    )
-
-    # Verify that the checkpoint was actually saved as GPTQ_V2.
-    config_path = output_directory / "config.json"
-
-    config = json.loads(
-        config_path.read_text()
-    )
-
-    quantization = config["quantization_config"]
-
-    format_name = (
-        quantization.get("format")
-        or quantization.get("checkpoint_format")
-    )
-
-    if format_name != FORMAT.GPTQ_V2.value:
-        raise RuntimeError(
-            f"Expected GPTQ format {FORMAT.GPTQ_V2.value!r}, "
-            f"found {format_name!r}"
+    # Optional compatibility path. Normally the recipe will NOT use this.
+    if output_directory is not None:
+        output_directory = Path(output_directory)
+        output_directory.mkdir(
+            parents=True,
+            exist_ok=True,
         )
 
-    del model
+        model.save(str(output_directory))
 
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
+        config_path = output_directory / "config.json"
+        config = json.loads(config_path.read_text())
+        quantization = config["quantization_config"]
+
+        format_name = (
+            quantization.get("format")
+            or quantization.get("checkpoint_format")
+        )
+
+        if format_name != FORMAT.GPTQ_V2.value:
+            raise RuntimeError(
+                f"Expected GPTQ format {FORMAT.GPTQ_V2.value!r}, "
+                f"found {format_name!r}"
+            )
+
+    return model
 
 
 def load_quantized_model(
     checkpoint_directory: str | Path,
     settings: ProjectSettings,
 ):
-    """Load a GPTQ_V2 checkpoint using the Torch GPTQ backend."""
+    """Load a standard GPTQ_V2 checkpoint."""
 
     quant_config = QuantizeConfig(
         bits=settings.gptq.bits,
@@ -142,7 +136,6 @@ def dequantize_to_bf16(
 
     for name, module in list(model.named_modules()):
 
-        # If another GPTQ backend was used, fail explicitly.
         if isinstance(module, BaseQuantLinear) and not isinstance(
             module,
             TorchLinear,
@@ -184,7 +177,6 @@ def dequantize_to_bf16(
 
         if "." in name:
             parent_name, child_name = name.rsplit(".", 1)
-
             setattr(
                 named[parent_name],
                 child_name,
@@ -199,7 +191,6 @@ def dequantize_to_bf16(
 
         named[name] = new_module
 
-    # The restored model is no longer a GPTQ model.
     if hasattr(model, "config") and hasattr(
         model.config,
         "quantization_config",
@@ -209,7 +200,6 @@ def dequantize_to_bf16(
             "quantization_config",
         )
 
-    # Verify that no quantized linear modules remain.
     remaining = [
         name
         for name, module in model.named_modules()

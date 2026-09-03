@@ -19,6 +19,11 @@ from submission.recovery.stage import SparseRecoveryStage
 
 from .gptq import dequantize_to_bf16, load_quantized_model, quantize_model
 from .magnitude import MagnitudePruningConfig, MagnitudePruningStage
+from .sparse_storage import (
+    load_sparse_gptq_checkpoint,
+    reconstruct_state_dict,
+    save_sparse_gptq_checkpoint,
+)
 from .sparsegpt import SparseGPTPruningStage
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
 from ..calibration.dataset import (
@@ -121,14 +126,82 @@ class CompressionRecipe:
                 },
             )
             with PhaseTimer(LOGGER, "checkpoint serialization") as serialization_timer:
-                if active_settings.gptq.enabled:
+
+                if (
+                    active_settings.gptq.enabled
+                    and active_settings.pruning.method == "sparsegpt"
+                    and active_settings.pruning.pattern == "2:4"
+                ):
+                    sparse_masks = context.artifacts.get(
+                        CompressionArtifact.MASKS
+                    )
+
+                    if sparse_masks is None:
+                        raise RuntimeError(
+                            "SparseGPT masks are required for "
+                            "2:4-aware GPTQ serialization."
+                        )
+
                     tokenizer = AutoTokenizer.from_pretrained(
                         base_model_name,
-                        trust_remote_code=active_settings.model.trust_remote_code,
+                        trust_remote_code=(
+                            active_settings.model.trust_remote_code
+                        ),
                     )
+
                     with tempfile.TemporaryDirectory() as temp_dir:
-                        model.save_pretrained(temp_dir)
-                        tokenizer.save_pretrained(temp_dir)
+
+                        model.save_pretrained(
+                            temp_dir
+                        )
+
+                        tokenizer.save_pretrained(
+                            temp_dir
+                        )
+
+                        del model
+                        model = None
+                        release_model()
+
+                        quantized_model = quantize_model(
+                            model_path=temp_dir,
+                            output_directory=None,
+                            settings=active_settings,
+                        )
+
+                        try:
+                            checkpoint_size = (
+                                save_sparse_gptq_checkpoint(
+                                    model=quantized_model.model,
+                                    sparse_masks=sparse_masks,
+                                    output_path=output_path,
+                                    model_name=base_model_name,
+                                    metadata=metadata,
+                                )
+                            )
+                        finally:
+                            del quantized_model
+                            release_model()
+
+                elif active_settings.gptq.enabled:
+
+                    # Existing dense GPTQ fallback.
+                    tokenizer = AutoTokenizer.from_pretrained(
+                        base_model_name,
+                        trust_remote_code=(
+                            active_settings.model.trust_remote_code
+                        ),
+                    )
+
+                    with tempfile.TemporaryDirectory() as temp_dir:
+
+                        model.save_pretrained(
+                            temp_dir
+                        )
+
+                        tokenizer.save_pretrained(
+                            temp_dir
+                        )
 
                         del model
                         model = None
@@ -139,14 +212,25 @@ class CompressionRecipe:
                             output_directory=output_path,
                             settings=active_settings,
                         )
-                    checkpoint_size = _directory_size(output_path)
+
+                    checkpoint_size = _directory_size(
+                        output_path
+                    )
+
                 else:
+
                     payload = {
                         "model_name": base_model_name,
                         "state_dict": model.state_dict(),
                         "metadata": metadata,
                     }
-                    checkpoint_size = save_compressed_checkpoint(payload, output_path)
+
+                    checkpoint_size = (
+                        save_compressed_checkpoint(
+                            payload,
+                            output_path,
+                        )
+                    )
             metadata["checkpoint_size_bytes"] = checkpoint_size
             metadata["runtime_seconds"]["checkpoint_serialization"] = serialization_timer.elapsed_seconds
             with PhaseTimer(LOGGER, "saving experiment metadata"):
@@ -171,72 +255,199 @@ class CompressionRecipe:
         checkpoint_path: str | Path,
         output_path: str | Path,
     ) -> None:
-        """Restore a compressed state into an evaluator-compatible HF directory."""
-        source_model = model_name or self.settings.model.base_model
-        storage = RunStorage(self.settings)
+        """Restore compressed checkpoint into a dense BF16 HF directory."""
 
-        # GPTQ checkpoints are Hugging Face directories rather than the
-        # serialized ``state_dict`` payload used by magnitude pruning.
-        # Load the quantized model and explicitly dequantize it before handing
-        # it to the normal HF serializer/evaluator.
-        if self.settings.gptq.enabled:
-            checkpoint_directory = Path(checkpoint_path)
-            if not checkpoint_directory.is_dir():
+        source_model = (
+            model_name
+            or self.settings.model.base_model
+        )
+
+        storage = RunStorage(
+            self.settings
+        )
+
+        checkpoint_path = Path(
+            checkpoint_path
+        )
+
+        # ---------------------------------------------------------
+        # Custom 2:4 + GPTQ format
+        # ---------------------------------------------------------
+        try:
+            payload = load_sparse_gptq_checkpoint(
+                checkpoint_path
+            )
+
+        except Exception:
+            payload = None
+
+        if payload is not None:
+
+            state_dict = reconstruct_state_dict(
+                payload
+            )
+
+            metadata = payload.get(
+                "metadata"
+            )
+
+            if not isinstance(
+                metadata,
+                dict,
+            ):
                 raise ValueError(
-                    "GPTQ restoration expects checkpoint_path to be a directory"
+                    "Sparse GPTQ checkpoint is "
+                    "missing metadata."
                 )
 
-            metadata_path = checkpoint_directory / self.settings.storage.metadata_filename
+            model = self.model_io.restore_model(
+                source_model,
+                state_dict,
+            )
+
+            try:
+                self.model_io.save_model(
+                    model,
+                    output_path,
+                )
+            finally:
+                del model
+                release_model()
+
+            storage.persist_restored(
+                output_path,
+                metadata,
+            )
+
+            LOGGER.info(
+                "2:4 GPTQ restoration complete: %s",
+                output_path,
+            )
+
+            return
+
+        # ---------------------------------------------------------
+        # Existing dense GPTQ format
+        # ---------------------------------------------------------
+        if self.settings.gptq.enabled:
+
+            checkpoint_directory = Path(
+                checkpoint_path
+            )
+
+            if not checkpoint_directory.is_dir():
+                raise ValueError(
+                    "GPTQ restoration expects "
+                    "checkpoint_path to be a directory."
+                )
+
+            metadata_path = (
+                checkpoint_directory
+                / self.settings.storage.metadata_filename
+            )
+
             if not metadata_path.is_file():
-                # ``quantize_model`` writes a Hugging Face model directory,
-                # while experiment metadata is persisted separately by
-                # ``RunStorage.persist_compressed``.
                 metadata_path = (
                     self.settings.latest_path
                     / self.settings.storage.metadata_filename
                 )
+
             if not metadata_path.is_file():
                 raise FileNotFoundError(
-                    f"GPTQ checkpoint metadata not found in checkpoint or latest run: "
+                    "GPTQ checkpoint metadata not found: "
                     f"{checkpoint_directory}"
                 )
 
-            with metadata_path.open("r", encoding="utf-8") as file:
+            with metadata_path.open(
+                "r",
+                encoding="utf-8",
+            ) as file:
                 metadata = json.load(file)
-            if not isinstance(metadata, dict):
-                raise ValueError("GPTQ checkpoint metadata must be a dictionary")
 
             quantized_model = load_quantized_model(
                 checkpoint_directory,
                 self.settings,
             )
+
             try:
-                model = dequantize_to_bf16(cast(torch.nn.Module, quantized_model.model))
-                self.model_io.save_model(model, output_path) # type: ignore
+                model = dequantize_to_bf16(
+                    cast(
+                        torch.nn.Module,
+                        quantized_model.model,
+                    )
+                )
+
+                self.model_io.save_model(
+                    model,
+                    output_path,
+                )
+
             finally:
                 del quantized_model
+
                 if "model" in locals():
                     del model
+
                 release_model()
 
-            storage.persist_restored(output_path, metadata)
-            LOGGER.info("GPTQ dequantization and restoration complete: %s", output_path)
+            storage.persist_restored(
+                output_path,
+                metadata,
+            )
+
+            LOGGER.info(
+                "GPTQ dequantization and restoration complete: %s",
+                output_path,
+            )
+
             return
 
-        payload = load_compressed_checkpoint(checkpoint_path)
-        state_dict = payload["state_dict"]
-        metadata = payload.get("metadata")
-        if not isinstance(metadata, dict):
-            raise ValueError("Compressed checkpoint is missing metadata")
-        model = self.model_io.restore_model(source_model, state_dict)
+        # ---------------------------------------------------------
+        # Existing dense serialized format
+        # ---------------------------------------------------------
+        payload = load_compressed_checkpoint(
+            checkpoint_path
+        )
+
+        state_dict = payload[
+            "state_dict"
+        ]
+
+        metadata = payload.get(
+            "metadata"
+        )
+
+        if not isinstance(
+            metadata,
+            dict,
+        ):
+            raise ValueError(
+                "Compressed checkpoint is missing metadata."
+            )
+
+        model = self.model_io.restore_model(
+            source_model,
+            state_dict,
+        )
+
         try:
-            self.model_io.save_model(model, output_path)
+            self.model_io.save_model(
+                model,
+                output_path,
+            )
         finally:
             del model
             release_model()
 
-        storage.persist_restored(output_path, metadata)
-        LOGGER.info("Restoration complete: %s", output_path)
+        storage.persist_restored(
+            output_path,
+            metadata,
+        )
+
+        LOGGER.info(
+            "Restoration complete: %s",
+            output_path,
+        )
 
     def _calibrate(
         self,

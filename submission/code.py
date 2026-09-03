@@ -15,17 +15,41 @@ from submission.compression.recipe import CompressionRecipe
 
 def convert_from_hf_checkpoint(
     model_name: str,
-    output_path: str,
+    output_path: str | Path,
     sparsity: float | None = None,
 ) -> None:
-    """Load the configured recipe and compress a Hugging Face checkpoint."""
-    CompressionRecipe.from_default_config().compress(model_name, output_path, sparsity)
+    """
+    Evaluator compatibility adapter.
+
+    The evaluator's API provides:
+        model_name  -> Hugging Face model ID
+        output_path -> compressed checkpoint destination
+
+    The current CompressionRecipe API additionally requires an explicit
+    checkpoint_path, which is the same HF model ID in this evaluator.
+    """
+    recipe = CompressionRecipe.from_default_config()
+
+    recipe.compress(
+        model_name=model_name,
+        checkpoint_path=model_name,
+        output_path=output_path,
+        sparsity=sparsity,
+    )
 
 
 def convert_to_hf_checkpoint(
     model_name: str,
-    checkpoint_path: str,
-    output_path: str,
+    checkpoint_path: str | Path,
+    output_path: str | Path,
 ) -> None:
-    """Load the configured recipe and restore its compressed checkpoint."""
-    CompressionRecipe.from_default_config().restore(model_name, checkpoint_path, output_path)
+    """
+    Evaluator compatibility adapter for decompression.
+    """
+    recipe = CompressionRecipe.from_default_config()
+
+    recipe.restore(
+        model_name=model_name,
+        checkpoint_path=checkpoint_path,
+        output_path=output_path,
+    )

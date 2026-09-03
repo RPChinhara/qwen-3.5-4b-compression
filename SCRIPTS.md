@@ -35,3 +35,13 @@ uv run python -u -m evaluation.eval_submission \
   --limit 100 \
   > logs/eval_submission.log 2>&1
 ```
+
+### Check Checkpoint size
+
+```bash
+cd /home/rudrac/eval_script/check_compression
+uv run python check_compression.py \
+--student /home/rudrac/qwen-3.5-4b-compression/models/latest/compressed/compressed.pt/ \
+--output-dir results
+cd /home/rudrac/qwen-3.5-4b-compression
+```

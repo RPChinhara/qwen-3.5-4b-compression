@@ -60,7 +60,7 @@ def quantize_model(
         true_sequential=True,
         lm_head=False,
         device=device,
-        offload_to_disk=True,
+        offload_to_disk=False,
         calibration_data_device=device,
         auto_forward_data_parallel=False,
     )

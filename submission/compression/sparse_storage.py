@@ -464,9 +464,9 @@ def _extract_sparse_gptq(
         )
 
     bias = None
-
-    if module.bias is not None:
-        bias = module.bias.detach().cpu().to(torch.bfloat16)
+    module_bias = getattr(module, "bias", None)
+    if module_bias is not None:
+        bias = module_bias.detach().cpu().to(torch.bfloat16)
 
     return {
         "kind": "2:4_gptq",
@@ -648,30 +648,17 @@ def save_sparse_gptq_checkpoint(
     dense_state = {}
 
     for name, tensor in model.state_dict().items():
+        module_name = name.rsplit(".", 1)[0] if "." in name else ""
 
-        module_name = name.rsplit(
-            ".",
-            1,
-        )[0] if "." in name else ""
-
-        if module_name in quantized_names:
+        # Sparse GPTQ reconstructs the dense weight.
+        if module_name in quantized_names and name.endswith(".weight"):
             continue
 
-        # Do not save GPTQ internal buffers twice.
-        if name.endswith(
-            (
-                ".qweight",
-                ".qzeros",
-                ".scales",
-                ".g_idx",
-            )
-        ):
+        # GPTQ internal tensors are represented by the sparse payload.
+        if name.endswith((".qweight", ".qzeros", ".scales", ".g_idx")):
             continue
 
-        dense_state[name] = (
-            tensor.detach()
-            .cpu()
-        )
+        dense_state[name] = tensor.detach().cpu()
 
     payload = {
         "format": FORMAT,

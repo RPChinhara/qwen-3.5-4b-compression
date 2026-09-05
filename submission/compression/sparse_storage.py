@@ -1,21 +1,22 @@
-"""2:4-aware GPTQ checkpoint storage."""
+"""2:4-aware GPTQ checkpoint storage using safetensors."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
 import torch
 from gptqmodel.nn_modules.qlinear.torch import TorchLinear
+from safetensors.torch import load_file, save_file
 
 
-FORMAT = "cs6013_sparse_2_4_gptq_v1"
+FORMAT = "cs6013_sparse_2_4_gptq_v2"
 BITS = 4
 PACK_BITS = 32
 PACK_FACTOR = PACK_BITS // BITS
 
 
-# Six possible ways of selecting two positions from four.
 _PATTERN_TABLE = (
     (0, 1),
     (0, 2),
@@ -35,7 +36,7 @@ def _pack_3bit(values: torch.Tensor) -> torch.Tensor:
     """Pack values in [0, 7] into a dense 3-bit byte stream."""
     import numpy as np
 
-    values = (
+    np_values = (
         values.detach()
         .cpu()
         .to(torch.uint8)
@@ -43,26 +44,24 @@ def _pack_3bit(values: torch.Tensor) -> torch.Tensor:
         .numpy()
     )
 
-    if values.size == 0:
+    if np_values.size == 0:
         return torch.empty(0, dtype=torch.uint8)
 
-    if np.any(values > 7):
+    if np.any(np_values > 7):
         raise ValueError("3-bit values must be in [0, 7].")
 
-    n = values.size
+    n = np_values.size
     n_bytes = (n * 3 + 7) // 8
-
-    # Pad to 8 values = 24 bits = 3 bytes.
     padded_n = ((n + 7) // 8) * 8
 
     if padded_n != n:
-        values = np.pad(
-            values,
+        np_values = np.pad(
+            np_values,
             (0, padded_n - n),
             constant_values=0,
         )
 
-    groups = values.reshape(-1, 8).astype(np.uint32)
+    groups = np_values.reshape(-1, 8).astype(np.uint32)
 
     x = (
         groups[:, 0]
@@ -93,10 +92,10 @@ def _unpack_3bit(
     packed: torch.Tensor,
     count: int,
 ) -> torch.Tensor:
-    """Unpack a dense 3-bit byte stream into values in [0, 7]."""
+    """Unpack a dense 3-bit byte stream."""
     import numpy as np
 
-    packed = (
+    packed_np = (
         packed.detach()
         .cpu()
         .to(torch.uint8)
@@ -113,7 +112,7 @@ def _unpack_3bit(
         n_groups * 3,
         dtype=np.uint8,
     )
-    padded[: packed.size] = packed
+    padded[: packed_np.size] = packed_np
 
     b = padded.reshape(-1, 3).astype(np.uint32)
 
@@ -144,7 +143,6 @@ def _unpack_3bit(
 
 def _pack_4bit(values: torch.Tensor) -> torch.Tensor:
     """Pack two 4-bit values into one byte."""
-
     values = values.to(torch.uint8).flatten().cpu()
 
     n = values.numel()
@@ -170,7 +168,6 @@ def _unpack_4bit(
     count: int,
 ) -> torch.Tensor:
     """Unpack packed 4-bit values."""
-
     packed = packed.to(torch.uint8).flatten().cpu()
 
     out = torch.empty(
@@ -221,14 +218,12 @@ def _unpack_gptq_qweight(
         & 0xF
     )
 
-    # [packed_input, output, 8]
     codes = codes.reshape(
         packed_rows,
         out_features,
         PACK_FACTOR,
     )
 
-    # [input, output]
     codes = codes.permute(
         0,
         2,
@@ -240,7 +235,6 @@ def _unpack_gptq_qweight(
 
     codes = codes[:in_features]
 
-    # GPTQ logical weight convention is [out, in].
     return codes.T.contiguous().to(torch.uint8)
 
 
@@ -289,7 +283,7 @@ def _unpack_gptq_qzeros(
 def _mask_to_pattern(
     mask: torch.Tensor,
 ) -> torch.Tensor:
-    """Convert a [out, in] 2:4 keep mask into 3-bit pattern codes."""
+    """Convert a [out, in] 2:4 keep mask into pattern codes."""
 
     mask = mask.detach().cpu().bool()
 
@@ -387,8 +381,12 @@ def _extract_sparse_gptq(
 
     pattern = _mask_to_pattern(mask)
 
+    qweight = module.qweight
+    if qweight is None:
+        raise ValueError(f"{module}: GPTQ weights are missing")
+
     qcodes = _unpack_gptq_qweight(
-        module.qweight,
+        qweight,
         in_features,
         out_features,
     )
@@ -438,18 +436,36 @@ def _extract_sparse_gptq(
         dim=-1,
     ).to(torch.uint8)
 
-    groups_count = int(module.scales.shape[0])
+    scales_tensor = module.scales
+    if scales_tensor is None:
+        raise ValueError(f"{module}: GPTQ scales are missing")
+
+    groups_count = int(scales_tensor.shape[0])
+
+    qzeros_tensor = module.qzeros
+    if qzeros_tensor is None:
+        raise ValueError(f"{module}: GPTQ zero points are missing")
 
     qzeros = _unpack_gptq_qzeros(
-        module.qzeros,
+        qzeros_tensor,
         groups_count,
         out_features,
     )
 
-    scales = module.scales.detach().cpu().to(torch.float16)
+    scales = (
+        scales_tensor
+        .detach()
+        .cpu()
+        .to(torch.float16)
+    )
 
     if hasattr(module, "g_idx") and module.g_idx is not None:
-        g_idx = module.g_idx.detach().cpu().to(torch.int32)
+        g_idx = (
+            module.g_idx
+            .detach()
+            .cpu()
+            .to(torch.int32)
+        )
     else:
         group_size = int(
             in_features // groups_count
@@ -464,12 +480,22 @@ def _extract_sparse_gptq(
         )
 
     bias = None
-    module_bias = getattr(module, "bias", None)
+
+    module_bias = getattr(
+        module,
+        "bias",
+        None,
+    )
+
     if module_bias is not None:
-        bias = module_bias.detach().cpu().to(torch.bfloat16)
+        bias = (
+            module_bias
+            .detach()
+            .cpu()
+            .to(torch.bfloat16)
+        )
 
     return {
-        "kind": "2:4_gptq",
         "shape": (out_features, in_features),
         "bits": BITS,
         "group_size": int(
@@ -534,7 +560,6 @@ def _decode_sparse_gptq(
         2,
     )
 
-    # Output is initialized to exact zero. Pruned positions remain zero.
     weight = torch.zeros(
         out_features,
         in_features,
@@ -554,14 +579,12 @@ def _decode_sparse_gptq(
     p0 = positions[..., 0]
     p1 = positions[..., 1]
 
-    # Map each surviving input position to its GPTQ group.
     input_ids_0 = group_ids * 4 + p0
     input_ids_1 = group_ids * 4 + p1
 
     g0 = g_idx[input_ids_0]
     g1 = g_idx[input_ids_1]
 
-    # GPTQ dequantization for surviving values only.
     decoded0 = (
         scales[g0, rows]
         * (
@@ -596,7 +619,139 @@ def _decode_sparse_gptq(
         p1,
     ] = decoded1
 
-    return weight.to(torch.bfloat16), entry.get("bias")
+    return (
+        weight.to(torch.bfloat16),
+        entry.get("bias"),
+    )
+
+
+def _tensor_key(prefix: str, index: int, name: str) -> str:
+    """Build a collision-free safetensors key."""
+    return f"{prefix}.{index}.{name}"
+
+
+def _jsonable(value: Any) -> Any:
+    """Convert common Torch/Python values into JSON-compatible values."""
+
+    if isinstance(value, Path):
+        return str(value)
+
+    if isinstance(value, torch.Tensor):
+        return value.detach().cpu().tolist()
+
+    if isinstance(value, dict):
+        return {
+            str(k): _jsonable(v)
+            for k, v in value.items()
+        }
+
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v) for v in value]
+
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+
+    return str(value)
+
+def _deduplicate_shared_tensors(
+    tensors: dict[str, torch.Tensor],
+) -> dict[str, str]:
+    """
+    Remove duplicate safetensors entries that share the same underlying
+    storage and return {alias: canonical_name} mappings.
+
+    Safetensors refuses to save two tensor names that share storage.
+    This preserves tied weights such as:
+
+        dense.model.embed_tokens.weight
+        dense.lm_head.weight
+
+    by storing only one physical copy.
+    """
+    aliases: dict[str, str] = {}
+
+    # Storage identity -> canonical tensor name.
+    #
+    # Include shape and dtype so that two tensors sharing an allocation
+    # but representing different logical tensors are not incorrectly
+    # treated as aliases.
+    seen: dict[
+        tuple[int, int, int, int, tuple[int, ...], str],
+        str,
+    ] = {}
+
+    for name in list(tensors.keys()):
+        tensor = tensors[name]
+
+        if not isinstance(tensor, torch.Tensor):
+            continue
+
+        storage = tensor.untyped_storage()
+
+        key = (
+            storage.data_ptr(),
+            int(tensor.storage_offset()),
+            tensor.numel(),
+            tensor.element_size(),
+            tuple(tensor.shape),
+            str(tensor.dtype),
+        )
+
+        canonical = seen.get(key)
+
+        if canonical is None:
+            seen[key] = name
+            continue
+
+        aliases[name] = canonical
+        del tensors[name]
+
+    return aliases
+
+def _write_model_metadata(
+    output_path: Path,
+    model_name: str,
+    metadata: dict[str, Any],
+) -> None:
+    """Write HF/GPTQ-style metadata files."""
+
+    config = metadata.get("config")
+
+    if config is None:
+        config = {}
+
+    if isinstance(config, str):
+        try:
+            config = json.loads(config)
+        except json.JSONDecodeError:
+            config = {}
+
+    (output_path / "config.json").write_text(
+        json.dumps(
+            _jsonable(config),
+            indent=2,
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
+
+    quantize_config = {
+        "bits": BITS,
+        "group_size": 128,
+        "format": "GPTQ_V2",
+        "scheme": "2:4_sparse_gptq",
+        "base_model": model_name,
+    }
+
+    (output_path / "quantize_config.json").write_text(
+        json.dumps(
+            quantize_config,
+            indent=2,
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
+
 
 def save_sparse_gptq_checkpoint(
     *,
@@ -606,17 +761,38 @@ def save_sparse_gptq_checkpoint(
     model_name: str,
     metadata: dict[str, Any],
 ) -> int:
-    """Save a 2:4-aware GPTQ checkpoint."""
+    """
+    Save a 2:4-aware GPTQ checkpoint as a safetensors directory.
+
+    Layout:
+
+        compressed.pt/
+            model.safetensors
+            sparse_manifest.json
+            config.json
+            quantize_config.json
+    """
 
     output_path = Path(output_path)
-    output_path.parent.mkdir(
+
+    if output_path.exists() and not output_path.is_dir():
+        raise FileExistsError(
+            f"Checkpoint output must be a directory: {output_path}"
+        )
+
+    output_path.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-    modules = dict(model.named_modules())
+    modules = dict(
+        model.named_modules()
+    )
 
-    state: dict[str, Any] = {}
+    sparse_entries: dict[str, dict[str, Any]] = {}
+
+    sparse_tensors: dict[str, torch.Tensor] = {}
+    dense_tensors: dict[str, torch.Tensor] = {}
 
     sparse_count = 0
 
@@ -635,76 +811,263 @@ def save_sparse_gptq_checkpoint(
         if mask is None:
             continue
 
-        state[name] = _extract_sparse_gptq(
+        entry = _extract_sparse_gptq(
             module,
             mask,
         )
 
+        layer_id = sparse_count
+
+        sparse_entries[str(layer_id)] = {
+            "name": name,
+            "shape": list(entry["shape"]),
+            "bits": int(entry["bits"]),
+            "group_size": int(entry["group_size"]),
+            "qvalue_count": int(entry["qvalue_count"]),
+            "qvalue_shape": list(entry["qvalue_shape"]),
+            "pattern_count": int(entry["pattern_count"]),
+            "pattern_shape": list(entry["pattern_shape"]),
+            "qzero_count": int(entry["qzero_count"]),
+            "qzero_shape": list(entry["qzero_shape"]),
+            "has_bias": entry["bias"] is not None,
+        }
+
+        sparse_tensors[
+            _tensor_key(
+                "sparse",
+                layer_id,
+                "qvalues",
+            )
+        ] = entry["qvalues"].contiguous()
+
+        sparse_tensors[
+            _tensor_key(
+                "sparse",
+                layer_id,
+                "patterns",
+            )
+        ] = entry["patterns"].contiguous()
+
+        sparse_tensors[
+            _tensor_key(
+                "sparse",
+                layer_id,
+                "scales",
+            )
+        ] = entry["scales"].contiguous()
+
+        sparse_tensors[
+            _tensor_key(
+                "sparse",
+                layer_id,
+                "qzeros",
+            )
+        ] = entry["qzeros"].contiguous()
+
+        sparse_tensors[
+            _tensor_key(
+                "sparse",
+                layer_id,
+                "g_idx",
+            )
+        ] = entry["g_idx"].contiguous()
+
+        if entry["bias"] is not None:
+            sparse_tensors[
+                _tensor_key(
+                    "sparse",
+                    layer_id,
+                    "bias",
+                )
+            ] = entry["bias"].contiguous()
+
         sparse_count += 1
 
-    # Save all non-GPTQ state.
-    quantized_names = set(state)
-
-    dense_state = {}
+    quantized_names = {
+        entry["name"]
+        for entry in sparse_entries.values()
+    }
 
     for name, tensor in model.state_dict().items():
-        module_name = name.rsplit(".", 1)[0] if "." in name else ""
 
-        # Sparse GPTQ reconstructs the dense weight.
-        if module_name in quantized_names and name.endswith(".weight"):
+        module_name = (
+            name.rsplit(".", 1)[0]
+            if "." in name
+            else ""
+        )
+
+        if (
+            module_name in quantized_names
+            and name.endswith(".weight")
+        ):
             continue
 
-        # GPTQ internal tensors are represented by the sparse payload.
-        if name.endswith((".qweight", ".qzeros", ".scales", ".g_idx")):
+        if name.endswith(
+            (
+                ".qweight",
+                ".qzeros",
+                ".scales",
+                ".g_idx",
+            )
+        ):
             continue
 
-        dense_state[name] = tensor.detach().cpu()
+        dense_tensors[
+            f"dense.{name}"
+        ] = tensor.detach().cpu().contiguous()
 
-    payload = {
+    tensors = {
+        **dense_tensors,
+        **sparse_tensors,
+    }
+
+    # Safetensors cannot serialize multiple tensor names that share
+    # the same underlying storage. Qwen ties:
+    #
+    #   model.embed_tokens.weight
+    #   lm_head.weight
+    #
+    # Keep exactly one physical copy and record the other as an alias.
+    aliases = _deduplicate_shared_tensors(tensors)
+
+    model_path = output_path / "model.safetensors"
+
+    save_file(
+        tensors,
+        str(model_path),
+        metadata={
+            "format": FORMAT,
+            "version": "2",
+            "model_name": model_name,
+        },
+    )
+
+    manifest = {
         "format": FORMAT,
-        "version": 1,
+        "version": 2,
         "model_name": model_name,
-        "metadata": metadata,
         "quantization": {
             "bits": BITS,
             "group_size": 128,
             "scheme": "GPTQ_V2",
+            "sparsity_pattern": "2:4",
         },
-        "sparse_layers": state,
-        "dense_state": dense_state,
+        "sparse_layers": sparse_entries,
+        "dense_tensor_count": len(
+            dense_tensors
+        ),
+        "metadata": _jsonable(metadata),
+        "aliases": aliases,
     }
 
-    torch.save(
-        payload,
-        output_path,
+    (output_path / "sparse_manifest.json").write_text(
+        json.dumps(
+            manifest,
+            indent=2,
+            sort_keys=True,
+        ),
+        encoding="utf-8",
     )
 
-    return output_path.stat().st_size
+    _write_model_metadata(
+        output_path,
+        model_name,
+        metadata,
+    )
+
+    return sum(
+        path.stat().st_size
+        for path in output_path.rglob("*")
+        if path.is_file()
+    )
 
 
 def load_sparse_gptq_checkpoint(
     checkpoint_path: str | Path,
 ) -> dict[str, Any]:
-    """Load a 2:4-aware GPTQ checkpoint."""
+    """Load a safetensors-based sparse GPTQ checkpoint."""
 
-    payload = torch.load(
-        checkpoint_path,
-        map_location="cpu",
-        weights_only=False,
+    checkpoint_path = Path(
+        checkpoint_path
+    ).expanduser()
+
+    if checkpoint_path.is_file():
+        raise ValueError(
+            "Sparse GPTQ checkpoint must be a directory containing "
+            "model.safetensors and sparse_manifest.json."
+        )
+
+    if not checkpoint_path.is_dir():
+        raise FileNotFoundError(
+            f"Sparse GPTQ checkpoint not found: {checkpoint_path}"
+        )
+
+    manifest_path = (
+        checkpoint_path / "sparse_manifest.json"
     )
 
-    if not isinstance(payload, dict):
-        raise ValueError(
-            "Invalid sparse GPTQ checkpoint."
+    model_path = (
+        checkpoint_path / "model.safetensors"
+    )
+
+    if not manifest_path.exists():
+        raise FileNotFoundError(
+            f"Missing sparse manifest: {manifest_path}"
         )
 
-    if payload.get("format") != FORMAT:
+    if not model_path.exists():
+        raise FileNotFoundError(
+            f"Missing safetensors model: {model_path}"
+        )
+
+    manifest = json.loads(
+        manifest_path.read_text(
+            encoding="utf-8"
+        )
+    )
+
+    if manifest.get("format") != FORMAT:
         raise ValueError(
             f"Unsupported checkpoint format: "
-            f"{payload.get('format')!r}"
+            f"{manifest.get('format')!r}"
         )
 
-    return payload
+    tensors = load_file(
+        str(model_path),
+        device="cpu",
+    )
+
+    return {
+        "format": FORMAT,
+        "version": manifest.get(
+            "version",
+            2,
+        ),
+        "model_name": manifest.get(
+            "model_name"
+        ),
+        "metadata": manifest.get(
+            "metadata",
+            {},
+        ),
+        "quantization": manifest.get(
+            "quantization",
+            {},
+        ),
+        "sparse_layers": manifest.get(
+            "sparse_layers",
+            {},
+        ),
+        "dense_tensor_count": manifest.get(
+            "dense_tensor_count",
+            0,
+        ),
+        "aliases": manifest.get(
+            "aliases",
+            {},
+        ),
+        "_tensors": tensors,
+    }
 
 
 def reconstruct_state_dict(
@@ -712,16 +1075,111 @@ def reconstruct_state_dict(
 ) -> dict[str, torch.Tensor]:
     """Reconstruct dense BF16 HF state_dict."""
 
-    state_dict = {
-        name: tensor
-        for name, tensor in payload[
-            "dense_state"
-        ].items()
-    }
+    tensors = payload.get("_tensors")
 
-    for name, entry in payload[
+    if tensors is None:
+        raise ValueError(
+            "Sparse checkpoint tensors are not loaded."
+        )
+
+    state_dict: dict[str, torch.Tensor] = {}
+
+    for key, dense_tensor in tensors.items():
+        if not key.startswith("dense."):
+            continue
+
+        name = key[len("dense."):]
+        state_dict[name] = dense_tensor
+
+    # Restore safetensors shared-weight aliases.
+    #
+    # Example:
+    #   dense.lm_head.weight
+    #       -> dense.model.embed_tokens.weight
+    #
+    # We intentionally stored only one physical copy.
+    for alias, canonical in payload.get("aliases", {}).items():
+        if canonical not in tensors:
+            raise ValueError(
+                f"Missing canonical tensor for alias: "
+                f"{alias} -> {canonical}"
+            )
+
+        canonical_name = (
+            canonical[len("dense."):]
+            if canonical.startswith("dense.")
+            else canonical
+        )
+
+        alias_name = (
+            alias[len("dense."):]
+            if alias.startswith("dense.")
+            else alias
+        )
+
+        if canonical_name not in state_dict:
+            raise ValueError(
+                f"Canonical tensor not reconstructed: "
+                f"{canonical}"
+            )
+
+        state_dict[alias_name] = state_dict[canonical_name]
+
+    for layer_id, manifest_entry in payload[
         "sparse_layers"
     ].items():
+
+        layer_id = int(layer_id)
+
+        name = manifest_entry["name"]
+
+        def tensor(name_suffix: str) -> torch.Tensor:
+            key = _tensor_key(
+                "sparse",
+                layer_id,
+                name_suffix,
+            )
+
+            try:
+                return tensors[key]
+            except KeyError as exc:
+                raise ValueError(
+                    f"Missing sparse tensor: {key}"
+                ) from exc
+
+        entry = {
+            "shape": tuple(
+                manifest_entry["shape"]
+            ),
+            "qvalue_count": int(
+                manifest_entry["qvalue_count"]
+            ),
+            "qvalue_shape": tuple(
+                manifest_entry["qvalue_shape"]
+            ),
+            "pattern_count": int(
+                manifest_entry["pattern_count"]
+            ),
+            "pattern_shape": tuple(
+                manifest_entry["pattern_shape"]
+            ),
+            "qzero_count": int(
+                manifest_entry["qzero_count"]
+            ),
+            "qzero_shape": tuple(
+                manifest_entry["qzero_shape"]
+            ),
+            "qvalues": tensor("qvalues"),
+            "patterns": tensor("patterns"),
+            "scales": tensor("scales"),
+            "qzeros": tensor("qzeros"),
+            "g_idx": tensor("g_idx"),
+        }
+
+        if manifest_entry.get("has_bias", False):
+            entry["bias"] = tensor("bias")
+        else:
+            entry["bias"] = None
 
         weight, bias = _decode_sparse_gptq(
             entry

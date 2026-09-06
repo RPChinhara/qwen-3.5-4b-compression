@@ -48,7 +48,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device-map", default="auto")
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--max-new-tokens", type=int, default=4096)
-    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--temperature", type=float, default=1.0)
     parser.add_argument("--limit", type=int, default=None, help="Per-benchmark example limit")
     parser.add_argument("--seed", type=int, default=0, help="GPQA choice-shuffle seed")
     parser.add_argument("--mmlu-split", default="test", choices=["test", "validation"])

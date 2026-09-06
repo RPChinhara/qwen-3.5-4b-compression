@@ -54,13 +54,13 @@ def resolve_checkpoint(checkpoint_path: str):
     Resolve a local checkpoint or download a Hugging Face repository.
 
     Returns:
-        (local_checkpoint_path, temporary_directory)
+        The local checkpoint path.
     """
     path = Path(checkpoint_path).expanduser()
 
     # Local checkpoint.
     if path.exists():
-        return path.resolve(), None
+        return path.resolve()
 
     value = checkpoint_path.strip()
 

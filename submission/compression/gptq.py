@@ -11,6 +11,7 @@ from gptqmodel import GPTQModel
 from gptqmodel.nn_modules.qlinear.torch import TorchLinear
 from gptqmodel.quantization import FORMAT, QuantizeConfig
 from gptqmodel.utils.backend import BACKEND
+from gptqmodel.nn_modules.qlinear import BaseQuantLinear
 from transformers import AutoTokenizer
 
 from ..calibration.dataset import load_calibration_dataset
@@ -129,8 +130,6 @@ def dequantize_to_bf16(
     model: torch.nn.Module,
 ) -> torch.nn.Module:
     """Replace GPTQ TorchLinear modules with dense BF16 nn.Linear modules."""
-
-    from gptqmodel.nn_modules.qlinear import BaseQuantLinear
 
     named = dict(model.named_modules())
 

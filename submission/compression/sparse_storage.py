@@ -10,6 +10,11 @@ import torch
 from gptqmodel.nn_modules.qlinear.torch import TorchLinear
 from safetensors.torch import load_file, save_file
 
+from .embedding import (
+    QuantizedEmbeddingINT4,
+    dequantize_embedding_int4,
+)
+
 
 FORMAT = "cs6013_sparse_2_4_gptq_v2"
 BITS = 4
@@ -760,6 +765,7 @@ def save_sparse_gptq_checkpoint(
     output_path: str | Path,
     model_name: str,
     metadata: dict[str, Any],
+    quantized_embedding: QuantizedEmbeddingINT4 | None = None,
 ) -> int:
     """
     Save a 2:4-aware GPTQ checkpoint as a safetensors directory.
@@ -793,8 +799,24 @@ def save_sparse_gptq_checkpoint(
 
     sparse_tensors: dict[str, torch.Tensor] = {}
     dense_tensors: dict[str, torch.Tensor] = {}
+    embedding_tensors: dict[str, torch.Tensor] = {}
 
     sparse_count = 0
+
+    if quantized_embedding is not None:
+        embedding_tensors["embedding.int4.qweight"] = (
+            quantized_embedding.qweight_packed
+            .detach()
+            .cpu()
+            .contiguous()
+        )
+
+        embedding_tensors["embedding.int4.scales"] = (
+            quantized_embedding.scales
+            .detach()
+            .cpu()
+            .contiguous()
+        )
 
     for name, module in modules.items():
 
@@ -912,6 +934,15 @@ def save_sparse_gptq_checkpoint(
         ):
             continue
 
+        if (
+            quantized_embedding is not None
+            and name in {
+                "model.embed_tokens.weight",
+                "lm_head.weight",
+            }
+        ):
+            continue
+
         dense_tensors[
             f"dense.{name}"
         ] = tensor.detach().cpu().contiguous()
@@ -919,6 +950,7 @@ def save_sparse_gptq_checkpoint(
     tensors = {
         **dense_tensors,
         **sparse_tensors,
+        **embedding_tensors,
     }
 
     # Safetensors cannot serialize multiple tensor names that share
@@ -958,6 +990,30 @@ def save_sparse_gptq_checkpoint(
         ),
         "metadata": _jsonable(metadata),
         "aliases": aliases,
+        "embedding_quantization": (
+            {
+                "enabled": True,
+                "bits": int(quantized_embedding.bits),
+                "group_size": int(quantized_embedding.group_size),
+                "scheme": quantized_embedding.scheme,
+                "original_shape": list(
+                    quantized_embedding.original_shape
+                ),
+                "original_dtype": str(
+                    quantized_embedding.original_dtype
+                ),
+                "qweight_key": "embedding.int4.qweight",
+                "scales_key": "embedding.int4.scales",
+                "tied_names": [
+                    "model.embed_tokens.weight",
+                    "lm_head.weight",
+                ],
+            }
+            if quantized_embedding is not None
+            else {
+                "enabled": False,
+            }
+        ),
     }
 
     (output_path / "sparse_manifest.json").write_text(
@@ -1067,6 +1123,12 @@ def load_sparse_gptq_checkpoint(
             {},
         ),
         "_tensors": tensors,
+        "embedding_quantization": manifest.get(
+            "embedding_quantization",
+            {
+                "enabled": False,
+            },
+        ),
     }
 
 
@@ -1193,5 +1255,67 @@ def reconstruct_state_dict(
             state_dict[
                 f"{name}.bias"
             ] = bias
+
+    embedding_config = payload.get(
+        "embedding_quantization",
+        {},
+    )
+
+    if embedding_config.get("enabled", False):
+        qweight_key = embedding_config.get(
+            "qweight_key",
+            "embedding.int4.qweight",
+        )
+        scales_key = embedding_config.get(
+            "scales_key",
+            "embedding.int4.scales",
+        )
+
+        try:
+            qweight_packed = tensors[qweight_key]
+            scales = tensors[scales_key]
+        except KeyError as exc:
+            raise ValueError(
+                "Sparse checkpoint is missing INT4 embedding tensors."
+            ) from exc
+
+        original_shape = tuple(
+            embedding_config["original_shape"]
+        )
+
+        quantized_embedding = QuantizedEmbeddingINT4(
+            qweight_packed=qweight_packed,
+            scales=scales,
+            original_shape=original_shape,
+            original_dtype=torch.bfloat16,
+            group_size=int(
+                embedding_config.get("group_size", 128)
+            ),
+            bits=int(
+                embedding_config.get("bits", 4)
+            ),
+            scheme=str(
+                embedding_config.get(
+                    "scheme",
+                    "groupwise_symmetric_int4",
+                )
+            ),
+        )
+
+        weight = dequantize_embedding_int4(
+            quantized_embedding,
+            dtype=torch.bfloat16,
+        )
+
+        tied_names = embedding_config.get(
+            "tied_names",
+            [
+                "model.embed_tokens.weight",
+                "lm_head.weight",
+            ],
+        )
+
+        for name in tied_names:
+            state_dict[name] = weight
 
     return state_dict

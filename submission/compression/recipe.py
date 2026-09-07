@@ -25,6 +25,7 @@ from .sparse_storage import (
     save_sparse_gptq_checkpoint,
 )
 from .sparsegpt import SparseGPTPruningStage
+from .embedding import quantize_embedding_int4
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
 from ..calibration.dataset import (
     CalibrationCacheKey,
@@ -170,14 +171,35 @@ class CompressionRecipe:
                         )
 
                         try:
-                            checkpoint_size = (
-                                save_sparse_gptq_checkpoint(
-                                    model=quantized_model.model,
-                                    sparse_masks=sparse_masks,
-                                    output_path=output_path,
-                                    model_name=base_model_name,
-                                    metadata=metadata,
+                            LOGGER.info("Quantizing token embedding to INT4")
+
+                            embedding = quantized_model.model.get_input_embeddings()
+
+                            if embedding is None or not hasattr(embedding, "weight"):
+                                raise RuntimeError(
+                                    "Model does not expose an input embedding weight."
                                 )
+
+                            quantized_embedding = quantize_embedding_int4(
+                                embedding.weight,
+                                group_size=128,
+                                keep_on_cpu=True,
+                            )
+
+                            LOGGER.info(
+                                "INT4 embedding: shape=%s qweight=%s scales=%s",
+                                quantized_embedding.original_shape,
+                                tuple(quantized_embedding.qweight_packed.shape),
+                                tuple(quantized_embedding.scales.shape),
+                            )
+
+                            checkpoint_size = save_sparse_gptq_checkpoint(
+                                model=quantized_model.model,
+                                sparse_masks=sparse_masks,
+                                output_path=output_path,
+                                model_name=base_model_name,
+                                metadata=metadata,
+                                quantized_embedding=quantized_embedding,
                             )
                         finally:
                             del quantized_model

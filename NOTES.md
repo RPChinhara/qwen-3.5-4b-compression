@@ -526,9 +526,7 @@ Added:
 
 * 5 examples
 
-* `temperature=1`
-
-* `max_new_tokens=32000`
+* `temperature=0`
 
 ****Limitation****
 
@@ -783,6 +781,64 @@ The key conclusion is that structured sparsity produces meaningful checkpoint-si
 
 ---
 
+### GPTQ and restoration debugging
+
+**Issue**
+
+- GPTQ checkpoints initially produced collapsed outputs after restoration.
+- Investigation identified a mismatch between the stored GPTQ V2 tensor representation and legacy GPTQ format metadata.
+- Restoration consequently applied an incorrect additional conversion.
+
+**Fix**
+
+- Checkpoint metadata was aligned with the stored GPTQ V2 representation.
+- The sparse checkpoint format was made explicit as `cs6013_sparse_2_4_gptq_v2`.
+
+**Result**
+
+- The double-conversion problem was removed.
+- Quantized tensors could be restored without the previous zero-point corruption.
+
+**Remaining limitation**
+
+- The evaluation workflow restores GPTQ weights to dense BF16 before benchmark evaluation.
+- Therefore the benchmark measures the restored dense representation rather than native GPTQ inference.
+
+---
+
+### Recovery length: current evidence
+
+Current deterministic MMLU-Pro Math smoke-test evidence:
+
+```text
+Recovery epochs    Score
+25                 2/5
+10                 3/5
+```
+
+with `temperature=0`.
+
+The 25-epoch recovery run produced:
+
+```text
+Epoch 1     0.7155
+Epoch 5     0.3146
+Epoch 10    0.0973
+Epoch 15    0.0392
+Epoch 20    0.0213
+Epoch 25    0.0138
+```
+
+**Interpretation**
+
+- Recovery continued improving the NuminaMath-CoT calibration objective.
+- This did not translate directly into better MMLU-Pro Math performance.
+- Ten epochs are currently more promising than 25 epochs in the small deterministic smoke test.
+- Five questions are insufficient to establish statistical significance.
+- Recovery duration should therefore remain a benchmark-selected hyperparameter rather than being chosen from calibration loss alone.
+
+---
+
 ## Current End-to-End Understanding
 
 ```text
@@ -865,3 +921,143 @@ Only after selecting a recovery range should larger benchmark evaluation or alte
 
 For the current text-only MMLU-Pro Math objective, the vision encoder can remain omitted unless the assignment specification is later found to require multimodal checkpoint completeness.
 
+
+---
+
+### Embedding quantization experiments
+
+The dense `model.embed_tokens.weight` tensor was identified as a major storage contributor:
+
+- Shape: `(248320, 2560)`
+- Parameters: `635,699,200`
+- BF16 storage: approximately `1.184 GiB`
+- GPTQ does not quantize this tensor because it is an `nn.Embedding`, not an eligible `nn.Linear`.
+- The embedding is tied to `lm_head.weight`, so the existing weight-sharing semantics must be preserved during restoration.
+
+#### INT8 baseline
+
+A standalone per-row symmetric INT8 embedding quantizer was implemented and tested on the original Qwen3.5-4B embedding.
+
+Configuration:
+
+```text
+8-bit
+per-row symmetric quantization
+scale = max_abs(row) / 127
+scale dtype = FP16
+qweight dtype = INT8
+```
+
+Observed results:
+
+```text
+Embedding parameters:       635,699,200
+BF16 storage:                1.1841 GiB
+INT8 storage:                0.5925 GiB
+Storage reduction:           49.96%
+
+Max absolute error:          0.000977
+Mean absolute error:         0.000112
+RMSE:                        0.000135
+Mean relative error:         0.044005
+Cosine similarity:           0.999946312
+```
+
+The INT8 result showed that the embedding can be quantized with very small reconstruction error while approximately halving its storage.
+
+#### INT4 embedding quantization
+
+A groupwise symmetric INT4 representation was then implemented.
+
+Configuration:
+
+```text
+4-bit
+group size: 128
+symmetric range: [-7, 7]
+scale dtype: FP16
+packed qweight: UINT8
+two 4-bit values per byte
+groups formed along the embedding dimension
+```
+
+Observed results on the original Qwen3.5-4B embedding:
+
+```text
+INT4 storage:                 0.3053 GiB
+Storage ratio vs BF16:       25.7812%
+Storage reduction:            74.22%
+
+Max absolute error:            0.013611
+Mean absolute error:           0.001376
+RMSE:                          0.001640
+Mean relative error:           0.316951
+Cosine similarity:             0.992184728
+```
+
+The mean relative error is less informative for this tensor because many embedding values are close to zero. RMSE and cosine similarity are more useful for comparing reconstruction quality.
+
+The INT4 representation reduced the embedding from approximately 1.184 GiB to 0.305 GiB, saving roughly 0.88 GiB.
+
+#### Integration into the sparse checkpoint
+
+The INT4 embedding representation was integrated into the existing sparse checkpoint serializer.
+
+The serialized representation stores:
+
+```text
+embedding.int4.qweight
+embedding.int4.scales
+```
+
+along with embedding quantization metadata in the sparse manifest.
+
+When an INT4 embedding is supplied:
+
+- `model.embed_tokens.weight` is omitted from dense tensor storage.
+- The tied `lm_head.weight` is also omitted from duplicate dense storage.
+- The packed INT4 representation and FP16 scales are stored instead.
+- During reconstruction, the packed representation is dequantized to BF16 and assigned consistently to the tied embedding/output weights.
+
+This keeps the final restored model compatible with the existing BF16 evaluation path while allowing the checkpoint itself to store the embedding in INT4.
+
+#### Resulting checkpoint storage
+
+After integrating the INT4 embedding, the current compressed artifact was measured at:
+
+```text
+Total tensor storage:        1.5235 GiB
+
+Embedding:                   0.3053 GiB   (20.04%)
+Dense tensors:               0.0091 GiB   (0.60%)
+Sparse layers:               1.2091 GiB  (79.36%)
+```
+
+Largest tensors included:
+
+```text
+embedding.int4.qweight       0.29602 GiB  (19.43%)
+embedding.int4.scales        0.00925 GiB   (0.61%)
+```
+
+Against the original approximately 8.68 GiB checkpoint, the tensor-storage ratio is approximately:
+
+```text
+1.5235 / 8.68 ≈ 17.55%
+```
+
+Therefore the INT4 embedding integration brought the physical tensor storage comfortably below the 20% compression target.
+
+The sparse layers remain the dominant storage component after embedding quantization, while the dense embedding contribution has been reduced substantially.
+
+#### Interpretation
+
+Embedding quantization is now considered a successful storage optimization rather than the next compression target.
+
+The INT4 representation provides enough storage savings to satisfy the `<20%` storage objective with margin. Further compression is therefore not currently necessary.
+
+The remaining optimization objective is **accuracy recovery without materially increasing final checkpoint size**.
+
+The next planned direction is to replace full-parameter sparse recovery with **LoRA-based sparse fine-tuning**, followed later by quantization-aware knowledge distillation. The intended principle is that training should ultimately optimize behaviour close to the representation that will actually be serialized and evaluated, rather than relying only on BF16 recovery followed by a separate quantization step.
+
+---

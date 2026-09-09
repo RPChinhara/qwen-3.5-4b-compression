@@ -14,7 +14,7 @@ uv run python -u -m evaluation.eval_submission \
   --model Qwen/Qwen3.5-4B \
   --max-new-tokens 32000 \
   --limit 10 \
-  > logs/eval_submission_smoke_test.log 2>&1 &
+  > logs/eval_submission_smoke_test.log 2>&1
 ```
 
 ### Full evaluation
@@ -33,7 +33,7 @@ uv run python -u -m evaluation.eval_submission \
   --model Qwen/Qwen3.5-4B \
   --max-new-tokens 32000 \
   --limit 100 \
-  > logs/eval_submission.log 2>&1 &
+  > logs/eval_submission.log 2>&1
 ```
 
 ### Check Checkpoint size

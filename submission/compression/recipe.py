@@ -170,6 +170,8 @@ class CompressionRecipe:
                             settings=active_settings,
                         )
 
+                        tokenizer.save_pretrained(output_path)
+
                         try:
                             LOGGER.info("Quantizing token embedding to INT4")
 
@@ -201,6 +203,11 @@ class CompressionRecipe:
                                 metadata=metadata,
                                 quantized_embedding=quantized_embedding,
                             )
+
+                            tokenizer.save_pretrained(output_path)
+
+                            checkpoint_size = _directory_size(output_path)
+
                         finally:
                             del quantized_model
                             release_model()
@@ -330,6 +337,11 @@ class CompressionRecipe:
             try:
                 self.model_io.save_model(
                     model,
+                    output_path,
+                )
+
+                _copy_tokenizer(
+                    checkpoint_path,
                     output_path,
                 )
             finally:
@@ -587,3 +599,43 @@ def _input_device(model: object):
 def _directory_size(directory: str | Path) -> int:
     path = Path(directory)
     return sum(file.stat().st_size for file in path.rglob("*") if file.is_file())
+
+def _copy_tokenizer(
+    source_path: str | Path,
+    output_path: str | Path,
+) -> None:
+    """Copy tokenizer assets from a checkpoint into the restored directory."""
+    source = Path(source_path)
+    destination = Path(output_path)
+
+    destination.mkdir(parents=True, exist_ok=True)
+
+    tokenizer_markers = (
+        "tokenizer",
+        "special_tokens",
+        "added_tokens",
+        "chat_template",
+    )
+
+    copied = []
+
+    for source_file in source.iterdir():
+        if not source_file.is_file():
+            continue
+
+        name = source_file.name.lower()
+
+        if any(marker in name for marker in tokenizer_markers):
+            destination_file = destination / source_file.name
+            destination_file.write_bytes(source_file.read_bytes())
+            copied.append(source_file.name)
+
+    if not copied:
+        raise FileNotFoundError(
+            f"No tokenizer assets found in checkpoint: {source}"
+        )
+
+    LOGGER.info(
+        "Copied tokenizer assets: %s",
+        ", ".join(sorted(copied)),
+    )

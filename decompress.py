@@ -19,6 +19,8 @@ from urllib.parse import urlparse
 from huggingface_hub import snapshot_download
 from submission.compression.recipe import CompressionRecipe
 
+BASE_MODEL_NAME = "Qwen/Qwen3.5-4B"
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -27,7 +29,7 @@ def parse_args() -> argparse.Namespace:
 
     parser.add_argument(
         "--model_name",
-        required=True,
+        required=False,
         help="Base Hugging Face model name or local model path.",
     )
 
@@ -109,7 +111,7 @@ def main() -> None:
         recipe = CompressionRecipe.from_default_config()
 
         recipe.restore(
-            model_name=args.model_name,
+            model_name=BASE_MODEL_NAME or args.model_name,
             checkpoint_path=str(checkpoint_path),
             output_path=args.output_path,
         )

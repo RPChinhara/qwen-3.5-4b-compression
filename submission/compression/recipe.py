@@ -329,7 +329,7 @@ class CompressionRecipe:
                     "missing metadata."
                 )
 
-            model = self.model_io.restore_model(
+            model = self.model_io.restore_multimodal_model(
                 source_model,
                 state_dict,
             )
@@ -459,7 +459,7 @@ class CompressionRecipe:
                 "Compressed checkpoint is missing metadata."
             )
 
-        model = self.model_io.restore_model(
+        model = self.model_io.restore_multimodal_model(
             source_model,
             state_dict,
         )

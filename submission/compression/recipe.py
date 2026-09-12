@@ -330,7 +330,7 @@ class CompressionRecipe:
                 )
 
             model = self.model_io.restore_multimodal_model(
-                source_model,
+                checkpoint_path,
                 state_dict,
             )
 
@@ -460,7 +460,7 @@ class CompressionRecipe:
             )
 
         model = self.model_io.restore_multimodal_model(
-            source_model,
+            checkpoint_path,
             state_dict,
         )
 

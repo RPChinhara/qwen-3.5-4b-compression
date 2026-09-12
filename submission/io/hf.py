@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Mapping
 
 import torch
-from transformers import AutoModelForCausalLM, PreTrainedModel
+from transformers import AutoConfig, AutoModelForCausalLM, PreTrainedModel
 from transformers.models.qwen3_5.modeling_qwen3_5 import (
     Qwen3_5ForConditionalGeneration,
 )
@@ -53,15 +53,9 @@ class HuggingFaceModelIO:
 
     def restore_multimodal_model(
         self,
-        model_name: str,
+        config_source: str | Path,
         state_dict: Mapping[str, torch.Tensor],
     ) -> PreTrainedModel:
-        """Restore compressed language weights into the full Qwen3.5 multimodal model.
-
-        The checkpoint contains only the compressed language-model weights.
-        The intact vision tower is loaded from the base Qwen3.5 checkpoint and
-        is intentionally left unchanged.
-        """
         dtype = getattr(torch, self.settings.dtype, None)
         if not isinstance(dtype, torch.dtype):
             raise ValueError(
@@ -69,26 +63,46 @@ class HuggingFaceModelIO:
             )
 
         LOGGER.info(
-            "Loading multimodal base model for restoration: %s",
-            model_name,
+            "Restoring multimodal architecture from local checkpoint config: %s",
+            config_source,
         )
 
-        model = Qwen3_5ForConditionalGeneration.from_pretrained(
-            model_name,
-            torch_dtype=dtype,
-            device_map=self.settings.device_map,
+        # IMPORTANT:
+        # This reads config.json only.
+        # It does NOT load Qwen3.5-4B weights.
+        config = AutoConfig.from_pretrained(
+            config_source,
             trust_remote_code=self.settings.trust_remote_code,
+            local_files_only=True,
         )
 
-        multimodal_state_dict: dict[str, torch.Tensor] = {}
+        # Instantiate architecture only.
+        model = Qwen3_5ForConditionalGeneration(config)
+        model = model.to(dtype=dtype)
+
+        # Your compressed checkpoint uses the language-model namespace,
+        # while Qwen3.5 multimodal uses model.language_model.*
+        multimodal_state_dict = {}
 
         for name, tensor in state_dict.items():
             if name.startswith("model.embed_tokens."):
-                new_name = "model.language_model." + name[len("model."):]
+                new_name = (
+                    "model.language_model."
+                    + name[len("model."):]
+                )
+
             elif name.startswith("model.layers."):
-                new_name = "model.language_model." + name[len("model."):]
+                new_name = (
+                    "model.language_model."
+                    + name[len("model."):]
+                )
+
             elif name.startswith("model.norm."):
-                new_name = "model.language_model." + name[len("model."):]
+                new_name = (
+                    "model.language_model."
+                    + name[len("model."):]
+                )
+
             else:
                 new_name = name
 
@@ -99,26 +113,26 @@ class HuggingFaceModelIO:
             strict=False,
         )
 
-        # The compressed checkpoint intentionally does not contain the vision
-        # tower. Those weights must remain from the base model.
-        unexpected_keys = list(unexpected)
+        # Vision weights are intentionally absent.
         invalid_missing = [
             key
             for key in missing
             if not key.startswith("model.visual.")
         ]
 
-        if unexpected_keys or invalid_missing:
+        if unexpected or invalid_missing:
             raise RuntimeError(
-                "Multimodal checkpoint loading returned incompatible keys: "
-                f"missing_non_visual={invalid_missing}, "
-                f"unexpected={unexpected_keys}"
+                "Failed to restore compressed model.\n"
+                f"Unexpected keys: {unexpected}\n"
+                f"Invalid missing keys: {invalid_missing}"
             )
 
+        # Restore tied embed_tokens / lm_head relationship.
+        model.tie_weights()
+
         LOGGER.info(
-            "Multimodal restoration loaded %d checkpoint tensors; "
-            "preserved %d vision tensors from the base model.",
-            len(state_dict),
+            "Restored multimodal architecture without loading base-model weights. "
+            "Missing vision tensors: %d",
             len(missing),
         )
 

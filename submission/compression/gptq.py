@@ -7,11 +7,6 @@ from pathlib import Path
 
 import torch
 import torch.nn as nn
-from gptqmodel import GPTQModel
-from gptqmodel.nn_modules.qlinear.torch import TorchLinear
-from gptqmodel.quantization import FORMAT, QuantizeConfig
-from gptqmodel.utils.backend import BACKEND
-from gptqmodel.nn_modules.qlinear import BaseQuantLinear
 from transformers import AutoTokenizer
 
 from ..calibration.dataset import load_calibration_dataset
@@ -23,6 +18,8 @@ def quantize_model(
     output_directory: str | Path | None,
     settings: ProjectSettings,
 ):
+    from gptqmodel import GPTQModel
+    from gptqmodel.quantization import FORMAT, QuantizeConfig
     """Quantize a Hugging Face model with GPTQ.
 
     Returns the GPTQModel instead of serializing it so that the caller
@@ -111,6 +108,9 @@ def load_quantized_model(
     settings: ProjectSettings,
 ):
     """Load a standard GPTQ_V2 checkpoint."""
+    from gptqmodel import GPTQModel
+    from gptqmodel.quantization import FORMAT, QuantizeConfig
+    from gptqmodel.utils.backend import BACKEND
 
     quant_config = QuantizeConfig(
         bits=settings.gptq.bits,
@@ -130,6 +130,8 @@ def dequantize_to_bf16(
     model: torch.nn.Module,
 ) -> torch.nn.Module:
     """Replace GPTQ TorchLinear modules with dense BF16 nn.Linear modules."""
+    from gptqmodel.nn_modules.qlinear.torch import TorchLinear
+    from gptqmodel.nn_modules.qlinear import BaseQuantLinear
 
     named = dict(model.named_modules())
 

@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 import torch
-from gptqmodel.nn_modules.qlinear.torch import TorchLinear
 from safetensors.torch import load_file, save_file
 
 from .embedding import (
@@ -365,7 +364,7 @@ def _pattern_positions(
 
 
 def _extract_sparse_gptq(
-    module: TorchLinear,
+    module,
     mask: torch.Tensor,
 ) -> dict[str, Any]:
     """Extract GPTQ data while retaining only 2:4 survivor codes."""
@@ -778,6 +777,8 @@ def save_sparse_gptq_checkpoint(
             config.json
             quantize_config.json
     """
+
+    from gptqmodel.nn_modules.qlinear.torch import TorchLinear
 
     output_path = Path(output_path)
 

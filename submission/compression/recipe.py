@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import json
+import shutil
 from typing import cast
 
 import torch
@@ -202,6 +203,11 @@ class CompressionRecipe:
                                 model_name=base_model_name,
                                 metadata=metadata,
                                 quantized_embedding=quantized_embedding,
+                            )
+
+                            _copy_model_config(
+                                temp_dir,
+                                output_path,
                             )
 
                             tokenizer.save_pretrained(output_path)
@@ -638,4 +644,30 @@ def _copy_tokenizer(
     LOGGER.info(
         "Copied tokenizer assets: %s",
         ", ".join(sorted(copied)),
+    )
+
+def _copy_model_config(
+    source_path: str | Path,
+    output_path: str | Path,
+) -> None:
+    """Copy the original Hugging Face model config into the checkpoint."""
+    source = Path(source_path) / "config.json"
+    destination = Path(output_path) / "config.json"
+
+    if not source.is_file():
+        raise FileNotFoundError(
+            f"Model config not found: {source}"
+        )
+
+    destination.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    shutil.copy2(source, destination)
+
+    LOGGER.info(
+        "Copied model config: %s -> %s",
+        source,
+        destination,
     )

@@ -45,3 +45,11 @@ uv run python check_compression.py \
 --output-dir results
 cd /home/rudrac/qwen-3.5-4b-compression
 ```
+
+# Upload to HuggingFace
+
+```bash
+cd /home/rudrac/qwen-3.5-4b-compression/models/latest/compressed/compressed.pt
+hf upload <model_name> .
+cd /home/rudrac/qwen-3.5-4b-compression
+```

@@ -13,6 +13,8 @@ from typing import cast
 import torch
 from tqdm.auto import tqdm
 from transformers import AutoTokenizer, PreTrainedModel
+from huggingface_hub import snapshot_download
+
 
 from submission.compression.base import CompressionArtifact, CompressionContext
 from submission.compression.pipeline import CompressionPipeline
@@ -87,6 +89,16 @@ class CompressionRecipe:
         active_settings = self._settings_for_sparsity(sparsity)
         base_model_name = model_name or active_settings.model.base_model
         model: PreTrainedModel | None = None
+
+        try:
+            original_model_path = snapshot_download(
+                repo_id=base_model_name,
+                local_files_only=True,
+            )
+        except Exception as e:
+            LOGGER.error(f"Failed to download original model: {e}")
+            raise
+
         try:
             with PhaseTimer(LOGGER, "model loading") as model_timer:
                 model = self.model_io.load_model(str(checkpoint_path))
@@ -206,7 +218,7 @@ class CompressionRecipe:
                             )
 
                             _copy_model_config(
-                                temp_dir,
+                                original_model_path,
                                 output_path,
                             )
 

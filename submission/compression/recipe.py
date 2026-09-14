@@ -217,10 +217,14 @@ class CompressionRecipe:
                                 quantized_embedding=quantized_embedding,
                             )
 
+                            LOGGER.info("Copying original model config to output path")
+
                             _copy_model_config(
                                 original_model_path,
                                 output_path,
                             )
+
+                            LOGGER.info("Copying tokenizer assets to output path")
 
                             tokenizer.save_pretrained(output_path)
 

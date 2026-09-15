@@ -264,6 +264,13 @@ class CompressionRecipe:
                             settings=active_settings,
                         )
 
+                    LOGGER.info("Copying original model config to output path")
+                    
+                    _copy_model_config(
+                        original_model_path,
+                        output_path,
+                    )
+
                     checkpoint_size = _directory_size(
                         output_path
                     )

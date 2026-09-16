@@ -380,6 +380,11 @@ class CompressionRecipe:
                     checkpoint_path,
                     output_path,
                 )
+
+                _copy_processor_assets(
+                    checkpoint_path,
+                    output_path,
+                )
             finally:
                 del model
                 release_model()
@@ -411,28 +416,28 @@ class CompressionRecipe:
                     "checkpoint_path to be a directory."
                 )
 
-            metadata_path = (
-                checkpoint_directory
-                / self.settings.storage.metadata_filename
-            )
+            # metadata_path = (
+            #     checkpoint_directory
+            #     / self.settings.storage.metadata_filename
+            # )
 
-            if not metadata_path.is_file():
-                metadata_path = (
-                    self.settings.latest_path
-                    / self.settings.storage.metadata_filename
-                )
+            # if not metadata_path.is_file():
+            #     metadata_path = (
+            #         self.settings.latest_path
+            #         / self.settings.storage.metadata_filename
+            #     )
 
-            if not metadata_path.is_file():
-                raise FileNotFoundError(
-                    "GPTQ checkpoint metadata not found: "
-                    f"{checkpoint_directory}"
-                )
+            # if not metadata_path.is_file():
+            #     raise FileNotFoundError(
+            #         "GPTQ checkpoint metadata not found: "
+            #         f"{checkpoint_directory}"
+            #     )
 
-            with metadata_path.open(
-                "r",
-                encoding="utf-8",
-            ) as file:
-                metadata = json.load(file)
+            # with metadata_path.open(
+            #     "r",
+            #     encoding="utf-8",
+            # ) as file:
+            #     metadata = json.load(file)
 
             quantized_model = load_quantized_model(
                 checkpoint_directory,
@@ -468,6 +473,16 @@ class CompressionRecipe:
                     output_path,
                 )
 
+                _copy_tokenizer(
+                    checkpoint_path,
+                    output_path,
+                )
+                
+                _copy_processor_assets(
+                    checkpoint_path,
+                    output_path,
+                )
+
             finally:
                 if "model" in locals():
                     del model
@@ -478,10 +493,10 @@ class CompressionRecipe:
                 del quantized_model
                 release_model()
 
-            storage.persist_restored(
-                output_path,
-                metadata,
-            )
+            # storage.persist_restored(
+            #     output_path,
+            #     metadata,
+            # )
 
             LOGGER.info(
                 "GPTQ dequantization and restoration complete: %s",
@@ -521,6 +536,16 @@ class CompressionRecipe:
         try:
             self.model_io.save_model(
                 model,
+                output_path,
+            )
+
+            _copy_tokenizer(
+                checkpoint_path,
+                output_path,
+            )
+
+            _copy_processor_assets(
+                checkpoint_path,
                 output_path,
             )
         finally:
@@ -694,32 +719,6 @@ def _copy_tokenizer(
         ", ".join(sorted(copied)),
     )
 
-def _copy_model_config(
-    source_path: str | Path,
-    output_path: str | Path,
-) -> None:
-    """Copy the original Hugging Face model config into the checkpoint."""
-    source = Path(source_path) / "config.json"
-    destination = Path(output_path) / "config.json"
-
-    if not source.is_file():
-        raise FileNotFoundError(
-            f"Model config not found: {source}"
-        )
-
-    destination.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    shutil.copy2(source, destination)
-
-    LOGGER.info(
-        "Copied model config: %s -> %s",
-        source,
-        destination,
-    )
-
 def _copy_processor_assets(
     source_path: str | Path,
     output_path: str | Path,
@@ -734,6 +733,7 @@ def _copy_processor_assets(
         "preprocessor_config.json",
         "processor_config.json",
         "chat_template.json",
+        "chat_template.jinja",
     )
 
     copied = []

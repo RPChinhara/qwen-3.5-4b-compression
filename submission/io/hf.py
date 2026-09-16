@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Mapping
 
 import torch
-from transformers import AutoConfig, AutoModelForCausalLM, PreTrainedModel
+from transformers import Qwen3_5Config, AutoModelForCausalLM, PreTrainedModel
 from transformers.models.qwen3_5.modeling_qwen3_5 import (
     Qwen3_5ForConditionalGeneration,
 )
@@ -56,35 +57,40 @@ class HuggingFaceModelIO:
         config_source: str | Path,
         state_dict: Mapping[str, torch.Tensor],
     ) -> PreTrainedModel:
+
         dtype = getattr(torch, self.settings.dtype, None)
+
         if not isinstance(dtype, torch.dtype):
             raise ValueError(
                 f"Unsupported torch dtype: {self.settings.dtype}"
             )
 
+        checkpoint_dir = Path(config_source)
+        config_path = checkpoint_dir / "original_config.json"
+
+        if not config_path.is_file():
+            raise FileNotFoundError(
+                f"Original model config not found: {config_path}"
+            )
+
         LOGGER.info(
-            "Restoring multimodal architecture from local checkpoint config: %s",
-            config_source,
+            "Restoring multimodal architecture from local config: %s",
+            config_path,
         )
 
-        # IMPORTANT:
-        # This reads config.json only.
-        # It does NOT load Qwen3.5-4B weights.
-        config = AutoConfig.from_pretrained(
-            config_source,
-            trust_remote_code=self.settings.trust_remote_code,
-            local_files_only=True,
-        )
+        with config_path.open("r", encoding="utf-8") as f:
+            config_dict = json.load(f)
+
+        config = Qwen3_5Config.from_dict(config_dict)
 
         # Instantiate architecture only.
         model = Qwen3_5ForConditionalGeneration(config)
         model = model.to(dtype=dtype)
 
-        # Your compressed checkpoint uses the language-model namespace,
-        # while Qwen3.5 multimodal uses model.language_model.*
         multimodal_state_dict = {}
 
         for name, tensor in state_dict.items():
+
             if name.startswith("model.embed_tokens."):
                 new_name = (
                     "model.language_model."
@@ -113,7 +119,6 @@ class HuggingFaceModelIO:
             strict=False,
         )
 
-        # Vision weights are intentionally absent.
         invalid_missing = [
             key
             for key in missing
@@ -127,12 +132,11 @@ class HuggingFaceModelIO:
                 f"Invalid missing keys: {invalid_missing}"
             )
 
-        # Restore tied embed_tokens / lm_head relationship.
         model.tie_weights()
 
         LOGGER.info(
-            "Restored multimodal architecture without loading base-model weights. "
-            "Missing vision tensors: %d",
+            "Restored multimodal architecture without loading "
+            "base-model weights. Missing vision tensors: %d",
             len(missing),
         )
 

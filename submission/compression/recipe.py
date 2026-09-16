@@ -219,7 +219,7 @@ class CompressionRecipe:
 
                             LOGGER.info("Copying original model config to output path")
 
-                            _copy_model_config(
+                            _copy_original_model_config(
                                 original_model_path,
                                 output_path,
                             )
@@ -266,7 +266,14 @@ class CompressionRecipe:
 
                     LOGGER.info("Copying original model config to output path")
                     
-                    _copy_model_config(
+                    _copy_original_model_config(
+                        original_model_path,
+                        output_path,
+                    )
+
+                    LOGGER.info("Copying processor assets to output path")
+
+                    _copy_processor_assets(
                         original_model_path,
                         output_path,
                     )
@@ -433,24 +440,42 @@ class CompressionRecipe:
             )
 
             try:
-                model = dequantize_to_bf16(
+                # 1. Dequantize GPTQ checkpoint back to dense BF16
+                dense_model = dequantize_to_bf16(
                     cast(
                         torch.nn.Module,
                         quantized_model.model,
                     )
                 )
 
+                # 2. Extract the dequantized text-model weights
+                dense_state_dict = dict(dense_model.state_dict())
+
+                # 3. Reconstruct the ORIGINAL Qwen3.5 multimodal architecture
+                #
+                # This reads:
+                #   checkpoint_directory/original_config.json
+                #
+                # It does NOT need the original model path.
+                model = self.model_io.restore_multimodal_model(
+                    checkpoint_directory,
+                    dense_state_dict,
+                )
+
+                # 4. Save the reconstructed multimodal HF model
                 self.model_io.save_model(
                     model,
                     output_path,
                 )
 
             finally:
-                del quantized_model
-
                 if "model" in locals():
                     del model
 
+                if "dense_model" in locals():
+                    del dense_model
+
+                del quantized_model
                 release_model()
 
             storage.persist_restored(
@@ -691,6 +716,70 @@ def _copy_model_config(
 
     LOGGER.info(
         "Copied model config: %s -> %s",
+        source,
+        destination,
+    )
+
+def _copy_processor_assets(
+    source_path: str | Path,
+    output_path: str | Path,
+) -> None:
+    """Copy multimodal processor/image-processor assets."""
+    source = Path(source_path)
+    destination = Path(output_path)
+
+    destination.mkdir(parents=True, exist_ok=True)
+
+    processor_markers = (
+        "preprocessor_config.json",
+        "processor_config.json",
+        "chat_template.json",
+    )
+
+    copied = []
+
+    for filename in processor_markers:
+        source_file = source / filename
+
+        if source_file.is_file():
+            destination_file = destination / filename
+            shutil.copy2(source_file, destination_file)
+            copied.append(filename)
+
+    if copied:
+        LOGGER.info(
+            "Copied processor assets: %s",
+            ", ".join(copied),
+        )
+    else:
+        LOGGER.warning(
+            "No processor assets found in: %s",
+            source,
+        )
+
+def _copy_original_model_config(
+    source_path: str | Path,
+    output_path: str | Path,
+) -> None:
+    """Store the original HF architecture config inside the compressed checkpoint."""
+
+    source = Path(source_path) / "config.json"
+    destination = Path(output_path) / "original_config.json"
+
+    if not source.is_file():
+        raise FileNotFoundError(
+            f"Model config not found: {source}"
+        )
+
+    destination.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    shutil.copy2(source, destination)
+
+    LOGGER.info(
+        "Copied original model config: %s -> %s",
         source,
         destination,
     )

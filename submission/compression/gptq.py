@@ -4,6 +4,17 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import os
+import tempfile
+
+# GPTQModel imports tokenicer, which initializes the HF cache.
+# The evaluator may provide an unwritable HF_HOME, so use a
+# writable machine-local temporary directory.
+_HF_HOME = Path(tempfile.gettempdir()) / "qwen_compression_hf"
+_HF_HOME.mkdir(parents=True, exist_ok=True)
+
+os.environ["HF_HOME"] = str(_HF_HOME)
+os.environ["HF_HUB_CACHE"] = str(_HF_HOME / "hub")
 
 import torch
 import torch.nn as nn

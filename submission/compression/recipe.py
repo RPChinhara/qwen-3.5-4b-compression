@@ -6,9 +6,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 import tempfile
-import json
 import shutil
-from typing import cast
+from typing import Any, cast
 
 import torch
 from tqdm.auto import tqdm
@@ -17,7 +16,6 @@ from huggingface_hub import snapshot_download
 
 
 from submission.compression.base import CompressionArtifact, CompressionContext
-from submission.compression.pipeline import CompressionPipeline
 from submission.recovery.stage import SparseRecoveryStage
 
 from .gptq import dequantize_to_bf16, load_quantized_model, quantize_model
@@ -42,6 +40,8 @@ from ..io.checkpoint import (
     build_metadata,
     load_compressed_checkpoint,
     save_compressed_checkpoint,
+    load_sparsegpt_checkpoint,
+    save_sparsegpt_checkpoint
 )
 from ..io.hf import HuggingFaceModelIO, release_model
 
@@ -57,6 +57,7 @@ class CalibrationRun:
     cache_hit: bool
     dataset_loading_seconds: float
     calibration_seconds: float
+    dataset: Any
 
 
 class CompressionRecipe:
@@ -89,6 +90,10 @@ class CompressionRecipe:
         active_settings = self._settings_for_sparsity(sparsity)
         base_model_name = model_name or active_settings.model.base_model
         model: PreTrainedModel | None = None
+        sparsegpt_checkpoint = _sparsegpt_checkpoint_path(active_settings)
+        calibration = None
+        sparsegpt_checkpoint_timer = None
+        pruning_timer = None
 
         try:
             original_model_path = snapshot_download(
@@ -100,43 +105,127 @@ class CompressionRecipe:
             raise
 
         try:
-            with PhaseTimer(LOGGER, "model loading") as model_timer:
-                model = self.model_io.load_model(str(checkpoint_path))
+            # Load or create SparseGPT checkpoint
+            if (
+                active_settings.pruning.method == "sparsegpt"
+                and active_settings.pruning.pattern == "2:4"
+                and sparsegpt_checkpoint.exists()
+            ):
+                LOGGER.info(
+                    "Loading existing SparseGPT checkpoint: %s",
+                    sparsegpt_checkpoint,
+                )
 
-            assert model is not None, "Model loading failed"
+                with PhaseTimer(LOGGER, "SparseGPT checkpoint loading") as checkpoint_timer:
+                    model = self.model_io.load_model(
+                        str(sparsegpt_checkpoint)
+                    )
 
-            calibration = self._calibrate(model, base_model_name, active_settings)
+                    sparse_masks, pruning_statistics, sparsegpt_metadata = load_sparsegpt_checkpoint(
+                        sparsegpt_checkpoint
+                    )
 
-            with PhaseTimer(LOGGER, "pruning") as pipeline_timer:
-                pipeline = CompressionPipeline(
-                    [
-                        self._pruning_stage(active_settings),
-                        SparseRecoveryStage(),
-                    ]
+                context = CompressionContext(
+                    model=model,
+                    settings=active_settings,
+                    calibration=None,
+                )
+
+                context.artifacts[CompressionArtifact.MASKS] = sparse_masks
+                context.artifacts[CompressionArtifact.PRUNING_STATISTICS] = pruning_statistics
+
+            else:
+                # Original → calibration → SparseGPT
+                with PhaseTimer(LOGGER, "model loading") as model_timer:
+                    model = self.model_io.load_model(str(checkpoint_path))
+
+                assert model is not None, "Model loading failed"
+
+                calibration = self._calibrate(
+                    model,
+                    base_model_name,
+                    active_settings,
                 )
 
                 context = CompressionContext(
                     model=model,
                     settings=active_settings,
                     calibration=calibration.statistics,
+                    calibration_dataset=calibration.dataset,
                 )
-                pipeline.run(context)
+
+                with PhaseTimer(LOGGER, "pruning") as pruning_timer:
+                    pruning_stage = self._pruning_stage(active_settings)
+                    pruning_stage.apply(context)
+
+                if (
+                    active_settings.pruning.method == "sparsegpt"
+                    and active_settings.pruning.pattern == "2:4"
+                ):
+                    with PhaseTimer(
+                        LOGGER,
+                        "SparseGPT checkpoint",
+                    ) as sparsegpt_checkpoint_timer:
+                        self._save_sparsegpt_checkpoint(
+                            context=context,
+                            model_name=base_model_name,
+                            settings=active_settings,
+                            original_model_path=original_model_path,
+                        )
+
+            # QAD / sparse recovery
+            with PhaseTimer(LOGGER, "sparse recovery") as recovery_timer:
+                SparseRecoveryStage().apply(context)
 
             storage = RunStorage(active_settings)
             run_id = storage.begin_run()
+
+            calibration_statistics = (
+                calibration.statistics
+                if calibration is not None
+                else None
+            )
+
+            calibration_cache_hit = (
+                calibration.cache_hit
+                if calibration is not None
+                else True
+            )
             
             metadata = build_metadata(
                 model_name=base_model_name,
                 statistics=context.artifacts[CompressionArtifact.PRUNING_STATISTICS],
                 settings=active_settings,
                 run_id=run_id,
-                calibration=calibration.statistics,
-                calibration_cache_hit=calibration.cache_hit,
+                calibration=calibration_statistics,
+                calibration_cache_hit=calibration_cache_hit,
                 runtime_seconds={
                     "model_loading": model_timer.elapsed_seconds,
-                    "dataset_loading": calibration.dataset_loading_seconds,
-                    "calibration": calibration.calibration_seconds,
-                    "pipeline": pipeline_timer.elapsed_seconds,
+                    "dataset_loading": (
+                        calibration.dataset_loading_seconds
+                        if calibration is not None
+                        else 0.0
+                    ),
+                    "calibration": (
+                        calibration.calibration_seconds
+                        if calibration is not None
+                        else 0.0
+                    ),
+                    "pruning": (
+                        pruning_timer.elapsed_seconds
+                        if pruning_timer is not None
+                        else 0.0
+                    ),
+                    "sparsegpt_checkpoint": (
+                        sparsegpt_checkpoint_timer.elapsed_seconds
+                        if "sparsegpt_checkpoint_timer" in locals()
+                        else 0.0
+                    ),
+                    "recovery": (
+                        recovery_timer.elapsed_seconds
+                        if "recovery_timer" in locals()
+                        else 0.0
+                    ),
                 },
             )
             with PhaseTimer(LOGGER, "checkpoint serialization") as serialization_timer:
@@ -581,12 +670,20 @@ class CompressionRecipe:
             max_length=calibration_settings.max_length,
             seed=calibration_settings.seed,
         )
-        cached_statistics = load_cached_statistics(settings.cache_path, cache_key)
-        if cached_statistics is not None:
-            return CalibrationRun(cached_statistics, True, 0.0, 0.0)
-
         with PhaseTimer(LOGGER, "calibration dataset loading") as dataset_timer:
             dataset = load_calibration_dataset(calibration_settings)
+
+        cached_statistics = load_cached_statistics(settings.cache_path, cache_key)
+
+        if cached_statistics is not None:
+            return CalibrationRun(
+                statistics=cached_statistics,
+                cache_hit=True,
+                dataset_loading_seconds=dataset_timer.elapsed_seconds,
+                calibration_seconds=0.0,
+                dataset=dataset,
+            )
+
         with PhaseTimer(LOGGER, "activation calibration") as calibration_timer:
             LOGGER.info("Loading tokenizer for activation calibration")
             tokenizer = AutoTokenizer.from_pretrained(
@@ -630,6 +727,74 @@ class CompressionRecipe:
             dataset_loading_seconds=dataset_timer.elapsed_seconds,
             calibration_seconds=calibration_timer.elapsed_seconds,
         )
+
+    def _save_sparsegpt_checkpoint(
+        self,
+        *,
+        context: CompressionContext,
+        model_name: str,
+        settings: ProjectSettings,
+        original_model_path: str | Path,
+    ) -> Path:
+        """
+        Save the immutable BF16 SparseGPT state used as the starting
+        point for QAD experiments.
+        """
+        checkpoint_dir = _sparsegpt_checkpoint_path(settings)
+
+        sparse_masks = context.artifacts.get(
+            CompressionArtifact.MASKS
+        )
+
+        if sparse_masks is None:
+            raise RuntimeError(
+                "SparseGPT masks are required for the post-SparseGPT checkpoint."
+            )
+
+        pruning_statistics = context.artifacts.get(
+            CompressionArtifact.PRUNING_STATISTICS
+        )
+
+        if pruning_statistics is None:
+            raise RuntimeError(
+                "SparseGPT pruning statistics are required for the checkpoint."
+            )
+
+        tokenizer = AutoTokenizer.from_pretrained(
+            model_name,
+            trust_remote_code=settings.model.trust_remote_code,
+        )
+
+        metadata: dict[str, object] = {
+            "base_model": model_name,
+            "pruning_method": settings.pruning.method,
+            "pruning_pattern": settings.pruning.pattern,
+            "sparsity": settings.magnitude.sparsity,
+            "dtype": settings.model.dtype,
+            "calibration": {
+                "dataset": settings.calibration.dataset,
+                "split": settings.calibration.split,
+                "samples": settings.calibration.samples,
+                "max_length": settings.calibration.max_length,
+                "seed": settings.calibration.seed,
+            },
+        }
+
+        save_sparsegpt_checkpoint(
+            model=context.model,
+            masks=sparse_masks,
+            output_dir=checkpoint_dir,
+            pruning_statistics=pruning_statistics,
+            tokenizer=tokenizer,
+            metadata=metadata,
+        )
+
+        _copy_processor_assets(
+            original_model_path,
+            checkpoint_dir,
+        )
+
+        return checkpoint_dir
 
     def _settings_for_sparsity(self, sparsity: float | None) -> ProjectSettings:
         """Use the API override while retaining the YAML default when omitted."""
@@ -783,3 +948,6 @@ def _copy_original_model_config(
         source,
         destination,
     )
+
+def _sparsegpt_checkpoint_path(settings: ProjectSettings) -> Path:
+    return (settings.project_root / "models" / "temp" / "sparsegpt")

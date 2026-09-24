@@ -34,6 +34,8 @@ class CompressionContext:
 
     calibration: CalibrationStatistics | None = None
 
+    calibration_dataset: Any | None = None
+
     artifacts: dict[CompressionArtifact, Any] = field(default_factory=dict)
 
 

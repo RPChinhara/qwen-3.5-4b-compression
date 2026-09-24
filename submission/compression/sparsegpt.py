@@ -10,7 +10,6 @@ import torch.nn as nn
 from tqdm.auto import tqdm
 from transformers import AutoTokenizer
 
-from ..calibration.dataset import load_calibration_dataset
 from .base import (
     CompressionArtifact,
     CompressionContext,
@@ -53,7 +52,6 @@ class SparseGPTPruningStage(CompressionStage):
             trust_remote_code=settings.model.trust_remote_code,
         )
 
-        dataset = load_calibration_dataset(settings.calibration)
         input_device = _input_device(model)
 
         was_training = model.training
@@ -84,7 +82,7 @@ class SparseGPTPruningStage(CompressionStage):
                     model=model,
                     module=module,
                     tokenizer=tokenizer,
-                    samples=dataset.samples,
+                    samples=context.calibration_dataset.samples,
                     max_length=settings.calibration.max_length,
                     input_device=input_device,
                 )

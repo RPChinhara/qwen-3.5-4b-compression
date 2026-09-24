@@ -31,7 +31,7 @@ def _fingerprint(
     return {
         "model": settings.model.base_model,
         "sparsity": settings.magnitude.sparsity,
-        "epochs": settings.finetune.epochs,
+        # "epochs": settings.finetune.epochs,
         "learning_rate": settings.finetune.learning_rate,
         "weight_decay": settings.finetune.weight_decay,
         "batch_size": settings.finetune.batch_size,

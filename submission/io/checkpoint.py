@@ -155,6 +155,149 @@ def load_compressed_checkpoint(checkpoint_path: str | Path) -> dict[str, Any]:
     return payload
 
 
+def save_sparsegpt_checkpoint(
+    model: torch.nn.Module,
+    masks: Mapping[str, torch.Tensor],
+    output_dir: str | Path,
+    *,
+    pruning_statistics: PruningStatistics,
+    tokenizer: Any | None = None,
+    metadata: Mapping[str, Any] | None = None,
+) -> Path:
+    """
+    Save the BF16 model immediately after SparseGPT and before QAD.
+
+    The checkpoint contains:
+      - standard Hugging Face model weights/config
+      - tokenizer assets, when provided
+      - sparse 2:4 masks
+      - checkpoint metadata
+
+    This checkpoint is intended to be reusable as the fixed starting
+    point for multiple QAD experiments.
+    """
+    destination = Path(output_dir)
+
+    if destination.exists():
+        raise FileExistsError(
+            f"SparseGPT checkpoint already exists: {destination}. "
+            "Delete it explicitly before regenerating it."
+        )
+
+    destination.mkdir(parents=True, exist_ok=True)
+
+    LOGGER.info(
+        "Saving post-SparseGPT model to %s",
+        destination,
+    )
+
+    # Save the model using the normal Hugging Face format.
+    model.save_pretrained(
+        destination,
+        safe_serialization=True,
+    )
+
+    # Save tokenizer/processor assets when supplied.
+    if tokenizer is not None:
+        tokenizer.save_pretrained(destination)
+
+    # Masks are part of the checkpoint because QAD must preserve
+    # the exact SparseGPT 2:4 structure.
+    mask_payload = {
+        name: mask.detach().cpu()
+        for name, mask in masks.items()
+    }
+
+    torch.save(
+        {
+            "masks": mask_payload,
+            "pruning_statistics": pruning_statistics,
+        },
+        destination / "sparsegpt_artifacts.pt",
+    )
+
+    checkpoint_metadata = {
+        "checkpoint_type": "sparsegpt_bf16",
+        "checkpoint_version": 1,
+    }
+
+    if metadata is not None:
+        checkpoint_metadata.update(dict(metadata))
+
+    with (destination / "checkpoint_metadata.json").open(
+        "w",
+        encoding="utf-8",
+    ) as file:
+        json.dump(
+            checkpoint_metadata,
+            file,
+            indent=2,
+            sort_keys=True,
+        )
+        file.write("\n")
+
+    LOGGER.info(
+        "Saved post-SparseGPT checkpoint: %s",
+        destination,
+    )
+
+    return destination
+
+
+def load_sparsegpt_checkpoint(
+    checkpoint_dir: str | Path,
+) -> tuple[
+    dict[str, torch.Tensor],
+    PruningStatistics,
+    dict[str, Any],
+]:
+    checkpoint_dir = Path(checkpoint_dir)
+
+    artifacts_path = checkpoint_dir / "sparsegpt_artifacts.pt"
+
+    if not artifacts_path.is_file():
+        raise FileNotFoundError(
+            f"SparseGPT artifacts not found: {artifacts_path}"
+        )
+
+    payload = torch.load(
+        artifacts_path,
+        map_location="cpu",
+        weights_only=False,
+    )
+
+    if not isinstance(payload, dict):
+        raise ValueError(
+            "SparseGPT artifacts must be a dictionary"
+        )
+
+    masks = payload.get("masks")
+    pruning_statistics = payload.get("pruning_statistics")
+
+    if not isinstance(masks, dict):
+        raise ValueError(
+            "SparseGPT artifacts are missing masks"
+        )
+
+    if not isinstance(
+        pruning_statistics,
+        PruningStatistics,
+    ):
+        raise ValueError(
+            "SparseGPT artifacts are missing pruning statistics"
+        )
+
+    metadata = {}
+
+    metadata_path = checkpoint_dir / "checkpoint_metadata.json"
+
+    if metadata_path.is_file():
+        with metadata_path.open("r", encoding="utf-8") as file:
+            metadata = json.load(file)
+
+    return masks, pruning_statistics, metadata
+
+
 class RunStorage:
     """Maintain the latest experiment directory and its evaluation artifacts."""
 

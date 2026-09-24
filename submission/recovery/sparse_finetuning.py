@@ -12,7 +12,6 @@ from transformers import (
 from ..calibration.dataset import CalibrationDataset
 from ..compression.utils import ProjectSettings, get_logger
 from .checkpoint import (
-    delete_recovery_checkpoint,
     load_recovery_checkpoint,
     recovery_checkpoint_exists,
     save_recovery_checkpoint,
@@ -204,27 +203,23 @@ def sparse_finetune(
                 if __debug__:
                     _verify_masks(model, masks)
 
+            completed_epoch = epoch + 1
+
             LOGGER.info(
                 "Epoch %d | loss %.4f",
-                epoch + 1,
+                completed_epoch,
                 epoch_loss / num_batches,
             )
 
-            save_recovery_checkpoint(
-                model=model,
-                optimizer=optimizer,
-                epoch=epoch + 1,
-                settings=settings,
-            )
-
-            if epoch % 5 == 0:
-                LOGGER.info(
-                    "allocated %.2f GB | reserved %.2f GB",
-                    torch.cuda.memory_allocated() / 1024**3,
-                    torch.cuda.memory_reserved() / 1024**3,
+            if (completed_epoch % 5 == 0 or completed_epoch == settings.finetune.epochs):
+                save_recovery_checkpoint(
+                    model=model,
+                    optimizer=optimizer,
+                    epoch=completed_epoch,
+                    settings=settings,
                 )
 
-        delete_recovery_checkpoint(settings)
+        # delete_recovery_checkpoint(settings)
 
         LOGGER.info(
             "Sparse fine-tuning complete after %d epochs",

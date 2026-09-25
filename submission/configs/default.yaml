@@ -45,7 +45,7 @@ logging:
 
 finetune:
   enabled: True
-  epochs: 20
+  epochs: 30
   batch_size: 1
   temperature: 1.0
   quant_group_size: 128

@@ -553,7 +553,7 @@ def _load_teacher(
         low_cpu_mem_usage=True,
     )
 
-    teacher.to(device)
+    teacher.to(device=device) # type: ignore
 
     teacher.eval()
 
@@ -739,7 +739,7 @@ def sparse_finetune(
                 model,
                 group_size=qad_config.group_size,
                 bits=qad_config.bits,
-            )
+            ) # type: ignore
         )
 
         # --------------------------------------------------------------
@@ -927,26 +927,15 @@ def sparse_finetune(
                 mean_loss,
             )
 
-            # ----------------------------------------------------------
-            # Checkpoint every 5 epochs, and always at the final epoch.
-            # ----------------------------------------------------------
-
-            if (
-                completed_epoch % 5 == 0
-                or completed_epoch
-                == settings.finetune.epochs
-            ):
-                LOGGER.info(
-                    "Saving QAD recovery checkpoint at epoch %d",
-                    completed_epoch,
-                )
-
-                save_recovery_checkpoint(
-                    model=model,
-                    optimizer=optimizer,
-                    epoch=completed_epoch,
-                    settings=settings,
-                )
+            # ---------------------------
+            # Checkpoint every epoch
+            # ---------------------------
+            save_recovery_checkpoint(
+                model=model,
+                optimizer=optimizer,
+                epoch=completed_epoch,
+                settings=settings,
+            )
 
         LOGGER.info(
             "QAD recovery complete after %d epochs",

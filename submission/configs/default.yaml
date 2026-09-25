@@ -35,7 +35,7 @@ storage:
 calibration:
   dataset: AI-MO/NuminaMath-CoT
   split: train
-  samples: 256
+  samples: 16384
   max_length: 2048
   seed: 42
 
@@ -45,8 +45,11 @@ logging:
 
 finetune:
   enabled: True
-  epochs: 15
+  epochs: 20
   batch_size: 1
+  temperature: 1.0
+  quant_group_size: 128
+  quant_bits: 4
   learning_rate: 0.00001
   weight_decay: 0.0
   max_grad_norm: 1.0

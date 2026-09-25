@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import torch
 from transformers import AutoTokenizer
 
 from ..calibration.dataset import load_calibration_dataset
@@ -16,7 +15,7 @@ LOGGER = get_logger("recovery.stage")
 
 
 class SparseRecoveryStage(CompressionStage):
-    """Recover accuracy after pruning while preserving sparsity."""
+    """Recover accuracy after pruning using QAD."""
 
     def apply(
         self,
@@ -25,10 +24,10 @@ class SparseRecoveryStage(CompressionStage):
         settings = context.settings
 
         if not settings.finetune.enabled:
-            LOGGER.info("Skipping sparse fine-tuning")
+            LOGGER.info("Skipping sparse recovery")
             return
 
-        LOGGER.info("Starting sparse fine-tuning")
+        LOGGER.info("Starting sparse QAD recovery")
 
         tokenizer = AutoTokenizer.from_pretrained(
             settings.model.base_model,
@@ -39,15 +38,8 @@ class SparseRecoveryStage(CompressionStage):
             settings.calibration,
         )
 
-        model = context.model
-
-        before = {
-            name: parameter.detach().clone()
-            for name, parameter in model.named_parameters()
-        }
-
         sparse_finetune(
-            model=model,
+            model=context.model,
             tokenizer=tokenizer,
             dataset=dataset,
             masks=context.artifacts[
@@ -56,32 +48,4 @@ class SparseRecoveryStage(CompressionStage):
             settings=settings,
         )
 
-        changed = 0
-
-        for name, parameter in model.named_parameters():
-            if not torch.equal(parameter, before[name]):
-                changed += 1
-
-        LOGGER.info(
-            "%d tensors changed during fine-tuning",
-            changed,
-        )
-
-        masks = context.artifacts[
-            CompressionArtifact.MASKS
-        ]
-
-        for name, parameter in model.named_parameters():
-            mask = masks.get(name)
-
-            if mask is None:
-                continue
-
-            mask = mask.to(parameter.device)
-
-            assert torch.allclose(
-                parameter[mask == 0],
-                torch.zeros_like(parameter[mask == 0]),
-            )
-
-        LOGGER.info("Sparse fine-tuning complete")
+        LOGGER.info("Sparse QAD recovery complete")

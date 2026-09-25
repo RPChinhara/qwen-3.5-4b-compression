@@ -1,10 +1,19 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from types import MethodType
+from typing import Any
 
 import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
 from torch.utils.data import DataLoader, Dataset
+
 from transformers import (
+    AutoTokenizer,
     PreTrainedModel,
     PreTrainedTokenizerBase,
 )
@@ -17,11 +26,19 @@ from .checkpoint import (
     save_recovery_checkpoint,
 )
 
-LOGGER = get_logger('recovery.sparse_finetuning')
+LOGGER = get_logger("recovery.sparse_finetuning")
+
+IGNORE_INDEX = -100
+
+
+# ============================================================================
+# Dataset
+# ============================================================================
+
 
 class TextDataset(Dataset[str]):
     def __init__(self, samples: tuple[str, ...]) -> None:
-        self._samples: tuple[str, ...] = samples
+        self._samples = samples
 
     def __len__(self) -> int:
         return len(self._samples)
@@ -29,16 +46,23 @@ class TextDataset(Dataset[str]):
     def __getitem__(self, index: int) -> str:
         return self._samples[index]
 
+
 def _build_dataloader(
     dataset: CalibrationDataset,
     settings: ProjectSettings,
 ) -> DataLoader[str]:
     """Create shuffled batches from the calibration text corpus."""
+
     return DataLoader(
         TextDataset(dataset.samples),
         batch_size=settings.finetune.batch_size,
         shuffle=True,
     )
+
+
+# ============================================================================
+# Batch preparation
+# ============================================================================
 
 
 def _prepare_batch(
@@ -47,7 +71,8 @@ def _prepare_batch(
     max_length: int,
     device: torch.device,
 ) -> dict[str, torch.Tensor]:
-    """Tokenize raw text and prepare causal language-model inputs."""
+    """Tokenize raw text and prepare causal LM inputs."""
+
     batch = tokenizer(
         list(texts),
         padding=True,
@@ -56,26 +81,64 @@ def _prepare_batch(
         return_tensors="pt",
     )
 
-    batch = {k: v.to(device) for k, v in batch.items()}
+    batch = {
+        key: value.to(device)
+        for key, value in batch.items()
+    }
+
     batch["labels"] = batch["input_ids"].clone()
 
+    # Padding tokens should not contribute to the causal loss.
+    if "attention_mask" in batch:
+        batch["labels"] = batch["labels"].masked_fill(
+            batch["attention_mask"] == 0,
+            IGNORE_INDEX,
+        )
+
     return batch
+
+
+# ============================================================================
+# Sparse mask handling
+# ============================================================================
+
+
+def _move_masks_to_device(
+    masks: dict[str, torch.Tensor],
+    device: torch.device,
+) -> dict[str, torch.Tensor]:
+    return {
+        name: mask.to(device=device)
+        for name, mask in masks.items()
+    }
 
 
 def _apply_gradient_masks(
     model: torch.nn.Module,
     masks: dict[str, torch.Tensor],
 ) -> None:
-    """Prevent optimizer updates to pruned weights."""
+    """
+    Prevent optimizer updates to pruned weights.
+
+    This is critical because QAD is allowed to update surviving BF16
+    parameters, but the 2:4 zeros must remain zero.
+    """
+
     for name, parameter in model.named_parameters():
         if parameter.grad is None:
             continue
 
         mask = masks.get(name)
+
         if mask is None:
             continue
 
-        parameter.grad.mul_(mask)
+        parameter.grad.mul_(
+            mask.to(
+                device=parameter.grad.device,
+                dtype=parameter.grad.dtype,
+            )
+        )
 
 
 @torch.no_grad()
@@ -83,30 +146,368 @@ def _apply_weight_masks(
     model: torch.nn.Module,
     masks: dict[str, torch.Tensor],
 ) -> None:
+    """Hard-project the student back onto the SparseGPT mask."""
+
     for name, parameter in model.named_parameters():
         mask = masks.get(name)
+
         if mask is None:
             continue
 
-        parameter.mul_(mask)
+        parameter.mul_(
+            mask.to(
+                device=parameter.device,
+                dtype=parameter.dtype,
+            )
+        )
+
 
 @torch.inference_mode()
 def _verify_masks(
     model: torch.nn.Module,
     masks: dict[str, torch.Tensor],
 ) -> None:
+    """Verify that all pruned weights remain exactly zero."""
+
     for name, parameter in model.named_parameters():
         mask = masks.get(name)
+
         if mask is None:
             continue
 
-        if mask.device != parameter.device:
-            mask = mask.to(parameter.device)
+        mask = mask.to(parameter.device)
 
         assert torch.allclose(
             parameter[mask == 0],
             torch.zeros_like(parameter[mask == 0]),
+        ), f"Sparsity violation detected in {name}"
+
+
+# ============================================================================
+# Fake quantization
+# ============================================================================
+
+
+def _fake_quantize_weight(
+    weight: torch.Tensor,
+    *,
+    group_size: int = 128,
+    bits: int = 4,
+) -> torch.Tensor:
+    """
+    Symmetric groupwise fake INT4 quantization with STE.
+
+    Forward:
+        BF16 weight -> INT4 -> dequantized BF16
+
+    Backward:
+        gradient flows through as if the quantization operation were identity.
+
+    NOTE:
+        This is QAD v1 fake quantization.
+
+        It approximates the W4 quantization stage used by GPTQ, but it is NOT
+        mathematically identical to GPTQ's Hessian-aware error compensation.
+
+        We will later make this more GPTQ-faithful once the QAD pipeline works.
+    """
+
+    if bits != 4:
+        raise ValueError(
+            f"Only 4-bit fake quantization is supported, got {bits}"
         )
+
+    if weight.ndim != 2:
+        raise ValueError(
+            "Expected a 2-D weight matrix, "
+            f"got {tuple(weight.shape)}"
+        )
+
+    rows, columns = weight.shape
+
+    if columns % group_size != 0:
+        raise ValueError(
+            f"Weight shape {tuple(weight.shape)} is not divisible "
+            f"by group_size={group_size}"
+        )
+
+    grouped = weight.reshape(
+        rows,
+        columns // group_size,
+        group_size,
+    )
+
+    qmax = 7
+
+    scale = (
+        grouped.abs()
+        .amax(dim=-1, keepdim=True)
+        .clamp_min(1e-8)
+        / qmax
+    )
+
+    quantized = torch.clamp(
+        torch.round(grouped / scale),
+        -qmax,
+        qmax,
+    )
+
+    dequantized = quantized * scale
+
+    dequantized = dequantized.reshape_as(weight)
+
+    # Straight-through estimator.
+    return weight + (dequantized - weight).detach()
+
+
+class _FakeQuantWeight(nn.Module):
+    """
+    Parametrization used to make an existing parameter appear fake-quantized
+    during forward passes while keeping the underlying BF16 parameter trainable.
+    """
+
+    def __init__(
+        self,
+        *,
+        group_size: int,
+        bits: int,
+    ) -> None:
+        super().__init__()
+
+        self.group_size = group_size
+        self.bits = bits
+
+    def forward(self, weight: torch.Tensor) -> torch.Tensor:
+        return _fake_quantize_weight(
+            weight,
+            group_size=self.group_size,
+            bits=self.bits,
+        )
+
+
+def _iter_linear_modules(
+    model: torch.nn.Module,
+):
+    """
+    Yield all Linear modules.
+
+    We deliberately avoid hard-coding Qwen layer names.
+    """
+
+    for module_name, module in model.named_modules():
+        if isinstance(module, nn.Linear):
+            yield module_name, module
+
+
+def _iter_embedding_modules(
+    model: torch.nn.Module,
+):
+    for module_name, module in model.named_modules():
+        if isinstance(module, nn.Embedding):
+            yield module_name, module
+
+
+def _fake_quantize_embeddings(
+    model: torch.nn.Module,
+    *,
+    group_size: int,
+    bits: int,
+) -> list[tuple[nn.Module, Any]]:
+    """
+    Install fake INT4 quantization on embedding weights.
+
+    Returns enough information to remove the parametrizations afterwards.
+    """
+
+    installed = []
+
+    try:
+        from torch.nn.utils import parametrize
+    except ImportError as exc:
+        raise RuntimeError(
+            "PyTorch parametrization API is required for QAD fake quantization."
+        ) from exc
+
+    for module_name, module in _iter_embedding_modules(model):
+        if module.weight.ndim != 2:
+            continue
+
+        rows, columns = module.weight.shape
+
+        if columns % group_size != 0:
+            LOGGER.warning(
+                "Skipping fake INT4 embedding quantization for %s: "
+                "embedding dimension %d is not divisible by group size %d",
+                module_name,
+                columns,
+                group_size,
+            )
+            continue
+
+        parametrize.register_parametrization(
+            module,
+            "weight",
+            _FakeQuantWeight(
+                group_size=group_size,
+                bits=bits,
+            ),
+        )
+
+        installed.append(module)
+
+        LOGGER.info(
+            "Installed fake INT%d embedding quantization: %s",
+            bits,
+            module_name,
+        )
+
+    return installed
+
+
+def _fake_quantize_linear_weights(
+    model: torch.nn.Module,
+    *,
+    group_size: int,
+    bits: int,
+) -> list[nn.Module]:
+    """
+    Install fake INT4 quantization on Linear weights.
+
+    The underlying BF16 weights remain trainable.
+    """
+
+    from torch.nn.utils import parametrize
+
+    installed = []
+
+    for module_name, module in _iter_linear_modules(model):
+        if module.weight.ndim != 2:
+            continue
+
+        rows, columns = module.weight.shape
+
+        if columns % group_size != 0:
+            LOGGER.warning(
+                "Skipping fake INT%d quantization for %s: "
+                "weight shape %s is not divisible by group size %d",
+                bits,
+                module_name,
+                tuple(module.weight.shape),
+                group_size,
+            )
+            continue
+
+        parametrize.register_parametrization(
+            module,
+            "weight",
+            _FakeQuantWeight(
+                group_size=group_size,
+                bits=bits,
+            ),
+        )
+
+        installed.append(module)
+
+    LOGGER.info(
+        "Installed fake INT%d quantization on %d Linear layers",
+        bits,
+        len(installed),
+    )
+
+    return installed
+
+
+def _remove_fake_quantization(
+    modules: Sequence[nn.Module],
+) -> None:
+    """Remove all fake-quant parametrizations."""
+
+    from torch.nn.utils import parametrize
+
+    for module in modules:
+        if parametrize.is_parametrized(module, "weight"):
+            parametrize.remove_parametrizations(
+                module,
+                "weight",
+                leave_parametrized=False,
+            )
+
+
+# ============================================================================
+# Distillation loss
+# ============================================================================
+
+
+def _logits_distillation_loss(
+    student_logits: torch.Tensor,
+    teacher_logits: torch.Tensor,
+    labels: torch.Tensor,
+    *,
+    temperature: float,
+) -> torch.Tensor:
+    """
+    NVIDIA-style logit KD loss.
+
+    This follows:
+
+        student = log_softmax(student / T)
+        teacher = softmax(teacher / T)
+        KL(student || teacher)
+        loss *= T^2
+
+    The causal shift is applied before computing the loss.
+    """
+
+    if student_logits.shape != teacher_logits.shape:
+        raise ValueError(
+            "Student and teacher logits must have identical shapes: "
+            f"{tuple(student_logits.shape)} vs "
+            f"{tuple(teacher_logits.shape)}"
+        )
+
+    if temperature <= 0:
+        raise ValueError(
+            f"temperature must be positive, got {temperature}"
+        )
+
+    student_logits = student_logits[..., :-1, :].float()
+    teacher_logits = teacher_logits[..., :-1, :].float()
+
+    shift_labels = labels[..., 1:]
+
+    student_log_probs = F.log_softmax(
+        student_logits / temperature,
+        dim=-1,
+    )
+
+    teacher_probs = F.softmax(
+        teacher_logits / temperature,
+        dim=-1,
+    ).detach()
+
+    per_token_loss = F.kl_div(
+        student_log_probs,
+        teacher_probs,
+        reduction="none",
+    ).sum(dim=-1)
+
+    mask = shift_labels != IGNORE_INDEX
+
+    valid_tokens = mask.sum()
+
+    if valid_tokens == 0:
+        return per_token_loss.sum() * 0.0
+
+    loss = (
+        per_token_loss * mask
+    ).sum() / valid_tokens
+
+    return loss * temperature**2
+
+
+# ============================================================================
+# Optimizer
+# ============================================================================
 
 
 def _build_optimizer(
@@ -119,6 +520,118 @@ def _build_optimizer(
         weight_decay=settings.finetune.weight_decay,
     )
 
+
+# ============================================================================
+# Teacher
+# ============================================================================
+
+
+def _load_teacher(
+    settings: ProjectSettings,
+    *,
+    device: torch.device,
+    student: PreTrainedModel,
+) -> PreTrainedModel:
+    """
+    Load a separate frozen BF16 teacher.
+
+    We use the same model class as the student so Qwen3.5's multimodal
+    architecture remains compatible.
+    """
+
+    LOGGER.info(
+        "Loading BF16 teacher from %s",
+        settings.model.base_model,
+    )
+
+    teacher_class = type(student)
+
+    teacher = teacher_class.from_pretrained(
+        settings.model.base_model,
+        torch_dtype=torch.bfloat16,
+        trust_remote_code=settings.model.trust_remote_code,
+        low_cpu_mem_usage=True,
+    )
+
+    teacher.to(device)
+
+    teacher.eval()
+
+    for parameter in teacher.parameters():
+        parameter.requires_grad_(False)
+
+    LOGGER.info(
+        "Teacher loaded: %.3fB parameters",
+        sum(p.numel() for p in teacher.parameters()) / 1e9,
+    )
+
+    return teacher
+
+
+# ============================================================================
+# QAD configuration
+# ============================================================================
+
+
+@dataclass(frozen=True)
+class _QADConfig:
+    """
+    Internal QAD configuration.
+
+    Existing ProjectSettings remains the source of truth for normal
+    fine-tuning settings.
+
+    Optional QAD-specific settings can be added later without changing
+    this file's core training logic.
+    """
+
+    temperature: float = 1.0
+    group_size: int = 128
+    bits: int = 4
+
+
+def _get_qad_config(
+    settings: ProjectSettings,
+) -> _QADConfig:
+    """
+    Read optional QAD settings if they exist.
+
+    This intentionally uses getattr so we do NOT have to modify the
+    ProjectSettings dataclass just to get the first QAD implementation running.
+    """
+
+    finetune = settings.finetune
+
+    return _QADConfig(
+        temperature=float(
+            getattr(
+                finetune,
+                "temperature",
+                1.0,
+            )
+        ),
+        group_size=int(
+            getattr(
+                finetune,
+                "quant_group_size",
+                128,
+            )
+        ),
+        bits=int(
+            getattr(
+                finetune,
+                "quant_bits",
+                4,
+            )
+        ),
+    )
+
+
+# ============================================================================
+# QAD training
+# ============================================================================
+
+
 def sparse_finetune(
     model: PreTrainedModel,
     tokenizer: PreTrainedTokenizerBase,
@@ -126,48 +639,172 @@ def sparse_finetune(
     masks: dict[str, torch.Tensor],
     settings: ProjectSettings,
 ) -> None:
-    """Recover accuracy after pruning while preserving sparsity."""
+    """
+    Recover accuracy after SparseGPT 2:4 pruning using QAD.
+
+    Pipeline:
+
+        SparseGPT 2:4 BF16 student
+                    |
+                    v
+        fake INT4 weights + fake INT4 embeddings
+                    |
+                    v
+              student logits
+                    |
+                    | KL
+                    v
+              BF16 teacher
+                    |
+                    v
+                gradients
+                    |
+                    v
+        mask gradients + optimizer step
+                    |
+                    v
+        re-apply SparseGPT masks
+
+    The actual GPTQ compression happens later in the compression pipeline.
+    """
 
     device = next(model.parameters()).device
-    masks = {
-        name: mask.to(device)
-        for name, mask in masks.items()
-    }
+
+    qad_config = _get_qad_config(settings)
+
+    LOGGER.info(
+        "QAD configuration: temperature=%.3f, group_size=%d, bits=%d",
+        qad_config.temperature,
+        qad_config.group_size,
+        qad_config.bits,
+    )
+
+    # ----------------------------------------------------------------------
+    # Move masks once.
+    # ----------------------------------------------------------------------
+
+    masks = _move_masks_to_device(
+        masks,
+        device,
+    )
+
+    # ----------------------------------------------------------------------
+    # Student setup.
+    # ----------------------------------------------------------------------
+
     was_training = model.training
+
     model.train()
 
     model.gradient_checkpointing_enable()
+
     model.config.use_cache = False
 
-    dataloader = _build_dataloader(dataset, settings)
-    optimizer = _build_optimizer(model, settings)
-
-    num_trainable = sum(
-        p.numel()
-        for p in model.parameters()
-        if p.requires_grad
+    # Make absolutely sure the student starts from a valid SparseGPT state.
+    _apply_weight_masks(
+        model,
+        masks,
     )
 
-    LOGGER.info("Trainable parameters: %d", num_trainable)
+    # ----------------------------------------------------------------------
+    # Teacher.
+    # ----------------------------------------------------------------------
 
-    start_epoch = 0
+    teacher = _load_teacher(
+        settings,
+        device=device,
+        student=model,
+    )
 
-    if recovery_checkpoint_exists(settings):
-        LOGGER.info("Loading sparse fine-tuning checkpoint")
+    # ----------------------------------------------------------------------
+    # Fake quantization.
+    #
+    # Underlying parameters remain BF16 and trainable.
+    # Forward passes see fake INT4 weights.
+    # ----------------------------------------------------------------------
 
-        start_epoch = load_recovery_checkpoint(
-            model=model,
-            optimizer=optimizer,
-            settings=settings,
+    fake_quant_modules: list[nn.Module] = []
+
+    try:
+        fake_quant_modules.extend(
+            _fake_quantize_linear_weights(
+                model,
+                group_size=qad_config.group_size,
+                bits=qad_config.bits,
+            )
+        )
+
+        fake_quant_modules.extend(
+            _fake_quantize_embeddings(
+                model,
+                group_size=qad_config.group_size,
+                bits=qad_config.bits,
+            )
+        )
+
+        # --------------------------------------------------------------
+        # Data / optimizer.
+        # --------------------------------------------------------------
+
+        dataloader = _build_dataloader(
+            dataset,
+            settings,
+        )
+
+        optimizer = _build_optimizer(
+            model,
+            settings,
+        )
+
+        num_trainable = sum(
+            parameter.numel()
+            for parameter in model.parameters()
+            if parameter.requires_grad
         )
 
         LOGGER.info(
-            "Resuming sparse fine-tuning from epoch %d",
-            start_epoch + 1,
+            "Trainable parameters: %d (%.3fB)",
+            num_trainable,
+            num_trainable / 1e9,
         )
 
-    try:
-        for epoch in range(start_epoch, settings.finetune.epochs):
+        # --------------------------------------------------------------
+        # Resume.
+        # --------------------------------------------------------------
+
+        start_epoch = 0
+
+        if recovery_checkpoint_exists(settings):
+            LOGGER.info(
+                "Loading QAD recovery checkpoint"
+            )
+
+            start_epoch = load_recovery_checkpoint(
+                model=model,
+                optimizer=optimizer,
+                settings=settings,
+            )
+
+            # The checkpoint contains the underlying BF16 parameters.
+            # Re-apply the SparseGPT mask after loading.
+            _apply_weight_masks(
+                model,
+                masks,
+            )
+
+            LOGGER.info(
+                "Resuming QAD from epoch %d",
+                start_epoch + 1,
+            )
+
+        # --------------------------------------------------------------
+        # Training.
+        # --------------------------------------------------------------
+
+        for epoch in range(
+            start_epoch,
+            settings.finetune.epochs,
+        ):
             epoch_loss = 0.0
             num_batches = 0
 
@@ -179,13 +816,60 @@ def sparse_finetune(
                     device=device,
                 )
 
-                optimizer.zero_grad(set_to_none=True)
-                loss = model(**batch).loss
-                epoch_loss += loss.item()
-                num_batches += 1
+                optimizer.zero_grad(
+                    set_to_none=True
+                )
+
+                # --------------------------------------------------
+                # Student:
+                #
+                # underlying BF16 weights
+                #       ↓
+                # SparseGPT mask
+                #       ↓
+                # fake INT4
+                #       ↓
+                # logits
+                # --------------------------------------------------
+
+                student_outputs = model(
+                    **batch
+                )
+
+                student_logits = student_outputs.logits
+
+                # --------------------------------------------------
+                # Teacher:
+                #
+                # Original BF16 model.
+                #
+                # No gradients are created.
+                # --------------------------------------------------
+
+                with torch.no_grad():
+                    teacher_outputs = teacher(
+                        **batch
+                    )
+
+                    teacher_logits = teacher_outputs.logits
+
+                loss = _logits_distillation_loss(
+                    student_logits=student_logits,
+                    teacher_logits=teacher_logits,
+                    labels=batch["labels"],
+                    temperature=qad_config.temperature,
+                )
+
                 loss.backward()
 
-                _apply_gradient_masks(model, masks)
+                # --------------------------------------------------
+                # Do NOT allow gradients to revive pruned weights.
+                # --------------------------------------------------
+
+                _apply_gradient_masks(
+                    model,
+                    masks,
+                )
 
                 torch.nn.utils.clip_grad_norm_(
                     model.parameters(),
@@ -194,24 +878,69 @@ def sparse_finetune(
 
                 optimizer.step()
 
+                # --------------------------------------------------
+                # Hard projection:
+                # make sure pruned weights remain exactly zero.
+                # --------------------------------------------------
+
+                _apply_weight_masks(
+                    model,
+                    masks,
+                )
+
+                epoch_loss += float(
+                    loss.detach().cpu()
+                )
+
+                num_batches += 1
+
+                del student_outputs
+                del teacher_outputs
+                del student_logits
+                del teacher_logits
                 del loss
                 del batch
 
-                _apply_weight_masks(model, masks)
-                torch.cuda.empty_cache()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
 
                 if __debug__:
-                    _verify_masks(model, masks)
+                    _verify_masks(
+                        model,
+                        masks,
+                    )
+
+            if num_batches == 0:
+                raise RuntimeError(
+                    "QAD dataloader produced zero batches."
+                )
 
             completed_epoch = epoch + 1
 
-            LOGGER.info(
-                "Epoch %d | loss %.4f",
-                completed_epoch,
-                epoch_loss / num_batches,
+            mean_loss = (
+                epoch_loss / num_batches
             )
 
-            if (completed_epoch % 5 == 0 or completed_epoch == settings.finetune.epochs):
+            LOGGER.info(
+                "QAD Epoch %d | KL loss %.6f",
+                completed_epoch,
+                mean_loss,
+            )
+
+            # ----------------------------------------------------------
+            # Checkpoint every 5 epochs, and always at the final epoch.
+            # ----------------------------------------------------------
+
+            if (
+                completed_epoch % 5 == 0
+                or completed_epoch
+                == settings.finetune.epochs
+            ):
+                LOGGER.info(
+                    "Saving QAD recovery checkpoint at epoch %d",
+                    completed_epoch,
+                )
+
                 save_recovery_checkpoint(
                     model=model,
                     optimizer=optimizer,
@@ -219,16 +948,37 @@ def sparse_finetune(
                     settings=settings,
                 )
 
-        # delete_recovery_checkpoint(settings)
-
         LOGGER.info(
-            "Sparse fine-tuning complete after %d epochs",
+            "QAD recovery complete after %d epochs",
             settings.finetune.epochs,
         )
 
     finally:
+        # --------------------------------------------------------------
+        # Remove fake quantization.
+        #
+        # IMPORTANT:
+        # The resulting model is still BF16 SparseGPT.
+        # Real GPTQ happens later.
+        # --------------------------------------------------------------
+
+        if fake_quant_modules:
+            _remove_fake_quantization(
+                fake_quant_modules,
+            )
+
+        # Delete teacher before returning.
+        del teacher
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
         model.gradient_checkpointing_disable()
         model.config.use_cache = True
         model.train(was_training)
 
-
+        # Final sparsity verification.
+        _verify_masks(
+            model,
+            masks,
+        )

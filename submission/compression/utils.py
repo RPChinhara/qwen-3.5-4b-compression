@@ -50,6 +50,9 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "enabled": True,
         "epochs": 1,
         "batch_size": 8,
+        "temperature": 1.0,
+        "quant_group_size": 128,
+        "quant_bits": 4,
         "learning_rate": 1e-5,
         "weight_decay": 0.0,
         "max_grad_norm": 1.0,
@@ -131,6 +134,9 @@ class FineTuningSettings:
     enabled: bool
     epochs: int
     batch_size: int
+    temperature: float
+    quant_group_size: int
+    quant_bits: int
     learning_rate: float
     weight_decay: float
     max_grad_norm: float
@@ -259,6 +265,9 @@ def _load_settings(path: Path) -> ProjectSettings:
             enabled=_boolean(finetune_raw, "enabled"),
             epochs=_integer(finetune_raw, "epochs"),
             batch_size=_integer(finetune_raw, "batch_size"),
+            temperature=_number(finetune_raw, "temperature"),
+            quant_group_size=_integer(finetune_raw, "quant_group_size"),
+            quant_bits=_integer(finetune_raw, "quant_bits"),
             learning_rate=_number(finetune_raw, "learning_rate"),
             weight_decay=_number(finetune_raw, "weight_decay"),
             max_grad_norm=_number(finetune_raw, "max_grad_norm"),

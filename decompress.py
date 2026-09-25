@@ -8,6 +8,7 @@ import argparse
 import os
 from pathlib import Path
 import sys
+import tempfile
 
 # The evaluator may provide an unwritable HF_HOME, so use a
 # writable machine-local temporary directory.
@@ -21,7 +22,6 @@ _REPOSITORY_ROOT = Path(__file__).resolve().parent
 if str(_REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPOSITORY_ROOT))
 
-import tempfile
 from urllib.parse import urlparse
 
 from huggingface_hub import snapshot_download

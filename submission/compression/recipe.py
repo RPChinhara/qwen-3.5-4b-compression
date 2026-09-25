@@ -94,6 +94,8 @@ class CompressionRecipe:
         calibration = None
         sparsegpt_checkpoint_timer = None
         pruning_timer = None
+        model_timer = None
+        recovery_timer = None
 
         try:
             original_model_path = snapshot_download(
@@ -200,7 +202,11 @@ class CompressionRecipe:
                 calibration=calibration_statistics,
                 calibration_cache_hit=calibration_cache_hit,
                 runtime_seconds={
-                    "model_loading": model_timer.elapsed_seconds,
+                    "model_loading": (
+                        model_timer.elapsed_seconds
+                        if model_timer is not None
+                        else 0.0
+                    ),
                     "dataset_loading": (
                         calibration.dataset_loading_seconds
                         if calibration is not None
@@ -218,12 +224,12 @@ class CompressionRecipe:
                     ),
                     "sparsegpt_checkpoint": (
                         sparsegpt_checkpoint_timer.elapsed_seconds
-                        if "sparsegpt_checkpoint_timer" in locals()
+                        if sparsegpt_checkpoint_timer is not None
                         else 0.0
                     ),
                     "recovery": (
                         recovery_timer.elapsed_seconds
-                        if "recovery_timer" in locals()
+                        if recovery_timer is not None
                         else 0.0
                     ),
                 },

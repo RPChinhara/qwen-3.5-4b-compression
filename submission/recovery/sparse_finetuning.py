@@ -113,24 +113,85 @@ def _move_masks_to_device(
     }
 
 
+def _get_parameter_for_mask(
+    model: torch.nn.Module,
+    name: str,
+) -> torch.nn.Parameter | None:
+    """
+    Return the actual underlying parameter corresponding to a SparseGPT
+    mask name.
+
+    Normally:
+
+        mask name:
+            layers.X.foo.weight
+
+        parameter:
+            layers.X.foo.weight
+
+    With PyTorch parametrization:
+
+        mask name:
+            layers.X.foo.weight
+
+        actual parameter:
+            layers.X.foo.parametrizations.weight.original
+    """
+
+    parameters = dict(model.named_parameters())
+
+    # Normal, non-parametrized parameter.
+    parameter = parameters.get(name)
+
+    if parameter is not None:
+        return parameter
+
+    # Parametrized weight.
+    #
+    # Convert:
+    #
+    #   foo.weight
+    #
+    # into:
+    #
+    #   foo.parametrizations.weight.original
+    #
+    if name.endswith(".weight"):
+        parametrized_name = (
+            name[:-len(".weight")]
+            + ".parametrizations.weight.original"
+        )
+
+        parameter = parameters.get(parametrized_name)
+
+        if parameter is not None:
+            return parameter
+
+    return None
+
+
 def _apply_gradient_masks(
     model: torch.nn.Module,
     masks: dict[str, torch.Tensor],
 ) -> None:
     """
-    Prevent optimizer updates to pruned weights.
+    Prevent optimizer updates to SparseGPT-pruned weights.
 
-    This is critical because QAD is allowed to update surviving BF16
-    parameters, but the 2:4 zeros must remain zero.
+    Works both for ordinary parameters and parameters hidden underneath
+    PyTorch parametrizations.
     """
 
-    for name, parameter in model.named_parameters():
-        if parameter.grad is None:
+    for name, mask in masks.items():
+
+        parameter = _get_parameter_for_mask(
+            model,
+            name,
+        )
+
+        if parameter is None:
             continue
 
-        mask = masks.get(name)
-
-        if mask is None:
+        if parameter.grad is None:
             continue
 
         parameter.grad.mul_(
@@ -146,12 +207,19 @@ def _apply_weight_masks(
     model: torch.nn.Module,
     masks: dict[str, torch.Tensor],
 ) -> None:
-    """Hard-project the student back onto the SparseGPT mask."""
+    """
+    Hard-project the underlying BF16 parameters back onto the SparseGPT
+    sparsity pattern.
+    """
 
-    for name, parameter in model.named_parameters():
-        mask = masks.get(name)
+    for name, mask in masks.items():
 
-        if mask is None:
+        parameter = _get_parameter_for_mask(
+            model,
+            name,
+        )
+
+        if parameter is None:
             continue
 
         parameter.mul_(
@@ -167,20 +235,43 @@ def _verify_masks(
     model: torch.nn.Module,
     masks: dict[str, torch.Tensor],
 ) -> None:
-    """Verify that all pruned weights remain exactly zero."""
+    """
+    Verify the actual underlying BF16 parameters.
 
-    for name, parameter in model.named_parameters():
-        mask = masks.get(name)
+    This deliberately checks the original trainable parameter rather than
+    the fake-quantized parametrized view.
+    """
 
-        if mask is None:
-            continue
+    for name, mask in masks.items():
+
+        parameter = _get_parameter_for_mask(
+            model,
+            name,
+        )
+
+        if parameter is None:
+            raise KeyError(
+                f"Could not find parameter corresponding to mask: {name}"
+            )
 
         mask = mask.to(parameter.device)
 
-        assert torch.allclose(
-            parameter[mask == 0],
-            torch.zeros_like(parameter[mask == 0]),
-        ), f"Sparsity violation detected in {name}"
+        pruned_values = parameter[mask == 0]
+
+        if not torch.allclose(
+            pruned_values,
+            torch.zeros_like(pruned_values),
+        ):
+            max_violation = (
+                pruned_values.abs().max().item()
+                if pruned_values.numel() > 0
+                else 0.0
+            )
+
+            raise AssertionError(
+                f"Sparsity violation detected in {name}; "
+                f"max pruned-weight magnitude = {max_violation:.6e}"
+            )
 
 
 # ============================================================================

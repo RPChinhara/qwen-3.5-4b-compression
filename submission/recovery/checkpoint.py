@@ -65,11 +65,6 @@ def save_recovery_checkpoint(
     torch.save(checkpoint, temporary_path)
     temporary_path.replace(path)
 
-    LOGGER.info(
-        "Saved sparse fine-tuning checkpoint after epoch %d",
-        epoch,
-    )
-
 
 def load_recovery_checkpoint(
     *,

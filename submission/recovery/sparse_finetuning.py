@@ -286,21 +286,20 @@ def _fake_quantize_weight(
     bits: int = 4,
 ) -> torch.Tensor:
     """
-    Symmetric groupwise fake INT4 quantization with STE.
+    GPTQ-compatible symmetric groupwise fake quantization.
 
-    Forward:
-        BF16 weight -> INT4 -> dequantized BF16
+    Matches the quantization grid used by the downstream GPTQ stage:
 
-    Backward:
-        gradient flows through as if the quantization operation were identity.
+        bits=4
+        group_size=128
+        symmetric quantization
 
-    NOTE:
-        This is QAD v1 fake quantization.
+    The underlying BF16 weight remains trainable through an STE.
 
-        It approximates the W4 quantization stage used by GPTQ, but it is NOT
-        mathematically identical to GPTQ's Hessian-aware error compensation.
-
-        We will later make this more GPTQ-faithful once the QAD pipeline works.
+    IMPORTANT:
+        This is NOT GPTQ itself. GPTQ's Hessian-aware error compensation
+        and sequential quantization are still performed by GPTQModel after
+        QAD.
     """
 
     if bits != 4:
@@ -322,39 +321,54 @@ def _fake_quantize_weight(
             f"by group_size={group_size}"
         )
 
+    qmax = (1 << (bits - 1)) - 1  # 7 for INT4
+
     grouped = weight.reshape(
         rows,
         columns // group_size,
         group_size,
     )
 
-    qmax = 7
+    # --------------------------------------------------------------
+    # GPTQ-compatible symmetric scale.
+    #
+    # The scale is NOT part of the gradient graph.
+    # The BF16 weight itself remains fully trainable.
+    # --------------------------------------------------------------
+    with torch.no_grad():
+        scale = (
+            grouped.abs()
+            .amax(dim=-1, keepdim=True)
+            .clamp_min(1e-8)
+            / qmax
+        )
 
-    scale = (
-        grouped.abs()
-        .amax(dim=-1, keepdim=True)
-        .clamp_min(1e-8)
-        / qmax
-    )
-
-    quantized = torch.clamp(
-        torch.round(grouped / scale),
+    quantized = torch.round(
+        grouped / scale
+    ).clamp(
         -qmax,
         qmax,
     )
 
     dequantized = quantized * scale
-
     dequantized = dequantized.reshape_as(weight)
 
+    # --------------------------------------------------------------
     # Straight-through estimator.
+    #
+    # Forward:
+    #     dequantized
+    #
+    # Backward:
+    #     identity through the original BF16 weight
+    # --------------------------------------------------------------
     return weight + (dequantized - weight).detach()
 
 
 class _FakeQuantWeight(nn.Module):
     """
-    Parametrization used to make an existing parameter appear fake-quantized
-    during forward passes while keeping the underlying BF16 parameter trainable.
+    Parametrization that exposes a GPTQ-compatible fake INT4 weight
+    while keeping the underlying BF16 parameter trainable.
     """
 
     def __init__(
@@ -368,7 +382,10 @@ class _FakeQuantWeight(nn.Module):
         self.group_size = group_size
         self.bits = bits
 
-    def forward(self, weight: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self,
+        weight: torch.Tensor,
+    ) -> torch.Tensor:
         return _fake_quantize_weight(
             weight,
             group_size=self.group_size,
@@ -380,14 +397,28 @@ def _iter_linear_modules(
     model: torch.nn.Module,
 ):
     """
-    Yield all Linear modules.
+    Yield Linear modules that will actually be GPTQ-quantized.
 
-    We deliberately avoid hard-coding Qwen layer names.
+    The real GPTQ configuration uses:
+        lm_head=False
+
+    Therefore the LM head must remain BF16 during QAD as well.
     """
+    lm_head = getattr(model, "lm_head", None)
 
     for module_name, module in model.named_modules():
-        if isinstance(module, nn.Linear):
-            yield module_name, module
+        if not isinstance(module, nn.Linear):
+            continue
+
+        # Match GPTQModel(... lm_head=False).
+        if module is lm_head:
+            LOGGER.info(
+                "Skipping fake GPTQ quantization for lm_head: %s",
+                module_name,
+            )
+            continue
+
+        yield module_name, module
 
 
 def _iter_embedding_modules(
@@ -693,7 +724,7 @@ def _get_qad_config(
 
     finetune = settings.finetune
 
-    return _QADConfig(
+    config = _QADConfig(
         temperature=float(
             getattr(
                 finetune,
@@ -705,17 +736,33 @@ def _get_qad_config(
             getattr(
                 finetune,
                 "quant_group_size",
-                128,
+                settings.gptq.group_size,
             )
         ),
         bits=int(
             getattr(
                 finetune,
                 "quant_bits",
-                4,
+                settings.gptq.bits,
             )
         ),
     )
+
+    # QAD fake quantization must model the actual downstream GPTQ setup.
+    if config.bits != settings.gptq.bits:
+        raise ValueError(
+            "QAD fake-quant bits do not match GPTQ bits: "
+            f"QAD={config.bits}, GPTQ={settings.gptq.bits}"
+        )
+
+    if config.group_size != settings.gptq.group_size:
+        raise ValueError(
+            "QAD fake-quant group size does not match GPTQ group size: "
+            f"QAD={config.group_size}, "
+            f"GPTQ={settings.gptq.group_size}"
+        )
+
+    return config
 
 
 # ============================================================================

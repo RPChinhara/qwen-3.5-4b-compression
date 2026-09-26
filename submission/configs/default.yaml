@@ -36,7 +36,7 @@ calibration:
   dataset: AI-MO/NuminaMath-CoT
   split: train
   samples: 16384
-  max_length: 2048
+  max_length: 4096
   seed: 42
 
 logging:

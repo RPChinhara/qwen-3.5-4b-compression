@@ -732,6 +732,7 @@ class CompressionRecipe:
             cache_hit=False,
             dataset_loading_seconds=dataset_timer.elapsed_seconds,
             calibration_seconds=calibration_timer.elapsed_seconds,
+            dataset=dataset,
         )
 
     def _save_sparsegpt_checkpoint(

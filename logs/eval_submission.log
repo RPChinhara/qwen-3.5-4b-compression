@@ -1,118 +1,26 @@
-W0926 11:52:09.303000 87795 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
-W0926 11:52:09.329000 87795 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W0926 12:44:33.565000 128000 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W0926 12:44:33.603000 128000 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
 [submission] Loaded from /home/rudrac/qwen-3.5-4b-compression/submission/code.py
-[1/3] convert_from_hf_checkpoint -> /tmp/eval_submission_u3hgssti/compressed.pt (sparsity=config default)
-[2026-09-26 11:52:11,706] | INFO | submission.compression.recipe | Starting compression recipe
-[2026-09-26 11:52:11,707] | INFO | submission.compression.recipe | Memory before compression recipe: cpu_rss=856.0 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
-[2026-09-26 11:52:11,708] | INFO | submission.compression.recipe | Starting model loading
-[2026-09-26 11:52:11,708] | INFO | submission.compression.recipe | Memory before model loading: cpu_rss=856.1 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
-[2026-09-26 11:52:11,708] | INFO | submission.io.hf | Loading source model: Qwen/Qwen3.5-4B
-[2026-09-26 11:52:19,148] | INFO | submission.compression.recipe | Memory after model loading: cpu_rss=983.3 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
-[2026-09-26 11:52:19,149] | INFO | submission.compression.recipe | Finished model loading in 7.44s
-[2026-09-26 11:52:19,149] | INFO | submission.compression.recipe | Starting calibration dataset loading
-[2026-09-26 11:52:19,149] | INFO | submission.compression.recipe | Memory before calibration dataset loading: cpu_rss=983.3 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
-[2026-09-26 11:52:19,149] | INFO | submission.calibration.dataset | Loading calibration dataset: AI-MO/NuminaMath-CoT (train)
-Loading calibration:   0%|          | 0/8192 [00:00<?, ?sample/s]Loading calibration:   5%|▍         | 378/8192 [00:00<00:02, 3771.41sample/s]Loading calibration:  10%|█         | 834/8192 [00:00<00:01, 4231.43sample/s]Loading calibration:  17%|█▋        | 1352/8192 [00:00<00:01, 4662.21sample/s]Loading calibration:  23%|██▎       | 1867/8192 [00:00<00:01, 4848.31sample/s]Loading calibration:  29%|██▉       | 2411/8192 [00:00<00:01, 5060.20sample/s]Loading calibration:  42%|████▏     | 3429/8192 [00:00<00:00, 6796.98sample/s]Loading calibration:  57%|█████▋    | 4681/8192 [00:00<00:00, 8664.03sample/s]Loading calibration:  73%|███████▎  | 5982/8192 [00:00<00:00, 10045.26sample/s]Loading calibration:  89%|████████▉ | 7287/8192 [00:00<00:00, 10981.36sample/s]Loading calibration: 100%|█████████▉| 8191/8192 [00:00<00:00, 8439.03sample/s] 
-[2026-09-26 11:52:23,013] | INFO | submission.calibration.dataset | Loaded 8192 calibration samples from 859494 source rows
-[2026-09-26 11:52:23,153] | INFO | submission.compression.recipe | Memory after calibration dataset loading: cpu_rss=1004.1 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
-[2026-09-26 11:52:23,153] | INFO | submission.compression.recipe | Finished calibration dataset loading in 4.00s
-[2026-09-26 11:52:23,154] | INFO | submission.calibration.dataset | Calibration cache miss: Qwen-Qwen3.5-4B__AI-MO-NuminaMath-CoT__train__samples-8192__max-length-2048__seed-42__5f88b369b98a5804bde3e7b0dd5a14e9dbdce6fd73fd4711b480bbef61f91695.pt
-[2026-09-26 11:52:23,154] | INFO | submission.compression.recipe | Starting activation calibration
-[2026-09-26 11:52:23,154] | INFO | submission.compression.recipe | Memory before activation calibration: cpu_rss=1004.1 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
-[2026-09-26 11:52:23,154] | INFO | submission.compression.recipe | Loading tokenizer for activation calibration
-[2026-09-26 11:52:36,429] | INFO | submission.calibration.hooks | Registered activation hooks on 249 linear layers
-Collecting activations:   0%|          | 0/8192 [00:00<?, ?sample/s]Collecting activations:   0%|          | 1/8192 [00:01<3:38:12,  1.60s/sample]Collecting activations:   0%|          | 2/8192 [00:01<1:50:20,  1.24sample/s]Collecting activations:   0%|          | 3/8192 [00:02<1:16:32,  1.78sample/s]Collecting activations:   0%|          | 4/8192 [00:02<1:19:10,  1.72sample/s]Collecting activations:   0%|          | 5/8192 [00:03<1:14:45,  1.83sample/s]Collecting activations:   0%|          | 6/8192 [00:03<1:16:26,  1.78sample/s]Collecting activations:   0%|          | 7/8192 [00:04<1:08:43,  1.99sample/s]Collecting activations:   0%|          | 8/8192 [00:04<1:02:20,  2.19sample/s]Collecting activations:   0%|          | 9/8192 [00:04<57:51,  2.36sample/s]  Collecting activations:   0%|          | 10/8192 [00:05<53:34,  2.55sample/s]Collecting activations:   0%|          | 11/8192 [00:05<50:38,  2.69sample/s]Collecting activations:   0%|          | 12/8192 [00:05<48:43,  2.80sample/s]Collecting activations:   0%|          | 13/8192 [00:06<45:42,  2.98sample/s]Collecting activations:   0%|          | 14/8192 [00:06<41:01,  3.32sample/s]Collecting activations:   0%|          | 15/8192 [00:06<38:51,  3.51sample/s]Collecting activations:   0%|          | 16/8192 [00:06<39:27,  3.45sample/s]Collecting activations:   0%|          | 17/8192 [00:07<39:39,  3.44sample/s]Collecting activations:   0%|          | 18/8192 [00:07<40:13,  3.39sample/s]Collecting activations:   0%|          | 19/8192 [00:07<38:12,  3.57sample/s]Collecting activations:   0%|          | 20/8192 [00:08<36:49,  3.70sample/s]Collecting activations:   0%|          | 21/8192 [00:08<35:08,  3.87sample/s]Collecting activations:   0%|          | 22/8192 [00:08<35:43,  3.81sample/s]Collecting activations:   0%|          | 23/8192 [00:08<35:50,  3.80sample/s]Collecting activations:   0%|          | 24/8192 [00:09<41:15,  3.30sample/s]Collecting activations:   0%|          | 25/8192 [00:09<39:23,  3.46sample/s]Collecting activations:   0%|          | 26/8192 [00:09<35:50,  3.80sample/s]Collecting activations:   0%|          | 27/8192 [00:09<34:35,  3.93sample/s]Collecting activations:   0%|          | 28/8192 [00:10<35:04,  3.88sample/s]Collecting activations:   0%|          | 29/8192 [00:10<34:55,  3.90sample/s]Collecting activations:   0%|          | 30/8192 [00:10<36:51,  3.69sample/s]Collecting activations:   0%|          | 31/8192 [00:10<36:01,  3.78sample/s]Collecting activations:   0%|          | 32/8192 [00:11<36:02,  3.77sample/s]Collecting activations:   0%|          | 33/8192 [00:11<34:20,  3.96sample/s]Collecting activations:   0%|          | 34/8192 [00:11<32:08,  4.23sample/s]Collecting activations:   0%|          | 35/8192 [00:11<32:16,  4.21sample/s]Collecting activations:   0%|          | 36/8192 [00:12<30:50,  4.41sample/s]Collecting activations:   0%|          | 37/8192 [00:12<30:26,  4.47sample/s]Collecting activations:   0%|          | 38/8192 [00:12<34:45,  3.91sample/s]Collecting activations:   0%|          | 39/8192 [00:12<39:02,  3.48sample/s]Collecting activations:   0%|          | 40/8192 [00:13<49:45,  2.73sample/s]Collecting activations:   1%|          | 41/8192 [00:13<50:06,  2.71sample/s]Collecting activations:   1%|          | 42/8192 [00:14<48:18,  2.81sample/s]Collecting activations:   1%|          | 43/8192 [00:14<47:59,  2.83sample/s]Collecting activations:   1%|          | 44/8192 [00:14<49:21,  2.75sample/s]Collecting activations:   1%|          | 45/8192 [00:15<46:23,  2.93sample/s]Collecting activations:   1%|          | 46/8192 [00:15<43:35,  3.11sample/s]Collecting activations:   1%|          | 47/8192 [00:15<42:21,  3.20sample/s]Collecting activations:   1%|          | 48/8192 [00:16<42:00,  3.23sample/s]Collecting activations:   1%|          | 49/8192 [00:16<40:59,  3.31sample/s]Collecting activations:   1%|          | 50/8192 [00:16<41:15,  3.29sample/s]Collecting activations:   1%|          | 51/8192 [00:17<43:36,  3.11sample/s]Collecting activations:   1%|          | 52/8192 [00:17<44:14,  3.07sample/s]Collecting activations:   1%|          | 53/8192 [00:17<43:14,  3.14sample/s]Collecting activations:   1%|          | 54/8192 [00:18<46:47,  2.90sample/s]Collecting activations:   1%|          | 55/8192 [00:18<46:01,  2.95sample/s]Collecting activations:   1%|          | 56/8192 [00:18<49:42,  2.73sample/s]Collecting activations:   1%|          | 57/8192 [00:19<47:17,  2.87sample/s]Collecting activations:   1%|          | 58/8192 [00:19<48:04,  2.82sample/s]Collecting activations:   1%|          | 59/8192 [00:19<45:54,  2.95sample/s]Collecting activations:   1%|          | 60/8192 [00:20<44:47,  3.03sample/s]Collecting activations:   1%|          | 61/8192 [00:20<44:43,  3.03sample/s]Collecting activations:   1%|          | 62/8192 [00:20<46:05,  2.94sample/s]Collecting activations:   1%|          | 63/8192 [00:21<47:17,  2.86sample/s]Collecting activations:   1%|          | 64/8192 [00:21<46:31,  2.91sample/s]Collecting activations:   1%|          | 65/8192 [00:21<49:46,  2.72sample/s]Collecting activations:   1%|          | 66/8192 [00:22<47:53,  2.83sample/s]Collecting activations:   1%|          | 67/8192 [00:22<44:19,  3.06sample/s]Collecting activations:   1%|          | 68/8192 [00:22<42:11,  3.21sample/s]Collecting activations:   1%|          | 69/8192 [00:23<39:19,  3.44sample/s]Collecting activations:   1%|          | 70/8192 [00:23<36:36,  3.70sample/s]Collecting activations:   1%|          | 71/8192 [00:23<33:29,  4.04sample/s]Collecting activations:   1%|          | 72/8192 [00:23<33:39,  4.02sample/s]Collecting activations:   1%|          | 73/8192 [00:24<33:50,  4.00sample/s]Collecting activations:   1%|          | 74/8192 [00:24<36:31,  3.70sample/s]Collecting activations:   1%|          | 75/8192 [00:24<33:27,  4.04sample/s]Collecting activations:   1%|          | 76/8192 [00:24<32:05,  4.22sample/s]Collecting activations:   1%|          | 77/8192 [00:25<32:57,  4.10sample/s]Collecting activations:   1%|          | 78/8192 [00:25<33:05,  4.09sample/s]Collecting activations:   1%|          | 79/8192 [00:25<37:21,  3.62sample/s]Collecting activations:   1%|          | 80/8192 [00:25<37:51,  3.57sample/s]Collecting activations:   1%|          | 81/8192 [00:26<37:37,  3.59sample/s]Collecting activations:   1%|          | 82/8192 [00:26<42:44,  3.16sample/s]Collecting activations:   1%|          | 83/8192 [00:26<41:47,  3.23sample/s]Collecting activations:   1%|          | 84/8192 [00:27<41:09,  3.28sample/s]Collecting activations:   1%|          | 85/8192 [00:27<43:43,  3.09sample/s]Collecting activations:   1%|          | 86/8192 [00:27<45:47,  2.95sample/s]Collecting activations:   1%|          | 87/8192 [00:28<45:10,  2.99sample/s]Collecting activations:   1%|          | 88/8192 [00:28<46:20,  2.92sample/s]Collecting activations:   1%|          | 89/8192 [00:28<48:52,  2.76sample/s]Collecting activations:   1%|          | 90/8192 [00:29<50:28,  2.68sample/s]Collecting activations:   1%|          | 91/8192 [00:29<49:25,  2.73sample/s]Collecting activations:   1%|          | 92/8192 [00:30<46:39,  2.89sample/s]Collecting activations:   1%|          | 93/8192 [00:30<42:22,  3.19sample/s]Collecting activations:   1%|          | 94/8192 [00:30<39:20,  3.43sample/s]Collecting activations:   1%|          | 95/8192 [00:30<37:02,  3.64sample/s]Collecting activations:   1%|          | 96/8192 [00:31<36:05,  3.74sample/s]Collecting activations:   1%|          | 97/8192 [00:31<32:56,  4.10sample/s]Collecting activations:   1%|          | 98/8192 [00:31<30:13,  4.46sample/s]Collecting activations:   1%|          | 99/8192 [00:31<30:00,  4.50sample/s]Collecting activations:   1%|          | 100/8192 [00:31<29:59,  4.50sample/s]Collecting activations:   1%|          | 101/8192 [00:32<30:45,  4.38sample/s]Collecting activations:   1%|          | 102/8192 [00:32<29:29,  4.57sample/s]Collecting activations:   1%|▏         | 103/8192 [00:32<48:14,  2.79sample/s]Collecting activations:   1%|▏         | 104/8192 [00:33<49:10,  2.74sample/s]Collecting activations:   1%|▏         | 105/8192 [00:33<49:25,  2.73sample/s]Collecting activations:   1%|▏         | 106/8192 [00:34<47:54,  2.81sample/s]Collecting activations:   1%|▏         | 107/8192 [00:34<45:41,  2.95sample/s]Collecting activations:   1%|▏         | 108/8192 [00:34<44:46,  3.01sample/s]Collecting activations:   1%|▏         | 109/8192 [00:34<45:43,  2.95sample/s]Collecting activations:   1%|▏         | 110/8192 [00:35<43:05,  3.13sample/s]Collecting activations:   1%|▏         | 111/8192 [00:35<44:59,  2.99sample/s]Collecting activations:   1%|▏         | 112/8192 [00:35<43:53,  3.07sample/s]Collecting activations:   1%|▏         | 113/8192 [00:36<45:47,  2.94sample/s]Collecting activations:   1%|▏         | 114/8192 [00:36<46:24,  2.90sample/s]Collecting activations:   1%|▏         | 115/8192 [00:36<44:05,  3.05sample/s]Collecting activations:   1%|▏         | 116/8192 [00:37<46:35,  2.89sample/s]Collecting activations:   1%|▏         | 117/8192 [00:37<44:51,  3.00sample/s]Collecting activations:   1%|▏         | 118/8192 [00:37<42:20,  3.18sample/s]Collecting activations:   1%|▏         | 119/8192 [00:38<43:23,  3.10sample/s]Collecting activations:   1%|▏         | 120/8192 [00:38<40:46,  3.30sample/s]Collecting activations:   1%|▏         | 121/8192 [00:38<45:40,  2.95sample/s]Collecting activations:   1%|▏         | 122/8192 [00:39<45:37,  2.95sample/s]Collecting activations:   2%|▏         | 123/8192 [00:39<44:38,  3.01sample/s]Collecting activations:   2%|▏         | 124/8192 [00:39<44:43,  3.01sample/s]Collecting activations:   2%|▏         | 125/8192 [00:40<48:11,  2.79sample/s]Collecting activations:   2%|▏         | 126/8192 [00:40<45:09,  2.98sample/s]Collecting activations:   2%|▏         | 127/8192 [00:40<44:45,  3.00sample/s]Collecting activations:   2%|▏         | 128/8192 [00:41<45:05,  2.98sample/s]Collecting activations:   2%|▏         | 129/8192 [00:41<46:52,  2.87sample/s]Collecting activations:   2%|▏         | 130/8192 [00:42<46:13,  2.91sample/s]Collecting activations:   2%|▏         | 131/8192 [00:42<41:38,  3.23sample/s]Collecting activations:   2%|▏         | 132/8192 [00:42<42:47,  3.14sample/s]Collecting activations:   2%|▏         | 133/8192 [00:42<38:32,  3.48sample/s]Collecting activations:   2%|▏         | 134/8192 [00:43<36:09,  3.71sample/s]Collecting activations:   2%|▏         | 135/8192 [00:43<34:10,  3.93sample/s]Collecting activations:   2%|▏         | 136/8192 [00:43<31:24,  4.28sample/s]Collecting activations:   2%|▏         | 137/8192 [00:43<34:56,  3.84sample/s]Collecting activations:   2%|▏         | 138/8192 [00:44<37:19,  3.60sample/s]Collecting activations:   2%|▏         | 139/8192 [00:44<37:23,  3.59sample/s]Collecting activations:   2%|▏         | 140/8192 [00:44<39:49,  3.37sample/s]Collecting activations:   2%|▏         | 141/8192 [00:45<42:40,  3.14sample/s]Collecting activations:   2%|▏         | 142/8192 [00:45<40:25,  3.32sample/s]Collecting activations:   2%|▏         | 143/8192 [00:45<39:52,  3.36sample/s]Collecting activations:   2%|▏         | 144/8192 [00:45<37:45,  3.55sample/s]Collecting activations:   2%|▏         | 144/8192 [00:45<42:45,  3.14sample/s]
-[2026-09-26 11:53:22,336] | INFO | submission.compression.recipe | Memory after activation calibration: cpu_rss=2052.3 MiB gpu_allocated=8076.1 MiB gpu_reserved=9840.0 MiB
-[2026-09-26 11:53:22,336] | ERROR | submission.compression.recipe | Failed activation calibration after 59.18s: 
-Traceback (most recent call last):
-  File "<frozen runpy>", line 203, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/rudrac/qwen-3.5-4b-compression/evaluation/eval_submission.py", line 390, in <module>
-    main()
-    ~~~~^^
-  File "/home/rudrac/qwen-3.5-4b-compression/evaluation/eval_submission.py", line 322, in main
-    submission.convert_from_hf_checkpoint(
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
-        args.model, str(compressed_path), sparsity=args.sparsity
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    )
-    ^
-  File "/home/rudrac/qwen-3.5-4b-compression/submission/code.py", line 33, in convert_from_hf_checkpoint
-    recipe.compress(
-    ~~~~~~~~~~~~~~~^
-        model_name=model_name,
-        ^^^^^^^^^^^^^^^^^^^^^^
-    ...<2 lines>...
-        sparsity=sparsity,
-        ^^^^^^^^^^^^^^^^^^
-    )
-    ^
-  File "/home/rudrac/qwen-3.5-4b-compression/submission/compression/recipe.py", line 146, in compress
-    calibration = self._calibrate(
-        model,
-        base_model_name,
-        active_settings,
-    )
-  File "/home/rudrac/qwen-3.5-4b-compression/submission/compression/recipe.py", line 716, in _calibrate
-    model(**{name: value.to(input_device) for name, value in encoded.items()})
-    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
-    return self._call_impl(*args, **kwargs)
-           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
-    return forward_call(*args, **kwargs)
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/transformers/utils/generic.py", line 911, in wrapper
-    output = func(self, *args, **kwargs)
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/transformers/models/qwen3_5/modeling_qwen3_5.py", line 1654, in forward
-    outputs: BaseModelOutputWithPast = self.model(
-                                       ~~~~~~~~~~^
-        input_ids=input_ids,
-        ^^^^^^^^^^^^^^^^^^^^
-    ...<5 lines>...
-        **kwargs,
-        ^^^^^^^^^
-    )
-    ^
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
-    return self._call_impl(*args, **kwargs)
-           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
-    return forward_call(*args, **kwargs)
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/transformers/utils/generic.py", line 1040, in wrapper
-    output = func(self, *args, **kwargs)
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/transformers/utils/output_capturing.py", line 262, in wrapper
-    outputs = func(self, *args, **kwargs)
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/transformers/models/qwen3_5/modeling_qwen3_5.py", line 1212, in forward
-    hidden_states = decoder_layer(
-        hidden_states,
-    ...<5 lines>...
-        **kwargs,
-    )
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/transformers/modeling_layers.py", line 110, in __call__
-    return super().__call__(*args, **kwargs)
-           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
-    return self._call_impl(*args, **kwargs)
-           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
-    return forward_call(*args, **kwargs)
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/transformers/models/qwen3_5/modeling_qwen3_5.py", line 810, in forward
-    hidden_states = self.mlp(hidden_states)
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
-    return self._call_impl(*args, **kwargs)
-           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
-    return forward_call(*args, **kwargs)
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/transformers/models/qwen3_5/modeling_qwen3_5.py", line 736, in forward
-    down_proj = self.down_proj(self.act_fn(self.gate_proj(x)) * self.up_proj(x))
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
-    return self._call_impl(*args, **kwargs)
-           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1884, in _call_impl
-    return inner()
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/module.py", line 1832, in inner
-    result = forward_call(*args, **kwargs)
-  File "/home/rudrac/qwen-3.5-4b-compression/.venv/lib/python3.13/site-packages/torch/nn/modules/linear.py", line 134, in forward
-    return F.linear(input, self.weight, self.bias)
-           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-KeyboardInterrupt
+[1/3] convert_from_hf_checkpoint -> /tmp/eval_submission_plz74_sp/compressed.pt (sparsity=config default)
+[2026-09-26 12:44:35,555] | INFO | submission.compression.recipe | Starting compression recipe
+[2026-09-26 12:44:35,556] | INFO | submission.compression.recipe | Memory before compression recipe: cpu_rss=856.0 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
+[2026-09-26 12:44:35,557] | INFO | submission.compression.recipe | Starting model loading
+[2026-09-26 12:44:35,557] | INFO | submission.compression.recipe | Memory before model loading: cpu_rss=856.1 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
+[2026-09-26 12:44:35,557] | INFO | submission.io.hf | Loading source model: Qwen/Qwen3.5-4B
+[2026-09-26 12:44:41,763] | INFO | submission.compression.recipe | Memory after model loading: cpu_rss=983.2 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-09-26 12:44:41,763] | INFO | submission.compression.recipe | Finished model loading in 6.20s
+[2026-09-26 12:44:41,763] | INFO | submission.compression.recipe | Starting calibration dataset loading
+[2026-09-26 12:44:41,764] | INFO | submission.compression.recipe | Memory before calibration dataset loading: cpu_rss=983.2 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-09-26 12:44:41,765] | INFO | submission.calibration.dataset | Loading calibration dataset: AI-MO/NuminaMath-CoT (train)
+Loading calibration:   0%|          | 0/8192 [00:00<?, ?sample/s]Loading calibration:  11%|█         | 867/8192 [00:00<00:00, 8665.34sample/s]Loading calibration:  23%|██▎       | 1890/8192 [00:00<00:00, 9581.00sample/s]Loading calibration:  37%|███▋      | 2997/8192 [00:00<00:00, 10255.65sample/s]Loading calibration:  51%|█████     | 4180/8192 [00:00<00:00, 10872.74sample/s]Loading calibration:  66%|██████▌   | 5425/8192 [00:00<00:00, 11440.47sample/s]Loading calibration:  82%|████████▏ | 6699/8192 [00:00<00:00, 11879.91sample/s]Loading calibration:  98%|█████████▊| 7990/8192 [00:00<00:00, 12213.49sample/s]Loading calibration: 100%|█████████▉| 8191/8192 [00:00<00:00, 11447.24sample/s]
+[2026-09-26 12:44:45,439] | INFO | submission.calibration.dataset | Loaded 8192 calibration samples from 859494 source rows
+[2026-09-26 12:44:45,574] | INFO | submission.compression.recipe | Memory after calibration dataset loading: cpu_rss=1003.9 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-09-26 12:44:45,574] | INFO | submission.compression.recipe | Finished calibration dataset loading in 3.81s
+[2026-09-26 12:44:45,652] | INFO | submission.calibration.dataset | Loaded calibration cache: Qwen-Qwen3.5-4B__AI-MO-NuminaMath-CoT__train__samples-8192__max-length-2048__seed-42__5f88b369b98a5804bde3e7b0dd5a14e9dbdce6fd73fd4711b480bbef61f91695.pt
+[2026-09-26 12:44:45,652] | INFO | submission.compression.recipe | Starting pruning
+[2026-09-26 12:44:45,653] | INFO | submission.compression.recipe | Memory before pruning: cpu_rss=1017.5 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-09-26 12:44:45,656] | INFO | submission.compression.sparsegpt | SparseGPT 2:4 pruning on 248 Linear layers
+[2026-09-26 12:44:55,379] | INFO | submission.compression.sparsegpt | [SparseGPT] Processing Layer: model.layers.0.linear_attn.out_proj
+[2026-09-26 13:20:16,743] | INFO | submission.compression.sparsegpt | [SparseGPT] Processing Layer: model.layers.0.linear_attn.in_proj_qkv
+[2026-09-26 13:55:12,072] | INFO | submission.compression.sparsegpt | [SparseGPT] Processing Layer: model.layers.0.linear_attn.in_proj_z
+[2026-09-26 14:31:41,941] | INFO | submission.compression.sparsegpt | [SparseGPT] Processing Layer: model.layers.0.linear_attn.in_proj_b

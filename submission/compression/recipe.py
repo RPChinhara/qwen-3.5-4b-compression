@@ -705,8 +705,7 @@ class CompressionRecipe:
                     for text in tqdm(
                         dataset.samples,
                         desc="Collecting activations",
-                        unit="sample",
-                        disable=not sys.stderr.isatty()
+                        unit="sample"
                     ):
                         encoded = tokenizer(
                             text,

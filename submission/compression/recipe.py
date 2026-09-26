@@ -702,18 +702,27 @@ class CompressionRecipe:
             try:
                 with ActivationRecorder() as recorder, torch.inference_mode():
                     recorder.attach_linear_layers(model)
-                    for text in tqdm(
-                        dataset.samples,
-                        desc="Collecting activations",
-                        unit="sample"
-                    ):
+                    
+                    for i, text in enumerate(dataset.samples, start=1):
                         encoded = tokenizer(
                             text,
                             return_tensors="pt",
                             truncation=True,
                             max_length=calibration_settings.max_length,
                         )
-                        model(**{name: value.to(input_device) for name, value in encoded.items()})
+
+                        model(**{
+                            name: value.to(input_device)
+                            for name, value in encoded.items()
+                        })
+
+                        if i % 100 == 0 or i == len(dataset.samples):
+                            LOGGER.info(
+                                "Activation calibration: %d/%d samples",
+                                i,
+                                len(dataset.samples),
+                            )
+                    
                     statistics = recorder.statistics(len(dataset.samples))
 
                     layer_name, layer = next(iter(statistics.module_statistics.items()))

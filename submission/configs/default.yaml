@@ -5,7 +5,7 @@ model:
   trust_remote_code: true
 
 compression:
-  algorithm: "sparsegpt_2_4+QAD_30_epochs+gptq+embedding_quantization+sparse_representation"
+  algorithm: "sparsegpt_2_4+QAD_20_epochs+gptq+embedding_quantization+sparse_representation"
 
 pruning:
   method: sparsegpt

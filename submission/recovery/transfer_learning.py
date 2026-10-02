@@ -1,6 +1,4 @@
-"""
-Transfer-learning of NuminaMath-CoT.
-"""
+"""LoRA transfer-learning recovery of NuminaMath-CoT."""
 
 from __future__ import annotations
 
@@ -17,7 +15,6 @@ from transformers import (
 
 from ..compression.base import CompressionContext, CompressionStage
 from ..compression.utils import ProjectSettings, get_logger
-from ..calibration.dataset import load_calibration_dataset
 
 
 LOGGER = get_logger("recovery.transfer_learning")
@@ -68,7 +65,7 @@ def _prepare_batch(
     # Causal-LM labels.
     batch["labels"] = batch["input_ids"].clone()
 
-    # Padding must not contribute to loss.
+    # Ignore padding in loss.
     if "attention_mask" in batch:
         batch["labels"] = batch["labels"].masked_fill(
             batch["attention_mask"] == 0,
@@ -76,92 +73,6 @@ def _prepare_batch(
         )
 
     return batch
-
-
-def _get_transformer_layers(model: torch.nn.Module):
-    """
-    Get the transformer block list.
-
-    Qwen3.5-4B exposes the text transformer blocks as:
-
-        model.model.layers
-    """
-
-    if not hasattr(model, "model"):
-        raise ValueError("Model does not expose model.model")
-
-    backbone = model.model
-
-    if not hasattr(backbone, "layers"):
-        raise ValueError("Model does not expose model.model.layers")
-
-    layers = backbone.layers
-
-    if len(layers) == 0:
-        raise ValueError("Model has no transformer layers")
-
-    return layers
-
-
-def freeze_except_last_n_layers(
-    model: torch.nn.Module,
-    n_layers: int = 8,
-) -> None:
-    """
-    Freeze the entire model and unfreeze only the final n transformer blocks.
-    """
-
-    layers = _get_transformer_layers(model)
-
-    if n_layers <= 0:
-        raise ValueError("n_layers must be > 0")
-
-    if n_layers > len(layers):
-        raise ValueError(
-            f"Requested {n_layers} layers, "
-            f"but model only has {len(layers)} layers"
-        )
-
-    # Freeze EVERYTHING first.
-    for parameter in model.parameters():
-        parameter.requires_grad_(False)
-
-    first_trainable_layer = len(layers) - n_layers
-
-    # Unfreeze only final N blocks.
-    for layer_idx in range(first_trainable_layer, len(layers)):
-        for parameter in layers[layer_idx].parameters():
-            parameter.requires_grad_(True)
-
-    trainable = sum(
-        parameter.numel()
-        for parameter in model.parameters()
-        if parameter.requires_grad
-    )
-
-    total = sum(
-        parameter.numel()
-        for parameter in model.parameters()
-    )
-
-    LOGGER.info(
-        "Transfer learning: training final %d/%d transformer layers",
-        n_layers,
-        len(layers),
-    )
-
-    LOGGER.info(
-        "Trainable parameters: %d / %d (%.2f%%)",
-        trainable,
-        total,
-        100.0 * trainable / total,
-    )
-
-    LOGGER.info(
-        "Trainable layer range: %d-%d",
-        first_trainable_layer,
-        len(layers) - 1,
-    )
 
 
 def _build_dataloader(
@@ -177,12 +88,111 @@ def _build_dataloader(
     )
 
 
+def _prepare_lora_model(
+    model: PreTrainedModel,
+) -> tuple[PreTrainedModel, list[torch.nn.Parameter]]:
+
+    try:
+        from peft import (
+            LoraConfig,
+            TaskType,
+            get_peft_model,
+        )
+    except ImportError as exc:
+        raise ImportError(
+            "LoRA recovery requires the 'peft' package. "
+            "Install it with: pip install peft or uv add peft"
+        ) from exc
+
+    # Qwen transformer projections.
+    target_modules = [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj",
+    ]
+
+    lora_config = LoraConfig(
+        task_type=TaskType.CAUSAL_LM,
+        r=64,
+        lora_alpha=128,
+        lora_dropout=0.05,
+        target_modules=[
+            "q_proj",
+            "k_proj",
+            "v_proj",
+            "o_proj",
+            "gate_proj",
+            "up_proj",
+            "down_proj",
+        ],
+        bias="none",
+        inference_mode=False,
+    )
+
+    peft_model = get_peft_model(
+        model,
+        lora_config,
+    )
+
+    trainable_parameters = [
+        parameter
+        for parameter in peft_model.parameters()
+        if parameter.requires_grad
+    ]
+
+    if not trainable_parameters:
+        raise RuntimeError(
+            "LoRA setup produced no trainable parameters. "
+            f"Check target modules: {target_modules}"
+        )
+
+    trainable = sum(
+        parameter.numel()
+        for parameter in peft_model.parameters()
+        if parameter.requires_grad
+    )
+
+    total = sum(
+        parameter.numel()
+        for parameter in peft_model.parameters()
+    )
+
+    LOGGER.info(
+        "LoRA trainable parameters: %d / %d (%.2f%%)",
+        trainable,
+        total,
+        100.0 * trainable / total,
+    )
+
+    LOGGER.info(
+        "LoRA target modules: %s",
+        ", ".join(target_modules),
+    )
+
+    LOGGER.info(
+        "LoRA configuration: rank=%d alpha=%d dropout=%.3f",
+        64,
+        128,
+        0.05,
+    )
+
+    return peft_model, trainable_parameters
+
+
 class TransferLearningStage(CompressionStage):
     """
-    Train only the last N transformer layers on NuminaMath-CoT.
+    Train LoRA adapters on the complete NuminaMath-CoT train split.
 
-    This stage is intentionally NOT SparseRecoveryStage and does not
-    apply sparse masks or QAD.
+    Public API intentionally remains:
+
+        TransferLearningStage().apply(context)
+
+    The trained LoRA adapters are merged into the base model before
+    returning, so downstream GPTQ receives a normal Hugging Face model.
     """
 
     def apply(self, context: CompressionContext) -> None:
@@ -192,68 +202,73 @@ class TransferLearningStage(CompressionStage):
 
         if not isinstance(model, PreTrainedModel):
             raise TypeError(
-                "TransferLearningStage requires a HuggingFace PreTrainedModel"
+                "TransferLearningStage requires a "
+                "HuggingFace PreTrainedModel"
             )
 
-        # ---------------------------------------------------------------
+        # ============================================================
         # Configuration
-        # ---------------------------------------------------------------
+        # ============================================================
 
-        n_layers = 8
         epochs = 1
         learning_rate = 1e-5
         weight_decay = 0.0
         max_grad_norm = 1.0
 
-        # Reuse the existing batch size/max length configuration.
         batch_size = settings.finetune.batch_size
         max_length = settings.calibration.max_length
 
-        LOGGER.info("Starting transfer-learning recovery")
-        LOGGER.info("Dataset: AI-MO/NuminaMath-CoT")
-        LOGGER.info("Split: train")
-        LOGGER.info("Using COMPLETE training dataset")
-        LOGGER.info("Epochs: %d", epochs)
-        LOGGER.info("Batch size: %d", batch_size)
-        LOGGER.info("Max length: %d", max_length)
-        LOGGER.info("Learning rate: %.2e", learning_rate)
-
-        # ---------------------------------------------------------------
-        # Freeze/unfreeze
-        # ---------------------------------------------------------------
-
-        freeze_except_last_n_layers(
-            model,
-            n_layers=n_layers,
+        LOGGER.info(
+            "Starting LoRA transfer-learning recovery"
         )
 
-        trainable_parameters = [
-            parameter
-            for parameter in model.parameters()
-            if parameter.requires_grad
-        ]
+        LOGGER.info(
+            "Dataset: AI-MO/NuminaMath-CoT"
+        )
 
-        if not trainable_parameters:
-            raise RuntimeError(
-                "Transfer learning has no trainable parameters"
-            )
+        LOGGER.info(
+            "Split: train"
+        )
 
-        # ---------------------------------------------------------------
+        LOGGER.info(
+            "Using COMPLETE training dataset"
+        )
+
+        LOGGER.info(
+            "Epochs: %d",
+            epochs,
+        )
+
+        LOGGER.info(
+            "Batch size: %d",
+            batch_size,
+        )
+
+        LOGGER.info(
+            "Max length: %d",
+            max_length,
+        )
+
+        LOGGER.info(
+            "Learning rate: %.2e",
+            learning_rate,
+        )
+
+        # ============================================================
         # Tokenizer
-        # ---------------------------------------------------------------
+        # ============================================================
 
         tokenizer = AutoTokenizer.from_pretrained(
             settings.model.base_model,
             trust_remote_code=settings.model.trust_remote_code,
         )
 
-        # Qwen tokenizer may not have an explicit pad token.
         if tokenizer.pad_token is None:
             tokenizer.pad_token = tokenizer.eos_token
 
-        # ---------------------------------------------------------------
-        # COMPLETE NuminaMath-CoT dataset
-        # ---------------------------------------------------------------
+        # ============================================================
+        # Complete NuminaMath-CoT dataset
+        # ============================================================
 
         from datasets import load_dataset
 
@@ -271,9 +286,9 @@ class TransferLearningStage(CompressionStage):
             len(hf_dataset),
         )
 
-        # ---------------------------------------------------------------
-        # Determine text field
-        # ---------------------------------------------------------------
+        # ============================================================
+        # Convert dataset rows to text
+        # ============================================================
 
         column_names = hf_dataset.column_names
 
@@ -282,13 +297,8 @@ class TransferLearningStage(CompressionStage):
             column_names,
         )
 
-        # Existing calibration pipeline expects text.
-        # NuminaMath-CoT contains problem/solution-style records, so
-        # construct a textual training example from available fields.
-
         def row_to_text(row: dict) -> str:
 
-            # Prefer the existing common fields.
             if "text" in row and row["text"]:
                 return str(row["text"])
 
@@ -301,19 +311,16 @@ class TransferLearningStage(CompressionStage):
                     f"Solution:\n{solution}"
                 )
 
-            # Fallback for schema variations.
             parts = []
 
             for key, value in row.items():
                 if value is not None:
-                    parts.append(f"{key}:\n{value}")
+                    parts.append(
+                        f"{key}:\n{value}"
+                    )
 
             return "\n\n".join(parts)
 
-        # Materialize text strings.
-        #
-        # This is the expensive part in RAM, but keeps the training loop
-        # simple and deterministic.
         samples = tuple(
             row_to_text(row)
             for row in hf_dataset
@@ -322,7 +329,8 @@ class TransferLearningStage(CompressionStage):
         del hf_dataset
 
         LOGGER.info(
-            "Prepared %d complete NuminaMath-CoT training examples",
+            "Prepared %d complete NuminaMath-CoT "
+            "training examples",
             len(samples),
         )
 
@@ -331,9 +339,26 @@ class TransferLearningStage(CompressionStage):
             batch_size=batch_size,
         )
 
-        # ---------------------------------------------------------------
+        # ============================================================
+        # Attach LoRA
+        # ============================================================
+
+        LOGGER.info(
+            "Attaching LoRA adapters..."
+        )
+
+        lora_model, trainable_parameters = (
+            _prepare_lora_model(model)
+        )
+
+        # IMPORTANT:
+        # Context now contains the PEFT model while training.
+        context.model = lora_model
+        model = lora_model
+
+        # ============================================================
         # Optimizer
-        # ---------------------------------------------------------------
+        # ============================================================
 
         optimizer = torch.optim.AdamW(
             trainable_parameters,
@@ -346,9 +371,9 @@ class TransferLearningStage(CompressionStage):
         was_training = model.training
         model.train()
 
-        # ---------------------------------------------------------------
+        # ============================================================
         # Training
-        # ---------------------------------------------------------------
+        # ============================================================
 
         try:
 
@@ -358,7 +383,7 @@ class TransferLearningStage(CompressionStage):
                 num_steps = 0
 
                 LOGGER.info(
-                    "Transfer-learning epoch %d/%d",
+                    "LoRA epoch %d/%d",
                     epoch + 1,
                     epochs,
                 )
@@ -372,15 +397,20 @@ class TransferLearningStage(CompressionStage):
                         device=device,
                     )
 
-                    optimizer.zero_grad(set_to_none=True)
+                    optimizer.zero_grad(
+                        set_to_none=True
+                    )
 
-                    outputs = model(**batch)
+                    outputs = model(
+                        **batch
+                    )
 
                     loss = outputs.loss
 
                     if loss is None:
                         raise RuntimeError(
-                            "Model did not return a training loss"
+                            "Model did not return "
+                            "a training loss"
                         )
 
                     loss.backward()
@@ -392,10 +422,14 @@ class TransferLearningStage(CompressionStage):
 
                     optimizer.step()
 
-                    total_loss += float(loss.detach())
+                    total_loss += float(
+                        loss.detach()
+                    )
+
                     num_steps += 1
 
                     if step % 100 == 0:
+
                         LOGGER.info(
                             "Epoch %d | step %d/%d | loss %.4f",
                             epoch + 1,
@@ -404,10 +438,13 @@ class TransferLearningStage(CompressionStage):
                             float(loss.detach()),
                         )
 
-                mean_loss = total_loss / max(num_steps, 1)
+                mean_loss = (
+                    total_loss /
+                    max(num_steps, 1)
+                )
 
                 LOGGER.info(
-                    "Transfer-learning epoch %d complete | mean loss %.4f",
+                    "LoRA epoch %d complete | mean loss %.4f",
                     epoch + 1,
                     mean_loss,
                 )
@@ -415,16 +452,72 @@ class TransferLearningStage(CompressionStage):
         finally:
             model.train(was_training)
 
-            # We do NOT save a recovery checkpoint here.
-            # The modified model remains in context.model and will
-            # immediately proceed to GPTQ.
-
-            optimizer.zero_grad(set_to_none=True)
-            del optimizer
-
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+        # ============================================================
+        # MERGE LoRA
+        # ============================================================
+        #
+        # This is critical.
+        #
+        # GPTQ must receive:
+        #
+        #     W_merged = W_base + scale * B @ A
+        #
+        # rather than a PEFT wrapper containing separate adapters.
+        #
+        # ============================================================
 
         LOGGER.info(
-            "Transfer-learning recovery complete"
+            "Merging trained LoRA adapters into base model..."
+        )
+
+        if not hasattr(
+            model,
+            "merge_and_unload",
+        ):
+            raise RuntimeError(
+                "PEFT model does not expose "
+                "merge_and_unload(); cannot safely "
+                "pass LoRA output to GPTQ."
+            )
+
+        merged_model = model.merge_and_unload()
+
+        if not isinstance(
+            merged_model,
+            PreTrainedModel,
+        ):
+            raise TypeError(
+                "Merged LoRA model is not a "
+                "Hugging Face PreTrainedModel"
+            )
+
+        context.model = merged_model
+
+        LOGGER.info(
+            "LoRA successfully merged."
+        )
+
+        LOGGER.info(
+            "context.model now contains the "
+            "LoRA-adapted BF16 weights."
+        )
+
+        # ============================================================
+        # Cleanup
+        # ============================================================
+
+        optimizer.zero_grad(
+            set_to_none=True
+        )
+
+        del optimizer
+        del trainable_parameters
+        del model
+        del lora_model
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+        LOGGER.info(
+            "LoRA transfer-learning recovery complete"
         )

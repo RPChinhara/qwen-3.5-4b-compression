@@ -120,15 +120,7 @@ def _prepare_lora_model(
         r=64,
         lora_alpha=128,
         lora_dropout=0.05,
-        target_modules=[
-            "q_proj",
-            "k_proj",
-            "v_proj",
-            "o_proj",
-            "gate_proj",
-            "up_proj",
-            "down_proj",
-        ],
+        target_modules=target_modules,
         bias="none",
         inference_mode=False,
     )
@@ -210,10 +202,10 @@ class TransferLearningStage(CompressionStage):
         # Configuration
         # ============================================================
 
-        epochs = 1
-        learning_rate = 1e-5
-        weight_decay = 0.0
-        max_grad_norm = 1.0
+        epochs = settings.finetune.epochs
+        learning_rate = settings.finetune.learning_rate
+        weight_decay = settings.finetune.weight_decay
+        max_grad_norm = settings.finetune.max_grad_norm
 
         batch_size = settings.finetune.batch_size
         max_length = settings.calibration.max_length

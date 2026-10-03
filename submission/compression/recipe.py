@@ -151,14 +151,13 @@ class CompressionRecipe:
                     pruning_stage.apply(context)
 
                 # --------------------------------------------------------
-                # Transfer learning for 0% magnitude sparsity
+                # Transfer learning
                 # --------------------------------------------------------
-                if float(active_settings.magnitude.sparsity) == 0.0:
-                    with PhaseTimer(
-                        LOGGER,
-                        "magnitude transfer learning",
-                    ):
-                        TransferLearningStage().apply(context)
+                with PhaseTimer(
+                    LOGGER,
+                    "magnitude transfer learning",
+                ) as transfer_learning_timer:
+                    TransferLearningStage().apply(context)
 
             # ============================================================
             # SPARSEGPT PRUNING PIPELINE

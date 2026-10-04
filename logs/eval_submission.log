@@ -26,3 +26,13 @@ W1001 13:42:03.731000 491047 .venv/lib/python3.13/site-packages/torch/utils/_pyt
 [2026-10-01 13:42:18,605] | INFO | submission.recovery.sparse_finetuning | Loading QAD recovery checkpoint
 [2026-10-01 13:42:37,714] | INFO | submission.recovery.checkpoint | Loaded sparse fine-tuning checkpoint from epoch 2
 [2026-10-01 13:42:39,961] | INFO | submission.recovery.sparse_finetuning | Resuming QAD from epoch 3
+[2026-10-01 19:16:20,686] | INFO | submission.recovery.sparse_finetuning | QAD Epoch 3 | KL loss 0.078363
+[2026-10-02 00:46:54,774] | INFO | submission.recovery.sparse_finetuning | QAD Epoch 4 | KL loss 0.076971
+[2026-10-02 06:17:50,118] | INFO | submission.recovery.sparse_finetuning | QAD Epoch 5 | KL loss 0.076134
+[2026-10-02 11:49:20,871] | INFO | submission.recovery.sparse_finetuning | QAD Epoch 6 | KL loss 0.075573
+[2026-10-02 18:05:57,015] | INFO | submission.recovery.sparse_finetuning | QAD Epoch 7 | KL loss 0.075174
+[2026-10-03 00:05:50,315] | INFO | submission.recovery.sparse_finetuning | QAD Epoch 8 | KL loss 0.074862
+[2026-10-03 07:43:40,497] | INFO | submission.recovery.sparse_finetuning | QAD Epoch 9 | KL loss 0.074611
+[2026-10-03 14:53:48,759] | INFO | submission.recovery.sparse_finetuning | QAD Epoch 10 | KL loss 0.074411
+[2026-10-03 22:01:51,515] | INFO | submission.recovery.sparse_finetuning | QAD Epoch 11 | KL loss 0.074255
+[2026-10-04 06:10:42,629] | INFO | submission.recovery.sparse_finetuning | QAD Epoch 12 | KL loss 0.074123

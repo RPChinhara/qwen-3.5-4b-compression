@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 
 import torch
 from torch.nn.utils import clip_grad_norm_
@@ -20,6 +21,17 @@ from ..compression.utils import ProjectSettings, get_logger
 LOGGER = get_logger("recovery.transfer_learning")
 
 IGNORE_INDEX = -100
+
+# ============================================================================
+# LoRA checkpointing / early stopping
+# ============================================================================
+
+LORA_CHECKPOINT_DIR = Path("models/temp/transfer_learning")
+LORA_LATEST_CHECKPOINT = LORA_CHECKPOINT_DIR / "latest.pt"
+LORA_BEST_CHECKPOINT = LORA_CHECKPOINT_DIR / "best.pt"
+
+EARLY_STOPPING_PATIENCE = 5
+MIN_DELTA = 1e-4
 
 
 class TextDataset(Dataset[str]):
@@ -175,6 +187,119 @@ def _prepare_lora_model(
     return peft_model, trainable_parameters
 
 
+# ============================================================================
+# Checkpoint helpers
+# ============================================================================
+
+def _save_lora_checkpoint(
+    *,
+    model: torch.nn.Module,
+    optimizer: torch.optim.Optimizer,
+    epoch: int,
+    best_loss: float,
+    patience_counter: int,
+    path: Path,
+) -> None:
+    """
+    Save a resumable LoRA training checkpoint.
+
+    The model is still a PEFT model at this point, so its state_dict
+    contains the LoRA adapter parameters.
+    """
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    checkpoint = {
+        "epoch": epoch,
+        "model_state_dict": model.state_dict(),
+        "optimizer_state_dict": optimizer.state_dict(),
+        "best_loss": best_loss,
+        "patience_counter": patience_counter,
+        "torch_rng_state": torch.get_rng_state(),
+    }
+
+    if torch.cuda.is_available():
+        checkpoint["cuda_rng_state"] = torch.cuda.get_rng_state_all()
+
+    torch.save(checkpoint, path)
+
+    LOGGER.info(
+        "Saved LoRA checkpoint: %s",
+        path,
+    )
+
+
+def _load_lora_checkpoint(
+    *,
+    model: torch.nn.Module,
+    optimizer: torch.optim.Optimizer,
+    path: Path,
+    device: torch.device,
+) -> tuple[int, float, int]:
+    """
+    Load a LoRA checkpoint.
+
+    Returns:
+        start_epoch,
+        best_loss,
+        patience_counter
+    """
+
+    LOGGER.info(
+        "Loading LoRA checkpoint: %s",
+        path,
+    )
+
+    checkpoint = torch.load(
+        path,
+        map_location=device,
+        weights_only=False,
+    )
+
+    model.load_state_dict(
+        checkpoint["model_state_dict"],
+        strict=True,
+    )
+
+    optimizer.load_state_dict(
+        checkpoint["optimizer_state_dict"],
+    )
+
+    if "torch_rng_state" in checkpoint:
+        torch.set_rng_state(
+            checkpoint["torch_rng_state"].cpu()
+        )
+
+    if (
+        torch.cuda.is_available()
+        and "cuda_rng_state" in checkpoint
+    ):
+        torch.cuda.set_rng_state_all(
+            checkpoint["cuda_rng_state"]
+        )
+
+    epoch = int(checkpoint["epoch"])
+    best_loss = float(checkpoint["best_loss"])
+    patience_counter = int(
+        checkpoint["patience_counter"]
+    )
+
+    LOGGER.info(
+        "Loaded LoRA checkpoint from epoch %d | "
+        "best loss %.6f | patience %d/%d",
+        epoch,
+        best_loss,
+        patience_counter,
+        EARLY_STOPPING_PATIENCE,
+    )
+
+    return (
+        epoch,
+        best_loss,
+        patience_counter,
+    )
+
+
 class TransferLearningStage(CompressionStage):
     """
     Train LoRA adapters on the complete NuminaMath-CoT train split.
@@ -202,7 +327,7 @@ class TransferLearningStage(CompressionStage):
         # Configuration
         # ============================================================
 
-        epochs = settings.finetune.epochs
+        epochs = 200
         learning_rate = settings.finetune.learning_rate
         weight_decay = settings.finetune.weight_decay
         max_grad_norm = settings.finetune.max_grad_norm
@@ -363,13 +488,42 @@ class TransferLearningStage(CompressionStage):
         was_training = model.training
         model.train()
 
+                # ============================================================
+        # Checkpoint / early stopping state
+        # ============================================================
+
+        start_epoch = 0
+        best_loss = float("inf")
+        patience_counter = 0
+
+        if LORA_LATEST_CHECKPOINT.exists():
+            (
+                start_epoch,
+                best_loss,
+                patience_counter,
+            ) = _load_lora_checkpoint(
+                model=model,
+                optimizer=optimizer,
+                path=LORA_LATEST_CHECKPOINT,
+                device=device,
+            )
+
+            LOGGER.info(
+                "Resuming LoRA training from epoch %d",
+                start_epoch + 1,
+            )
+
+        else:
+            LOGGER.info(
+                "No LoRA checkpoint found. Starting from epoch 1."
+            )
+
         # ============================================================
         # Training
         # ============================================================
 
         try:
-
-            for epoch in range(epochs):
+            for epoch in range(start_epoch, epochs):
 
                 total_loss = 0.0
                 num_steps = 0
@@ -430,16 +584,84 @@ class TransferLearningStage(CompressionStage):
                             float(loss.detach()),
                         )
 
+                # ====================================================
+                # Epoch statistics
+                # ====================================================
+
                 mean_loss = (
                     total_loss /
                     max(num_steps, 1)
                 )
 
                 LOGGER.info(
-                    "LoRA epoch %d complete | mean loss %.4f",
+                    "LoRA epoch %d complete | mean loss %.6f",
                     epoch + 1,
                     mean_loss,
                 )
+
+                # ====================================================
+                # Check whether this is the best epoch
+                # ====================================================
+
+                improvement = best_loss - mean_loss
+
+                if improvement > MIN_DELTA:
+
+                    best_loss = mean_loss
+                    patience_counter = 0
+
+                    LOGGER.info(
+                        "New best LoRA loss: %.6f",
+                        best_loss,
+                    )
+
+                    _save_lora_checkpoint(
+                        model=model,
+                        optimizer=optimizer,
+                        epoch=epoch + 1,
+                        best_loss=best_loss,
+                        patience_counter=patience_counter,
+                        path=LORA_BEST_CHECKPOINT,
+                    )
+
+                else:
+
+                    patience_counter += 1
+
+                    LOGGER.info(
+                        "No meaningful improvement. "
+                        "Patience: %d/%d",
+                        patience_counter,
+                        EARLY_STOPPING_PATIENCE,
+                    )
+
+                # ====================================================
+                # Always save latest checkpoint
+                # ====================================================
+
+                _save_lora_checkpoint(
+                    model=model,
+                    optimizer=optimizer,
+                    epoch=epoch + 1,
+                    best_loss=best_loss,
+                    patience_counter=patience_counter,
+                    path=LORA_LATEST_CHECKPOINT,
+                )
+
+                # ====================================================
+                # Early stopping
+                # ====================================================
+
+                if patience_counter >= EARLY_STOPPING_PATIENCE:
+
+                    LOGGER.info(
+                        "Early stopping triggered after epoch %d. "
+                        "No meaningful improvement for %d epochs.",
+                        epoch + 1,
+                        EARLY_STOPPING_PATIENCE,
+                    )
+
+                    break
 
         finally:
             model.train(was_training)
@@ -447,7 +669,6 @@ class TransferLearningStage(CompressionStage):
         # ============================================================
         # MERGE LoRA
         # ============================================================
-        #
         # This is critical.
         #
         # GPTQ must receive:
@@ -457,6 +678,36 @@ class TransferLearningStage(CompressionStage):
         # rather than a PEFT wrapper containing separate adapters.
         #
         # ============================================================
+
+                # ============================================================
+        # Restore best checkpoint before merging
+        # ============================================================
+
+        if LORA_BEST_CHECKPOINT.exists():
+
+            LOGGER.info(
+                "Restoring best LoRA checkpoint before merge..."
+            )
+
+            _load_lora_checkpoint(
+                model=model,
+                optimizer=optimizer,
+                path=LORA_BEST_CHECKPOINT,
+                device=device,
+            )
+
+            LOGGER.info(
+                "Best LoRA checkpoint restored. "
+                "Best loss: %.6f",
+                best_loss,
+            )
+
+        else:
+
+            LOGGER.warning(
+                "No best LoRA checkpoint found. "
+                "Using current model."
+            )
 
         LOGGER.info(
             "Merging trained LoRA adapters into base model..."

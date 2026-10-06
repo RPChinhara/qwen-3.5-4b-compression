@@ -147,7 +147,7 @@ def quantize_model(
         model.quantize(
             calibration=calibration,
             tokenizer=tokenizer,
-            batch_size=64,
+            batch_size=32,
         )
     finally:
         restore_qwen35_attention(model)

@@ -327,7 +327,7 @@ class TransferLearningStage(CompressionStage):
         # Configuration
         # ============================================================
 
-        epochs = 200
+        epochs = settings.finetune.epochs
         learning_rate = settings.finetune.learning_rate
         weight_decay = settings.finetune.weight_decay
         max_grad_norm = settings.finetune.max_grad_norm

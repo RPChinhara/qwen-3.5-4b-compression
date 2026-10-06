@@ -13,7 +13,7 @@ uv run python -u -m evaluation.eval_submission \
   --submission submission/code.py \
   --model Qwen/Qwen3.5-4B \
   --max-new-tokens 32000 \
-  --batch-size 5 \
+  --batch-size 1 \
   --limit 10 \
   > logs/eval_submission_smoke_test.log 2>&1
 ```
@@ -33,8 +33,8 @@ uv run python -u -m evaluation.eval_submission \
   --submission submission/code.py \
   --model Qwen/Qwen3.5-4B \
   --max-new-tokens 32000 \
-  --batch-size 4 \
-  --limit 200 \
+  --batch-size 1 \
+  --limit 100 \
   > logs/eval_submission.log 2>&1
 ```
 

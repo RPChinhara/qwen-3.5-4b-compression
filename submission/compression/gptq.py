@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import os
 import tempfile
+import types
 
 # GPTQModel imports tokenicer, which initializes the HF cache.
 # The evaluator may provide an unwritable HF_HOME, so use a
@@ -19,10 +20,69 @@ os.environ["HF_HUB_CACHE"] = str(_HF_HOME / "hub")
 import torch
 import torch.nn as nn
 from transformers import AutoTokenizer
+from transformers.masking_utils import create_causal_mask
+from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5Attention
 
 from ..calibration.dataset import load_calibration_dataset
 from .utils import ProjectSettings
 
+def _patch_one_qwen35_attention(module):
+    module._original_gptq_forward = module.forward
+    original_forward = module.forward
+
+    def patched_forward(
+        self,
+        hidden_states,
+        position_embeddings,
+        attention_mask,
+        past_key_values=None,
+        **kwargs,
+    ):
+        if attention_mask is not None and attention_mask.dim() == 2:
+            attention_mask = create_causal_mask(
+                config=self.config,
+                inputs_embeds=hidden_states,
+                attention_mask=attention_mask,
+                past_key_values=past_key_values,
+                position_ids=kwargs.get("position_ids"),
+                layer_idx=getattr(self, "layer_idx", None),
+            )
+
+        return original_forward(
+            hidden_states,
+            position_embeddings,
+            attention_mask,
+            past_key_values=past_key_values,
+            **kwargs,
+        )
+
+    module.forward = types.MethodType(patched_forward, module)
+
+
+def patch_qwen35_gptq_attention(model):
+    patched = 0
+
+    for module in model.model.modules():
+        if isinstance(module, Qwen3_5Attention):
+            _patch_one_qwen35_attention(module)
+            patched += 1
+
+    print(f"[GPTQ] Patched {patched} Qwen3.5 full-attention modules")
+
+
+def restore_qwen35_attention(model):
+    restored = 0
+
+    for module in model.model.modules():
+        if isinstance(module, Qwen3_5Attention):
+            original_forward = getattr(module, "_original_gptq_forward", None)
+
+            if original_forward is not None:
+                module.forward = original_forward
+                del module._original_gptq_forward
+                restored += 1
+
+    print(f"[GPTQ] Restored {restored} Qwen3.5 full-attention modules")
 
 def quantize_model(
     model_path: str | Path,
@@ -78,13 +138,19 @@ def quantize_model(
         str(model_path),
         quantize_config=quant_config,
         trust_remote_code=settings.model.trust_remote_code,
+        attn_implementation="eager",
     )
 
-    model.quantize(
-        calibration=calibration,
-        tokenizer=tokenizer,
-        batch_size=1,
-    )
+    patch_qwen35_gptq_attention(model)
+
+    try:
+        model.quantize(
+            calibration=calibration,
+            tokenizer=tokenizer,
+            batch_size=64,
+        )
+    finally:
+        restore_qwen35_attention(model)
 
     # Optional compatibility path. Normally the recipe will NOT use this.
     if output_directory is not None:

@@ -35,7 +35,7 @@ storage:
 calibration:
   dataset: AI-MO/NuminaMath-CoT
   split: train
-  samples: 248
+  samples: 1024
   max_length: 2048
   seed: 42
 

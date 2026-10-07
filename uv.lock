@@ -189,6 +189,20 @@ wheels = [
 ]
 
 [[package]]
+name = "aqlm"
+version = "1.1.7"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "accelerate" },
+    { name = "torch" },
+    { name = "transformers" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/66/eb/2d1176c5311d9c638e479f0befbe32a27c404f8455f519e011a6c8916d46/aqlm-1.1.7.tar.gz", hash = "sha256:ee723791b19b640294fa12621393d26e515f0248e2c4b27df8946109bf34d78c", size = 13960, upload-time = "2025-04-16T12:40:04.895Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/33/02/3f4caa19fa7150a00beceff0b8451e2e44728bb345166f89c320261d66a8/aqlm-1.1.7-py3-none-any.whl", hash = "sha256:cd965095f83240549a4bf93d314e92bd33165430aa4f22c9a78638dadc137a1e", size = 15850, upload-time = "2025-04-16T12:40:03.816Z" },
+]
+
+[[package]]
 name = "attrs"
 version = "26.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -497,6 +511,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "accelerate" },
+    { name = "aqlm" },
     { name = "bitsandbytes" },
     { name = "datasets" },
     { name = "gptqmodel" },
@@ -513,6 +528,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "accelerate", specifier = ">=1.14.0" },
+    { name = "aqlm", specifier = ">=1.1.7" },
     { name = "bitsandbytes", specifier = ">=0.50.0" },
     { name = "datasets", specifier = ">=5.0.0" },
     { name = "gptqmodel", specifier = ">=7.3.2" },

@@ -705,7 +705,7 @@ class TransferLearningStage(CompressionStage):
 
                     num_steps += 1
 
-                    if step % 100 == 0:
+                    if step % 5000 == 0:
 
                         LOGGER.info(
                             "Epoch %d | step %d/%d | loss %.4f",

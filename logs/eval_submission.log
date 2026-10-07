@@ -227,3 +227,9 @@ Triton       : 3.7.1
 [2026-10-07 22:45:38,076] | INFO | submission.recovery.transfer_learning | Epoch 1 | step 15600/25000 | loss 0.5393
 [2026-10-07 22:48:30,385] | INFO | submission.recovery.transfer_learning | Epoch 1 | step 15700/25000 | loss 0.3373
 [2026-10-07 22:51:08,156] | INFO | submission.recovery.transfer_learning | Epoch 1 | step 15800/25000 | loss 0.5680
+[2026-10-07 22:53:47,736] | INFO | submission.recovery.transfer_learning | Epoch 1 | step 15900/25000 | loss 0.6542
+[2026-10-07 22:56:26,218] | INFO | submission.recovery.transfer_learning | Epoch 1 | step 16000/25000 | loss 0.5314
+[2026-10-07 22:59:00,067] | INFO | submission.recovery.transfer_learning | Epoch 1 | step 16100/25000 | loss 0.5136
+[2026-10-07 23:01:38,538] | INFO | submission.recovery.transfer_learning | Epoch 1 | step 16200/25000 | loss 0.3513
+[2026-10-07 23:04:17,158] | INFO | submission.recovery.transfer_learning | Epoch 1 | step 16300/25000 | loss 0.5839
+[2026-10-07 23:06:49,717] | INFO | submission.recovery.transfer_learning | Epoch 1 | step 16400/25000 | loss 0.4721

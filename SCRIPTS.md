@@ -17,6 +17,15 @@ uv run python -u -m evaluation.eval_submission \
   > logs/eval_submission_smoke_test.log 2>&1
 ```
 
+```bash
+uv run python -u -m evaluation.eval_submission \
+  --submission submission/aqlm.py \
+  --model Qwen/Qwen3.5-4B \
+  --max-new-tokens 32000 \
+  --limit 100 \
+  > logs/eval_aqlm.log 2>&1
+```
+
 ### Full evaluation
 
 ```bash

@@ -33,7 +33,7 @@ storage:
   checkpoint_filename: checkpoint.pt
 
 calibration:
-  dataset: AI-MO/NuminaMath-CoT
+  dataset: AI-MO/NuminaMath-1.5
   split: train
   samples: 1024
   max_length: 2048

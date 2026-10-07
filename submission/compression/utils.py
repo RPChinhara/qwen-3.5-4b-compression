@@ -36,7 +36,7 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "checkpoint_filename": "checkpoint.pt",
     },
     "calibration": {
-        "dataset": "AI-MO/NuminaMath-CoT",
+        "dataset": "AI-MO/NuminaMath-1.5",
         "split": "train",
         "samples": 256,
         "max_length": 2048,

@@ -340,7 +340,7 @@ class TransferLearningStage(CompressionStage):
         )
 
         LOGGER.info(
-            "Dataset: AI-MO/NuminaMath-CoT"
+            "Dataset: AI-MO/NuminaMath-1.5"
         )
 
         LOGGER.info(
@@ -390,11 +390,11 @@ class TransferLearningStage(CompressionStage):
         from datasets import load_dataset
 
         LOGGER.info(
-            "Loading complete AI-MO/NuminaMath-CoT train split..."
+            "Loading complete AI-MO/NuminaMath-1.5 train split..."
         )
 
         hf_dataset = load_dataset(
-            "AI-MO/NuminaMath-CoT",
+            "AI-MO/NuminaMath-1.5",
             split="train",
         )
 

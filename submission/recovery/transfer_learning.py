@@ -1,8 +1,9 @@
-"""LoRA transfer-learning recovery of NuminaMath-CoT."""
+"""LoRA transfer-learning recovery of NuminaMath-1.5."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from collections import defaultdict
 from pathlib import Path
 
 import torch
@@ -302,7 +303,7 @@ def _load_lora_checkpoint(
 
 class TransferLearningStage(CompressionStage):
     """
-    Train LoRA adapters on the complete NuminaMath-CoT train split.
+    Train LoRA adapters on the complete NuminaMath-1.5 train split.
 
     Public API intentionally remains:
 
@@ -384,7 +385,7 @@ class TransferLearningStage(CompressionStage):
             tokenizer.pad_token = tokenizer.eos_token
 
         # ============================================================
-        # Complete NuminaMath-CoT dataset
+        # Complete NuminaMath-1.5 dataset
         # ============================================================
 
         from datasets import load_dataset
@@ -398,8 +399,132 @@ class TransferLearningStage(CompressionStage):
             split="train",
         )
 
+        # Keep only examples with valid problems AND valid solutions.
+        hf_dataset = hf_dataset.filter(
+            lambda x: (
+                str(x["problem_is_valid"]).strip().lower() == "yes"
+                and str(x["solution_is_valid"]).strip().lower() == "yes"
+            )
+        )
+
         LOGGER.info(
-            "Loaded %d NuminaMath-CoT training examples",
+            "Loaded %d NuminaMath-1.5 examples after validity filtering",
+            len(hf_dataset),
+        )
+
+        # ============================================================
+        # Proportionate sampling from a SHUFFLED valid dataset
+        # ============================================================
+
+        TARGET_SAMPLES = 100_000
+        SEED = 42
+
+        # 1. Shuffle the complete valid dataset FIRST.
+        hf_dataset = hf_dataset.shuffle(seed=SEED)
+
+        total_examples = len(hf_dataset)
+
+        # 2. Count examples in each problem_type.
+        type_counts = {}
+
+        for problem_type in hf_dataset["problem_type"]:
+            problem_type = str(problem_type)
+            type_counts[problem_type] = (
+                type_counts.get(problem_type, 0) + 1
+            )
+
+        LOGGER.info(
+            "Problem type distribution before sampling:"
+        )
+
+        for problem_type, count in sorted(
+            type_counts.items(),
+            key=lambda x: -x[1],
+        ):
+            proportion = count / total_examples
+
+            LOGGER.info(
+                "  %-30s: %7d (%.2f%%)",
+                problem_type,
+                count,
+                100.0 * proportion,
+            )
+
+        # 3. Determine proportional number of samples.
+        raw_counts = {
+            problem_type: count / total_examples * TARGET_SAMPLES
+            for problem_type, count in type_counts.items()
+        }
+
+        sample_counts = {
+            problem_type: int(count)
+            for problem_type, count in raw_counts.items()
+        }
+
+        # Make total exactly 100,000.
+        remaining = TARGET_SAMPLES - sum(sample_counts.values())
+
+        remainders = sorted(
+            type_counts,
+            key=lambda pt: raw_counts[pt] - sample_counts[pt],
+            reverse=True,
+        )
+
+        for problem_type in remainders[:remaining]:
+            sample_counts[problem_type] += 1
+
+        # 4. Because hf_dataset is ALREADY shuffled, scan it in its
+        #    shuffled order and take the required number from each type.
+        selected_indices = []
+        remaining_needed = dict(sample_counts)
+
+        for idx, problem_type in enumerate(hf_dataset["problem_type"]):
+            problem_type = str(problem_type)
+
+            if remaining_needed.get(problem_type, 0) > 0:
+                selected_indices.append(idx)
+                remaining_needed[problem_type] -= 1
+
+            if len(selected_indices) == TARGET_SAMPLES:
+                break
+
+        # 5. Create the final dataset.
+        hf_dataset = hf_dataset.select(selected_indices)
+
+        # Log final sampled distribution.
+        selected_type_counts = {}
+
+        for problem_type in hf_dataset["problem_type"]:
+            problem_type = str(problem_type)
+            selected_type_counts[problem_type] = (
+                selected_type_counts.get(problem_type, 0) + 1
+            )
+
+        LOGGER.info(
+            "Problem type distribution after sampling:"
+        )
+
+        for problem_type, count in sorted(
+            selected_type_counts.items(),
+            key=lambda x: -x[1],
+        ):
+            proportion = count / len(hf_dataset)
+
+            LOGGER.info(
+                "  %-30s: %7d (%.2f%%)",
+                problem_type,
+                count,
+                100.0 * proportion,
+            )
+
+        LOGGER.info(
+            "Final proportionate dataset: %d examples",
+            len(hf_dataset),
+        )
+        
+        LOGGER.info(
+            "Loaded %d NuminaMath-1.5 training examples "
+            "after filtering for valid problems and solutions",
             len(hf_dataset),
         )
 
@@ -410,7 +535,7 @@ class TransferLearningStage(CompressionStage):
         column_names = hf_dataset.column_names
 
         LOGGER.info(
-            "NuminaMath-CoT columns: %s",
+            "NuminaMath-1.5 columns: %s",
             column_names,
         )
 
@@ -446,7 +571,7 @@ class TransferLearningStage(CompressionStage):
         del hf_dataset
 
         LOGGER.info(
-            "Prepared %d complete NuminaMath-CoT "
+            "Prepared %d complete NuminaMath-1.5 "
             "training examples",
             len(samples),
         )
@@ -488,7 +613,13 @@ class TransferLearningStage(CompressionStage):
         was_training = model.training
         model.train()
 
-                # ============================================================
+        model.gradient_checkpointing_enable()
+        model.config.use_cache = False
+
+        if hasattr(model, "enable_input_require_grads"):
+            model.enable_input_require_grads()
+
+        # ============================================================
         # Checkpoint / early stopping state
         # ============================================================
 
@@ -664,6 +795,8 @@ class TransferLearningStage(CompressionStage):
                     break
 
         finally:
+            model.gradient_checkpointing_disable()
+            model.config.use_cache = True
             model.train(was_training)
 
         # ============================================================
@@ -679,7 +812,7 @@ class TransferLearningStage(CompressionStage):
         #
         # ============================================================
 
-                # ============================================================
+        # ============================================================
         # Restore best checkpoint before merging
         # ============================================================
 

@@ -5,14 +5,14 @@ model:
   trust_remote_code: true
 
 compression:
-  algorithm: "sparsegpt_2_4+QAD_20_epochs+gptq+embedding_quantization+sparse_representation"
+  algorithm: "lora_finetune+gptq"
 
 pruning:
-  method: sparsegpt
-  pattern: "2:4"
+  method: magnitude
+  pattern: "unstructured"
 
 magnitude_pruning:
-  sparsity: 0.5
+  sparsity: 0.0
   min_tensor_ndim: 2
 
 gptq:
@@ -45,8 +45,8 @@ logging:
 
 finetune:
   enabled: True
-  epochs: 20
-  batch_size: 1
+  epochs: 200
+  batch_size: 4
   temperature: 1.0
   quant_group_size: 128
   quant_bits: 4

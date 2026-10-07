@@ -253,7 +253,7 @@ def _load_lora_checkpoint(
 
     checkpoint = torch.load(
         path,
-        map_location=device,
+        map_location="cpu",
         weights_only=False,
     )
 

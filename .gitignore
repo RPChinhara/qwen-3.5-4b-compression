@@ -23,3 +23,6 @@ project_details.pdf
 evaluation/results
 models*
 cache
+
+# Agents files
+AGENTS.md

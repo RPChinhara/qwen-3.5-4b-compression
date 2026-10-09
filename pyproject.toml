@@ -6,17 +6,14 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "accelerate>=1.14.0",
-    "aqlm>=1.1.7",
     "bitsandbytes>=0.50.0",
     "datasets>=5.0.0",
     "gptqmodel>=7.3.2",
     "huggingface-hub>=1.26.0",
     "numpy>=2.2.6",
-    "nvidia-modelopt[hf]>=0.46.1",
     "optimum>=2.2.0",
     "peft>=0.21.0",
     "pytest>=9.1.1",
-    "sentencepiece>=0.2.2",
     "torch>=2.11.0",
     "torchvision>=0.28.0",
     "transformers>=5.13.0",

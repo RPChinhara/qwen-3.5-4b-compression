@@ -353,8 +353,18 @@ def run_multiple_choice_eval(
         if callable(backend_batch_size):
             dispatch_batch_size = backend_batch_size(batch_size)
 
-        for start in range(0, len(pending), dispatch_batch_size):
+        continuous_dispatch = bool(
+            getattr(model, "supports_continuous_dispatch", False)
+        )
+        starts = (
+            [0]
+            if continuous_dispatch and pending
+            else range(0, len(pending), dispatch_batch_size)
+        )
+        for start in starts:
             batch_examples = pending[start : start + dispatch_batch_size]
+            if continuous_dispatch:
+                batch_examples = pending
             batch_prompts = [
                 example.prompt
                 for example in batch_examples

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import gc
 import inspect
 import os
+import threading
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -106,7 +108,9 @@ class VLLMGenerator:
         self.gpu_memory_utilization = _parse_float_env(
             "VLLM_GPU_MEMORY_UTILIZATION"
         )
-        self._llm: Any | None = None
+        self._engine: Any | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._request_counter = 0
 
         if self.device_map not in ("auto", "cuda", "cuda:0", ""):
             print(
@@ -124,7 +128,7 @@ class VLLMGenerator:
         print(f"[vLLM] VLLM_USE_FLASHINFER_SAMPLER: {env['VLLM_USE_FLASHINFER_SAMPLER']}")
 
         try:
-            from vllm import LLM
+            from vllm import AsyncEngineArgs, AsyncLLMEngine
         except Exception as exc:
             raise RuntimeError(
                 "Failed to import vLLM. Install vLLM in the evaluation "
@@ -149,8 +153,8 @@ class VLLMGenerator:
                 self.tokenizer.pad_token = self.tokenizer.eos_token
             self.tokenizer.padding_side = "left"
 
-            self._llm = _call_with_supported_kwargs(
-                LLM,
+            engine_args = _call_with_supported_kwargs(
+                AsyncEngineArgs,
                 model=self.model_name,
                 tokenizer=self.model_name,
                 dtype=self.dtype,
@@ -159,6 +163,8 @@ class VLLMGenerator:
                 max_num_seqs=self.max_num_seqs,
                 tensor_parallel_size=1,
             )
+            self._engine = AsyncLLMEngine.from_engine_args(engine_args)
+            self._loop = asyncio.new_event_loop()
         except Exception as exc:
             self.close()
             raise RuntimeError(
@@ -176,6 +182,10 @@ class VLLMGenerator:
                 "prompts per vLLM generate call."
             )
         return self.max_concurrency
+
+    @property
+    def supports_continuous_dispatch(self) -> bool:
+        return True
 
     def _chat_texts(self, prompts: Sequence[str]) -> list[str]:
         return [
@@ -227,15 +237,13 @@ class VLLMGenerator:
         show_progress: bool = True,
         desc: str = "Generating",
     ) -> list[str]:
-        if self._llm is None:
+        if self._engine is None:
             raise RuntimeError("vLLM engine is not initialized")
 
-        responses: list[str] = []
         sampling_params = self._sampling_params(
             max_new_tokens=max_new_tokens,
             temperature=temperature,
         )
-        dispatch_size = max(1, int(batch_size))
         pbar = tqdm(
             total=len(prompts),
             desc=desc,
@@ -244,62 +252,124 @@ class VLLMGenerator:
         )
 
         try:
-            for start in range(0, len(prompts), dispatch_size):
-                batch_prompts = prompts[start : start + dispatch_size]
-                chat_texts = self._chat_texts(batch_prompts)
-                print(f"[vLLM] Generating {len(batch_prompts)} prompts...")
-                try:
-                    outputs = self._generate_batch(chat_texts, sampling_params)
-                except Exception as exc:
-                    raise RuntimeError(
-                        "vLLM generation failed for prompts "
-                        f"{start}:{start + len(batch_prompts)}. "
-                        f"Original error: {exc}"
-                    ) from exc
-
-                if len(outputs) != len(batch_prompts):
-                    raise RuntimeError(
-                        "vLLM returned an unexpected number of outputs: "
-                        f"{len(outputs)} for {len(batch_prompts)} prompts"
-                    )
-
-                for output in outputs:
-                    if not getattr(output, "outputs", None):
-                        raise RuntimeError("vLLM returned a response with no candidates")
-                    responses.append(output.outputs[0].text)
-
-                pbar.update(len(batch_prompts))
-                print("[vLLM] Generation complete.")
+            # ``batch_size`` remains part of the public evaluator contract. For
+            # vLLM, MAX_CONCURRENCY is the application-level in-flight limit;
+            # the engine performs continuous batching independently.
+            del batch_size
+            chat_texts = self._chat_texts(prompts)
+            request_prefix = self._request_counter
+            self._request_counter += len(chat_texts)
+            return self._run_async(
+                self._generate_async(
+                    chat_texts,
+                    sampling_params,
+                    pbar,
+                    request_prefix,
+                )
+            )
         finally:
             pbar.close()
 
-        return responses
+    async def _generate_one(
+        self,
+        chat_text: str,
+        sampling_params: Any,
+        request_id: str,
+    ) -> str:
+        assert self._engine is not None
+        final_output: Any | None = None
+        async for output in self._engine.generate(
+            chat_text,
+            sampling_params,
+            request_id,
+        ):
+            final_output = output
+        if final_output is None or not getattr(final_output, "outputs", None):
+            raise RuntimeError(
+                f"vLLM returned no candidates for request {request_id}"
+            )
+        return final_output.outputs[0].text
 
-    def _generate_batch(
+    async def _generate_async(
         self,
         chat_texts: Sequence[str],
         sampling_params: Any,
-    ) -> Sequence[Any]:
-        assert self._llm is not None
+        pbar: Any,
+        request_prefix: int,
+    ) -> list[str]:
+        results: list[str | None] = [None] * len(chat_texts)
+        pending_indices = iter(range(len(chat_texts)))
+        lock = asyncio.Lock()
+
+        async def worker() -> None:
+            while True:
+                async with lock:
+                    try:
+                        index = next(pending_indices)
+                    except StopIteration:
+                        return
+                try:
+                    results[index] = await self._generate_one(
+                        chat_texts[index],
+                        sampling_params,
+                        f"eval-{request_prefix + index}",
+                    )
+                    pbar.update(1)
+                except Exception as exc:
+                    raise RuntimeError(
+                        f"vLLM generation failed for prompt index {index}: {exc}"
+                    ) from exc
+
+        worker_count = min(self.max_concurrency, len(chat_texts))
+        tasks = [asyncio.create_task(worker()) for _ in range(worker_count)]
         try:
-            return self._llm.generate(
-                chat_texts,
-                sampling_params,
-                use_tqdm=False,
-            )
-        except TypeError:
-            return self._llm.generate(chat_texts, sampling_params)
+            await asyncio.gather(*tasks)
+        except BaseException:
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
+
+        if any(response is None for response in results):
+            raise RuntimeError("vLLM did not return a response for every prompt")
+        return [response for response in results if response is not None]
+
+    def _run_async(self, coroutine: Any) -> Any:
+        """Run a coroutine without nesting the caller's event loop."""
+        if self._loop is None:
+            raise RuntimeError("vLLM event loop is not initialized")
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return self._loop.run_until_complete(coroutine)
+
+        result: list[Any] = []
+        error: list[BaseException] = []
+
+        def run() -> None:
+            try:
+                result.append(self._loop.run_until_complete(coroutine))
+            except BaseException as exc:
+                error.append(exc)
+
+        thread = threading.Thread(target=run, name="vllm-eval-loop")
+        thread.start()
+        thread.join()
+        if error:
+            raise error[0]
+        return result[0]
 
     def close(self) -> None:
-        llm = self._llm
-        self._llm = None
-        if llm is None:
+        engine = self._engine
+        self._engine = None
+        if engine is None:
             return
 
-        for owner in (llm, getattr(llm, "llm_engine", None)):
+        for owner in (engine, getattr(engine, "engine", None)):
             if owner is None:
                 continue
-            for method_name in ("shutdown", "close"):
+            for method_name in ("shutdown_background_loop", "shutdown", "close"):
                 method = getattr(owner, method_name, None)
                 if callable(method):
                     try:
@@ -323,5 +393,10 @@ class VLLMGenerator:
                 torch.cuda.empty_cache()
         except Exception:
             pass
+
+        loop = self._loop
+        self._loop = None
+        if loop is not None and not loop.is_closed():
+            loop.close()
 
         gc.collect()

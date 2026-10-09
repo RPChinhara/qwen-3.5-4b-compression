@@ -95,15 +95,18 @@ restored checkpoint. The scripts set these defaults before importing vLLM, while
 still allowing externally supplied values to override them:
 
 ```text
-MAX_CONCURRENCY=30
+MAX_CONCURRENCY=50
 VLLM_GPU_MEMORY_UTILIZATION=0.50
 VLLM_MAX_NUM_SEQS=50
 VLLM_USE_FLASHINFER_SAMPLER=0
 ```
 
-`--batch-size` is retained for CLI compatibility. With vLLM, request dispatch is
-capped by `MAX_CONCURRENCY`, and vLLM's scheduler batches those prompts inside
-the single engine according to `VLLM_MAX_NUM_SEQS`.
+`--batch-size` is retained for CLI compatibility. With vLLM, all pending
+prompts are submitted to one asynchronous engine through a bounded queue.
+`MAX_CONCURRENCY` limits application-level in-flight requests, while vLLM's
+scheduler performs continuous batching according to `VLLM_MAX_NUM_SEQS`.
+Completed requests refill available application slots immediately; the
+evaluator still restores the original prompt order before scoring.
 
 ## Usage
 

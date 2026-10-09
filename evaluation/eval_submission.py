@@ -13,10 +13,20 @@ from pathlib import Path
 from types import ModuleType
 from typing import Mapping
 
+EVALUATION_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = EVALUATION_DIR.parent
+sys.path.insert(0, str(EVALUATION_DIR))
+sys.path.insert(0, str(PROJECT_ROOT))
+
+try:
+    from .cache_env import configure_hf_cache
+except ImportError:
+    from cache_env import configure_hf_cache
+
+configure_hf_cache()
+
 import torch
 from transformers import AutoTokenizer
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import DEFAULT_MODEL, configure_logging
 from submission.io.checkpoint import RunStorage

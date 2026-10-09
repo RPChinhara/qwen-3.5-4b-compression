@@ -8,20 +8,27 @@ import random
 import sys
 from pathlib import Path
 
-from datasets import load_dataset
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+try:
+    from .cache_env import configure_hf_cache
+except ImportError:
+    from cache_env import configure_hf_cache
+
+configure_hf_cache()
+
+from datasets import load_dataset
 
 from common import (
     DEFAULT_MODEL,
     EvalExample,
     build_mcq_prompt,
     configure_logging,
-    load_model_and_tokenizer,
     run_multiple_choice_eval,
     save_results,
     summarize_predictions,
 )
+from vllm_runner import VLLMGenerator
 
 import warnings
 
@@ -104,21 +111,24 @@ def main() -> None:
     examples = build_gpqa_examples(limit=args.limit, seed=args.seed)
     print(f"Loaded {len(examples)} GPQA Diamond examples")
 
-    model, tokenizer = load_model_and_tokenizer(
+    generator = VLLMGenerator(
         args.model,
         dtype=args.dtype,
         device_map=args.device_map,
     )
-    predictions = run_multiple_choice_eval(
-        examples,
-        model,
-        tokenizer,
-        max_new_tokens=args.max_new_tokens,
-        temperature=args.temperature,
-        batch_size=args.batch_size,
-        valid_letters=["A", "B", "C", "D"],
-        desc="GPQA Diamond",
-    )
+    try:
+        predictions = run_multiple_choice_eval(
+            examples,
+            generator,
+            None,
+            max_new_tokens=args.max_new_tokens,
+            temperature=args.temperature,
+            batch_size=args.batch_size,
+            valid_letters=["A", "B", "C", "D"],
+            desc="GPQA Diamond",
+        )
+    finally:
+        generator.close()
     summary = summarize_predictions(predictions)
     print(
         f"GPQA Diamond accuracy: {summary['accuracy']:.4f} "

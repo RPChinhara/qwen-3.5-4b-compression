@@ -12,13 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (
     DEFAULT_MODEL,
     configure_logging,
-    load_model_and_tokenizer,
     run_multiple_choice_eval,
     save_results,
     summarize_predictions,
 )
 from evaluate_gpqa import build_gpqa_examples
 from evaluate_mmlu_pro import build_mmlu_pro_examples, per_category_accuracy
+from vllm_runner import VLLMGenerator
 
 import warnings
 
@@ -66,77 +66,80 @@ def main() -> None:
     configure_logging(verbose=args.verbose)
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    model, tokenizer = load_model_and_tokenizer(
+    generator = VLLMGenerator(
         args.model,
         dtype=args.dtype,
         device_map=args.device_map,
     )
 
-    if "gpqa" in args.benchmarks:
-        examples = build_gpqa_examples(limit=args.limit, seed=args.seed)
-        print(f"[gpqa] Evaluating {len(examples)} examples")
-        predictions = run_multiple_choice_eval(
-            examples,
-            model,
-            tokenizer,
-            max_new_tokens=args.max_new_tokens,
-            temperature=args.temperature,
-            batch_size=args.batch_size,
-            valid_letters=["A", "B", "C", "D"],
-            desc="GPQA Diamond",
-            checkpoint_path=args.output_dir / "gpqa_diamond.responses.jsonl",
-        )
-        summary = summarize_predictions(predictions)
-        print(
-            f"[gpqa] accuracy={summary['accuracy']:.4f} "
-            f"({summary['num_correct']}/{summary['num_examples']})"
-        )
-        save_results(
-            args.output_dir / "gpqa_diamond.json",
-            benchmark="gpqa_diamond",
-            model_name=args.model,
-            summary=summary,
-            predictions=predictions,
-            extra={"seed": args.seed, "limit": args.limit},
-        )
+    try:
+        if "gpqa" in args.benchmarks:
+            examples = build_gpqa_examples(limit=args.limit, seed=args.seed)
+            print(f"[gpqa] Evaluating {len(examples)} examples")
+            predictions = run_multiple_choice_eval(
+                examples,
+                generator,
+                None,
+                max_new_tokens=args.max_new_tokens,
+                temperature=args.temperature,
+                batch_size=args.batch_size,
+                valid_letters=["A", "B", "C", "D"],
+                desc="GPQA Diamond",
+                checkpoint_path=args.output_dir / "gpqa_diamond.responses.jsonl",
+            )
+            summary = summarize_predictions(predictions)
+            print(
+                f"[gpqa] accuracy={summary['accuracy']:.4f} "
+                f"({summary['num_correct']}/{summary['num_examples']})"
+            )
+            save_results(
+                args.output_dir / "gpqa_diamond.json",
+                benchmark="gpqa_diamond",
+                model_name=args.model,
+                summary=summary,
+                predictions=predictions,
+                extra={"seed": args.seed, "limit": args.limit},
+            )
 
-    if "mmlu_pro" in args.benchmarks:
-        examples = build_mmlu_pro_examples(split=args.mmlu_split, categories=args.mmlu_categories, limit=args.limit)
-        print(f"[mmlu_pro] Evaluating {len(examples)} examples")
-        predictions = run_multiple_choice_eval(
-            examples,
-            model,
-            tokenizer,
-            max_new_tokens=args.max_new_tokens,
-            temperature=args.temperature,
-            batch_size=args.batch_size,
-            desc="MMLU-Pro (Math)"
-            if args.mmlu_categories == ["math"]
-            else "MMLU-Pro",
-            checkpoint_path=args.output_dir / (
-                "mmlu_pro_math.responses.jsonl"
+        if "mmlu_pro" in args.benchmarks:
+            examples = build_mmlu_pro_examples(split=args.mmlu_split, categories=args.mmlu_categories, limit=args.limit)
+            print(f"[mmlu_pro] Evaluating {len(examples)} examples")
+            predictions = run_multiple_choice_eval(
+                examples,
+                generator,
+                None,
+                max_new_tokens=args.max_new_tokens,
+                temperature=args.temperature,
+                batch_size=args.batch_size,
+                desc="MMLU-Pro (Math)"
                 if args.mmlu_categories == ["math"]
-                else "mmlu_pro.responses.jsonl"
-            ),
-        )
-        summary = summarize_predictions(predictions)
-        category_stats = per_category_accuracy(predictions)
-        print(
-            f"[mmlu_pro] accuracy={summary['accuracy']:.4f} "
-            f"({summary['num_correct']}/{summary['num_examples']})"
-        )
-        save_results(
-            args.output_dir / "mmlu_pro_math.json" if args.mmlu_categories == ["math"] else "mmlu_pro.json" ,
-            benchmark="mmlu_pro",
-            model_name=args.model,
-            summary=summary,
-            predictions=predictions,
-            extra={
-                "split": args.mmlu_split,
-                "limit": args.limit,
-                "per_category": category_stats,
-            },
-        )
+                else "MMLU-Pro",
+                checkpoint_path=args.output_dir / (
+                    "mmlu_pro_math.responses.jsonl"
+                    if args.mmlu_categories == ["math"]
+                    else "mmlu_pro.responses.jsonl"
+                ),
+            )
+            summary = summarize_predictions(predictions)
+            category_stats = per_category_accuracy(predictions)
+            print(
+                f"[mmlu_pro] accuracy={summary['accuracy']:.4f} "
+                f"({summary['num_correct']}/{summary['num_examples']})"
+            )
+            save_results(
+                args.output_dir / "mmlu_pro_math.json" if args.mmlu_categories == ["math"] else "mmlu_pro.json" ,
+                benchmark="mmlu_pro",
+                model_name=args.model,
+                summary=summary,
+                predictions=predictions,
+                extra={
+                    "split": args.mmlu_split,
+                    "limit": args.limit,
+                    "per_category": category_stats,
+                },
+            )
+    finally:
+        generator.close()
 
 
 if __name__ == "__main__":

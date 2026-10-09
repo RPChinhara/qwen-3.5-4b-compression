@@ -1,4 +1,4 @@
-"""Shared utilities for Hugging Face instruction-model evaluation."""
+"""Shared utilities for instruction-model evaluation."""
 
 from __future__ import annotations
 
@@ -9,11 +9,16 @@ import sys
 import warnings
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Protocol, Sequence
 
-import torch
+try:
+    from .cache_env import configure_hf_cache
+except ImportError:
+    from cache_env import configure_hf_cache
+
+configure_hf_cache()
+
 from tqdm.auto import tqdm
-from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedModel, PreTrainedTokenizerBase
 
 import warnings
 
@@ -103,6 +108,20 @@ class EvalPrediction:
     metadata: dict[str, Any]
 
 
+class ResponseGenerator(Protocol):
+    def generate_responses(
+        self,
+        prompts: Sequence[str],
+        *,
+        max_new_tokens: int = 4096,
+        temperature: float = 0.0,
+        batch_size: int = 4,
+        show_progress: bool = True,
+        desc: str = "Generating",
+    ) -> list[str]:
+        ...
+
+
 def format_choices(choices: Sequence[str]) -> str:
     lines = []
     for i, choice in enumerate(choices):
@@ -160,7 +179,10 @@ def load_model_and_tokenizer(
     model_name: str = DEFAULT_MODEL,
     dtype: str = "bfloat16",
     device_map: str = "auto",
-) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
+) -> tuple[Any, Any]:
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
     torch_dtype = {
         "bfloat16": torch.bfloat16,
         "float16": torch.float16,
@@ -182,10 +204,9 @@ def load_model_and_tokenizer(
     return model, tokenizer
 
 
-@torch.inference_mode()
 def generate_responses(
-    model: PreTrainedModel,
-    tokenizer: PreTrainedTokenizerBase,
+    model: Any,
+    tokenizer: Any,
     prompts: Sequence[str],
     max_new_tokens: int = 4096,
     temperature: float = 0.0,
@@ -193,45 +214,59 @@ def generate_responses(
     show_progress: bool = True,
     desc: str = "Generating",
 ) -> list[str]:
+    backend_generate = getattr(model, "generate_responses", None)
+    if callable(backend_generate):
+        return backend_generate(
+            prompts,
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
+            batch_size=batch_size,
+            show_progress=show_progress,
+            desc=desc,
+        )
+
+    import torch
+
     responses: list[str] = []
     do_sample = temperature > 0
     pbar = tqdm(total=len(prompts), desc=desc, unit="ex", disable=not show_progress)
 
     try:
-        for start in range(0, len(prompts), batch_size):
-            batch_prompts = prompts[start : start + batch_size]
-            chat_texts = [
-                tokenizer.apply_chat_template(
-                    [{"role": "user", "content": prompt}],
-                    tokenize=False,
-                    add_generation_prompt=True,
+        with torch.inference_mode():
+            for start in range(0, len(prompts), batch_size):
+                batch_prompts = prompts[start : start + batch_size]
+                chat_texts = [
+                    tokenizer.apply_chat_template(
+                        [{"role": "user", "content": prompt}],
+                        tokenize=False,
+                        add_generation_prompt=True,
+                    )
+                    for prompt in batch_prompts
+                ]
+                inputs = tokenizer(
+                    chat_texts,
+                    return_tensors="pt",
+                    padding=True,
+                    truncation=False,
                 )
-                for prompt in batch_prompts
-            ]
-            inputs = tokenizer(
-                chat_texts,
-                return_tensors="pt",
-                padding=True,
-                truncation=False,
-            )
-            inputs = {k: v.to(model.device) for k, v in inputs.items()}
+                inputs = {k: v.to(model.device) for k, v in inputs.items()}
 
-            gen_kwargs: dict[str, Any] = {
-                "max_new_tokens": max_new_tokens,
-                "pad_token_id": tokenizer.pad_token_id,
-                "eos_token_id": tokenizer.eos_token_id,
-                "do_sample": do_sample,
-            }
-            if do_sample:
-                gen_kwargs["temperature"] = temperature
+                gen_kwargs: dict[str, Any] = {
+                    "max_new_tokens": max_new_tokens,
+                    "pad_token_id": tokenizer.pad_token_id,
+                    "eos_token_id": tokenizer.eos_token_id,
+                    "do_sample": do_sample,
+                }
+                if do_sample:
+                    gen_kwargs["temperature"] = temperature
 
-            outputs = model.generate(**inputs, **gen_kwargs)
-            prompt_lens = inputs["attention_mask"].sum(dim=1).tolist()
-            for i, output in enumerate(outputs):
-                generated = output[int(prompt_lens[i]) :]
-                text = tokenizer.decode(generated, skip_special_tokens=True)
-                responses.append(text)
-            pbar.update(len(batch_prompts))
+                outputs = model.generate(**inputs, **gen_kwargs)
+                prompt_lens = inputs["attention_mask"].sum(dim=1).tolist()
+                for i, output in enumerate(outputs):
+                    generated = output[int(prompt_lens[i]) :]
+                    text = tokenizer.decode(generated, skip_special_tokens=True)
+                    responses.append(text)
+                pbar.update(len(batch_prompts))
     finally:
         pbar.close()
 
@@ -282,8 +317,8 @@ def append_prediction_checkpoint(
 
 def run_multiple_choice_eval(
     examples: Sequence[EvalExample],
-    model: PreTrainedModel,
-    tokenizer: PreTrainedTokenizerBase,
+    model: Any,
+    tokenizer: Any,
     *,
     max_new_tokens: int = 4096,
     temperature: float = 0.0,
@@ -313,8 +348,13 @@ def run_multiple_choice_eval(
     )
 
     try:
-        for start in range(0, len(pending), batch_size):
-            batch_examples = pending[start : start + batch_size]
+        dispatch_batch_size = batch_size
+        backend_batch_size = getattr(model, "dispatch_batch_size", None)
+        if callable(backend_batch_size):
+            dispatch_batch_size = backend_batch_size(batch_size)
+
+        for start in range(0, len(pending), dispatch_batch_size):
+            batch_examples = pending[start : start + dispatch_batch_size]
             batch_prompts = [
                 example.prompt
                 for example in batch_examples

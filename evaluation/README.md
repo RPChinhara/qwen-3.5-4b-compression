@@ -1,6 +1,7 @@
 # Evaluation scripts (GPQA Diamond + MMLU-Pro)
 
-Zero-shot generative evaluation of Hugging Face instruction models with a
+Zero-shot generative evaluation of Hugging Face instruction models using vLLM
+for inference, with a
 clear prompt that asks for a boxed choice letter, e.g. `\boxed{A}`.
 
 ## Base model
@@ -87,6 +88,23 @@ B. ...
 Answers are extracted preferentially from `\boxed{X}`, with light fallbacks if
 the model does not follow the format.
 
+## vLLM backend
+
+Evaluation initializes one in-process vLLM engine for the selected model or
+restored checkpoint. The scripts set these defaults before importing vLLM, while
+still allowing externally supplied values to override them:
+
+```text
+MAX_CONCURRENCY=30
+VLLM_GPU_MEMORY_UTILIZATION=0.50
+VLLM_MAX_NUM_SEQS=50
+VLLM_USE_FLASHINFER_SAMPLER=0
+```
+
+`--batch-size` is retained for CLI compatibility. With vLLM, request dispatch is
+capped by `MAX_CONCURRENCY`, and vLLM's scheduler batches those prompts inside
+the single engine according to `VLLM_MAX_NUM_SEQS`.
+
 ## Usage
 
 From the project root (with the project venv activated):
@@ -107,7 +125,7 @@ python evaluation/evaluate_mmlu_pro.py --limit 100 --categories math physics
 # Custom model
 python evaluation/run_eval.py --model Qwen/Qwen3-4B-Instruct-2507 --benchmarks gpqa
 
-# Enable transformers/datasets/HF library logging (off by default)
+# Enable datasets/HF library logging (off by default)
 python evaluation/evaluate_gpqa.py --verbose
 
 # Evaluate a compression submission (compress -> restore -> 10-sample eval)

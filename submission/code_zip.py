@@ -217,6 +217,7 @@ def convert_from_hf_checkpoint(
         recipe = CompressionRecipe.from_default_config()
         recipe.compress(
             model_name=model_name,
+            checkpoint_path=model_name,
             output_path=temporary_checkpoint,
             sparsity=sparsity,
         )

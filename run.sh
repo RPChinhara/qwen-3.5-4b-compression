@@ -10,3 +10,6 @@ uv run python -u -m evaluation.eval_submission \
   --max-new-tokens "$MAX_NEW_TOKENS" \
   --limit "$LIMIT" \
   > logs/eval_submission.log 2>&1
+
+uv run python measure_checkpoints.py \
+  models/latest/compressed/compressed.pt >> logs/eval_submission.log 2>&1

@@ -1,15 +1,26 @@
+#!/bin/bash
+
 LIMIT=100
 MAX_NEW_TOKENS=32000
 SUBMISSION_CODE=submission/code.py
+CZIP_CODE=submission/code_zip.py
+CZIP=False
 
 mkdir -p logs
 
+if [ "$CZIP" = True ]; then
+  SELECTED_CODE="$CZIP_CODE"
+else
+  SELECTED_CODE="$SUBMISSION_CODE"
+fi
+
 uv run python -u -m evaluation.eval_submission \
-  --submission "$SUBMISSION_CODE" \
+  --submission "$SELECTED_CODE" \
   --model Qwen/Qwen3.5-4B \
   --max-new-tokens "$MAX_NEW_TOKENS" \
   --limit "$LIMIT" \
   > logs/eval_submission.log 2>&1
 
-uv run python measure_checkpoints.py \
-  models/latest/compressed/compressed.pt >> logs/eval_submission.log 2>&1
+uv run python measure_checkpoint_size.py \
+  models/latest/compressed/compressed.pt \
+  >> logs/eval_submission.log 2>&1

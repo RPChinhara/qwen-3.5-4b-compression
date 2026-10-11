@@ -60,6 +60,8 @@ class MagnitudePruningStage(CompressionStage):
 
         masks: dict[str, torch.Tensor] = {}
 
+        store_masks = self.config.sparsity > 0.0
+
         parameters = list(model.named_parameters())
 
         LOGGER.info(
@@ -83,8 +85,14 @@ class MagnitudePruningStage(CompressionStage):
                 if not self._is_prunable(tensor):
                     continue
 
-                keep_mask, zeros, newly_pruned = self._prune_tensor(parameter.data)
-                masks[name] = keep_mask
+                if store_masks:
+                    keep_mask, zeros, newly_pruned = self._prune_tensor(
+                        parameter.data
+                    )
+                    masks[name] = keep_mask
+                else:
+                    zeros = int((tensor == 0).sum())
+                    newly_pruned = 0
 
                 prunable_parameters += tensor.numel()
                 zero_parameters += zeros
@@ -95,8 +103,8 @@ class MagnitudePruningStage(CompressionStage):
                     name,
                     zeros / tensor.numel(),
                 )
-
-        context.artifacts[CompressionArtifact.MASKS] = masks
+        if store_masks:
+            context.artifacts[CompressionArtifact.MASKS] = masks
 
         statistics = PruningStatistics(
             total_parameters=total_parameters,

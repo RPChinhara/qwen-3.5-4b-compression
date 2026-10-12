@@ -1,54 +1,54 @@
-W1011 14:34:40.720000 1952677 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
-W1011 14:34:40.738000 1952677 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1011 14:45:11.045000 1959653 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1011 14:45:11.062000 1959653 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
 [submission] Loaded from /home/rudrac/qwen-3.5-4b-compression/submission/code.py
-[1/3] convert_from_hf_checkpoint -> /tmp/eval_submission_hanz06iu/compressed.pt (sparsity=config default)
-[2026-10-11 14:34:41,629] | INFO | submission.compression.recipe | Starting compression recipe
-[2026-10-11 14:34:41,630] | INFO | submission.compression.recipe | Memory before compression recipe: cpu_rss=830.7 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
-[2026-10-11 14:34:41,630] | INFO | submission.compression.recipe | Starting model loading
-[2026-10-11 14:34:41,631] | INFO | submission.compression.recipe | Memory before model loading: cpu_rss=830.7 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
-[2026-10-11 14:34:41,631] | INFO | submission.io.hf | Loading source model: Qwen/Qwen3.5-4B
-[2026-10-11 14:34:50,824] | INFO | submission.compression.recipe | Memory after model loading: cpu_rss=957.0 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
-[2026-10-11 14:34:50,824] | INFO | submission.compression.recipe | Finished model loading in 9.19s
-[2026-10-11 14:34:50,824] | INFO | submission.compression.recipe | Starting magnitude pruning
-[2026-10-11 14:34:50,825] | INFO | submission.compression.recipe | Memory before magnitude pruning: cpu_rss=957.0 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
-[2026-10-11 14:34:50,827] | INFO | submission.compression.magnitude | Magnitude pruning 0.0% sparsity on 426 parameters
-[2026-10-11 14:34:50,960] | INFO | submission.compression.recipe | Memory after magnitude pruning: cpu_rss=1042.6 MiB gpu_allocated=8021.9 MiB gpu_reserved=13490.0 MiB
-[2026-10-11 14:34:50,961] | INFO | submission.compression.recipe | Finished magnitude pruning in 0.14s
-[2026-10-11 14:34:50,961] | INFO | submission.compression.recipe | Starting magnitude transfer learning
-[2026-10-11 14:34:50,961] | INFO | submission.compression.recipe | Memory before magnitude transfer learning: cpu_rss=1042.6 MiB gpu_allocated=8021.9 MiB gpu_reserved=13490.0 MiB
-[2026-10-11 14:34:50,961] | INFO | submission.recovery.transfer_learning | Starting LoRA transfer-learning recovery
-[2026-10-11 14:34:50,961] | INFO | submission.recovery.transfer_learning | Dataset: AI-MO/NuminaMath-1.5
-[2026-10-11 14:34:50,961] | INFO | submission.recovery.transfer_learning | Split: train
-[2026-10-11 14:34:50,961] | INFO | submission.recovery.transfer_learning | Using COMPLETE training dataset
-[2026-10-11 14:34:50,961] | INFO | submission.recovery.transfer_learning | Epochs: 200
-[2026-10-11 14:34:50,961] | INFO | submission.recovery.transfer_learning | Batch size: 4
-[2026-10-11 14:34:50,961] | INFO | submission.recovery.transfer_learning | Max length: 2048
-[2026-10-11 14:34:50,961] | INFO | submission.recovery.transfer_learning | Learning rate: 1.00e-05
-[2026-10-11 14:34:52,926] | INFO | submission.recovery.transfer_learning | Loading complete AI-MO/NuminaMath-1.5 train split...
-[2026-10-11 14:34:55,582] | INFO | submission.recovery.transfer_learning | Loaded 819033 NuminaMath-1.5 examples after validity filtering
-[2026-10-11 14:35:31,937] | INFO | submission.recovery.transfer_learning | Problem type distribution before sampling:
-[2026-10-11 14:35:31,937] | INFO | submission.recovery.transfer_learning |   Algebra                       :  400227 (48.87%)
-[2026-10-11 14:35:31,937] | INFO | submission.recovery.transfer_learning |   Geometry                      :  164306 (20.06%)
-[2026-10-11 14:35:31,937] | INFO | submission.recovery.transfer_learning |   Number Theory                 :   82194 (10.04%)
-[2026-10-11 14:35:31,937] | INFO | submission.recovery.transfer_learning |   Combinatorics                 :   66241 (8.09%)
-[2026-10-11 14:35:31,937] | INFO | submission.recovery.transfer_learning |   Inequalities                  :   35757 (4.37%)
-[2026-10-11 14:35:31,938] | INFO | submission.recovery.transfer_learning |   Logic and Puzzles             :   34122 (4.17%)
-[2026-10-11 14:35:31,938] | INFO | submission.recovery.transfer_learning |   Calculus                      :   25348 (3.09%)
-[2026-10-11 14:35:31,938] | INFO | submission.recovery.transfer_learning |   Other                         :   10838 (1.32%)
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning | Problem type distribution after sampling:
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning |   Algebra                       :   48866 (48.87%)
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning |   Geometry                      :   20061 (20.06%)
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning |   Number Theory                 :   10035 (10.04%)
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning |   Combinatorics                 :    8088 (8.09%)
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning |   Inequalities                  :    4366 (4.37%)
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning |   Logic and Puzzles             :    4166 (4.17%)
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning |   Calculus                      :    3095 (3.09%)
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning |   Other                         :    1323 (1.32%)
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning | Final proportionate dataset: 100000 examples
-[2026-10-11 14:35:38,176] | INFO | submission.recovery.transfer_learning | Loaded 100000 NuminaMath-1.5 training examples after filtering for valid problems and solutions
-[2026-10-11 14:35:38,177] | INFO | submission.recovery.transfer_learning | NuminaMath-1.5 columns: ['problem', 'solution', 'answer', 'problem_type', 'question_type', 'problem_is_valid', 'solution_is_valid', 'source', 'synthetic']
-[2026-10-11 14:35:50,011] | INFO | submission.recovery.transfer_learning | Prepared 100000 complete NuminaMath-1.5 training examples
-[2026-10-11 14:35:50,012] | INFO | submission.recovery.transfer_learning | Attaching LoRA adapters...
+[1/3] convert_from_hf_checkpoint -> /tmp/eval_submission_7tp9xrxm/compressed.pt (sparsity=config default)
+[2026-10-11 14:45:11,845] | INFO | submission.compression.recipe | Starting compression recipe
+[2026-10-11 14:45:11,846] | INFO | submission.compression.recipe | Memory before compression recipe: cpu_rss=830.3 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
+[2026-10-11 14:45:11,846] | INFO | submission.compression.recipe | Starting model loading
+[2026-10-11 14:45:11,847] | INFO | submission.compression.recipe | Memory before model loading: cpu_rss=830.4 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
+[2026-10-11 14:45:11,847] | INFO | submission.io.hf | Loading source model: Qwen/Qwen3.5-4B
+[2026-10-11 14:45:15,992] | INFO | submission.compression.recipe | Memory after model loading: cpu_rss=956.6 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-10-11 14:45:15,992] | INFO | submission.compression.recipe | Finished model loading in 4.14s
+[2026-10-11 14:45:15,993] | INFO | submission.compression.recipe | Starting magnitude pruning
+[2026-10-11 14:45:15,993] | INFO | submission.compression.recipe | Memory before magnitude pruning: cpu_rss=956.6 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-10-11 14:45:15,995] | INFO | submission.compression.magnitude | Magnitude pruning 0.0% sparsity on 426 parameters
+[2026-10-11 14:45:16,128] | INFO | submission.compression.recipe | Memory after magnitude pruning: cpu_rss=1042.2 MiB gpu_allocated=8021.9 MiB gpu_reserved=13490.0 MiB
+[2026-10-11 14:45:16,128] | INFO | submission.compression.recipe | Finished magnitude pruning in 0.13s
+[2026-10-11 14:45:16,128] | INFO | submission.compression.recipe | Starting magnitude transfer learning
+[2026-10-11 14:45:16,128] | INFO | submission.compression.recipe | Memory before magnitude transfer learning: cpu_rss=1042.2 MiB gpu_allocated=8021.9 MiB gpu_reserved=13490.0 MiB
+[2026-10-11 14:45:16,128] | INFO | submission.recovery.transfer_learning | Starting LoRA transfer-learning recovery
+[2026-10-11 14:45:16,128] | INFO | submission.recovery.transfer_learning | Dataset: AI-MO/NuminaMath-1.5
+[2026-10-11 14:45:16,128] | INFO | submission.recovery.transfer_learning | Split: train
+[2026-10-11 14:45:16,128] | INFO | submission.recovery.transfer_learning | Using COMPLETE training dataset
+[2026-10-11 14:45:16,128] | INFO | submission.recovery.transfer_learning | Epochs: 200
+[2026-10-11 14:45:16,128] | INFO | submission.recovery.transfer_learning | Batch size: 4
+[2026-10-11 14:45:16,128] | INFO | submission.recovery.transfer_learning | Max length: 2048
+[2026-10-11 14:45:16,128] | INFO | submission.recovery.transfer_learning | Learning rate: 1.00e-05
+[2026-10-11 14:45:18,144] | INFO | submission.recovery.transfer_learning | Loading complete AI-MO/NuminaMath-1.5 train split...
+[2026-10-11 14:45:27,643] | INFO | submission.recovery.transfer_learning | Loaded 819033 NuminaMath-1.5 examples after validity filtering
+[2026-10-11 14:45:41,804] | INFO | submission.recovery.transfer_learning | Problem type distribution before sampling:
+[2026-10-11 14:45:41,804] | INFO | submission.recovery.transfer_learning |   Algebra                       :  400227 (48.87%)
+[2026-10-11 14:45:41,804] | INFO | submission.recovery.transfer_learning |   Geometry                      :  164306 (20.06%)
+[2026-10-11 14:45:41,804] | INFO | submission.recovery.transfer_learning |   Number Theory                 :   82194 (10.04%)
+[2026-10-11 14:45:41,804] | INFO | submission.recovery.transfer_learning |   Combinatorics                 :   66241 (8.09%)
+[2026-10-11 14:45:41,804] | INFO | submission.recovery.transfer_learning |   Inequalities                  :   35757 (4.37%)
+[2026-10-11 14:45:41,804] | INFO | submission.recovery.transfer_learning |   Logic and Puzzles             :   34122 (4.17%)
+[2026-10-11 14:45:41,804] | INFO | submission.recovery.transfer_learning |   Calculus                      :   25348 (3.09%)
+[2026-10-11 14:45:41,804] | INFO | submission.recovery.transfer_learning |   Other                         :   10838 (1.32%)
+[2026-10-11 14:45:45,232] | INFO | submission.recovery.transfer_learning | Problem type distribution after sampling:
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning |   Algebra                       :   48866 (48.87%)
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning |   Geometry                      :   20061 (20.06%)
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning |   Number Theory                 :   10035 (10.04%)
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning |   Combinatorics                 :    8088 (8.09%)
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning |   Inequalities                  :    4366 (4.37%)
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning |   Logic and Puzzles             :    4166 (4.17%)
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning |   Calculus                      :    3095 (3.09%)
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning |   Other                         :    1323 (1.32%)
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning | Final proportionate dataset: 100000 examples
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning | Loaded 100000 NuminaMath-1.5 training examples after filtering for valid problems and solutions
+[2026-10-11 14:45:45,233] | INFO | submission.recovery.transfer_learning | NuminaMath-1.5 columns: ['problem', 'solution', 'answer', 'problem_type', 'question_type', 'problem_is_valid', 'solution_is_valid', 'source', 'synthetic']
+[2026-10-11 14:45:50,193] | INFO | submission.recovery.transfer_learning | Prepared 100000 complete NuminaMath-1.5 training examples
+[2026-10-11 14:45:50,194] | INFO | submission.recovery.transfer_learning | Attaching LoRA adapters...
 
 INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
 WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
@@ -59,15 +59,526 @@ W1011 14:34:40.738000 1952677 .venv/lib/python3.13/site-packages/torch/utils/_py
 ┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
 │ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
 └─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
-GPT-QModel   : 7.3.2+2ef84ef
+GPT-QModel   : 7.3.2+fb88e78
 Transformers : 5.14.1
 Torch        : 2.13.0+cu130
 Triton       : 3.7.1
-[2026-10-11 14:36:00,222] | INFO | submission.recovery.transfer_learning | LoRA trainable parameters: 84934656 / 4290685952 (1.98%)
-[2026-10-11 14:36:00,222] | INFO | submission.recovery.transfer_learning | LoRA target modules: q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj
-[2026-10-11 14:36:00,223] | INFO | submission.recovery.transfer_learning | LoRA configuration: rank=64 alpha=128 dropout=0.050
-[2026-10-11 14:36:00,237] | INFO | submission.recovery.transfer_learning | Loading LoRA checkpoint: models/temp/transfer_learning/latest.pt
-[2026-10-11 14:36:31,105] | INFO | submission.recovery.transfer_learning | Loaded LoRA checkpoint from epoch 8 | best loss 0.284228 | patience 0/5
-[2026-10-11 14:36:32,081] | INFO | submission.recovery.transfer_learning | Resuming LoRA training from epoch 9
-[2026-10-11 14:36:32,082] | INFO | submission.recovery.transfer_learning | LoRA epoch 9/200
-[2026-10-11 14:36:35,372] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 0/25000 | loss 0.1561
+[2026-10-11 14:45:52,066] | INFO | submission.recovery.transfer_learning | LoRA trainable parameters: 84934656 / 4290685952 (1.98%)
+[2026-10-11 14:45:52,066] | INFO | submission.recovery.transfer_learning | LoRA target modules: q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj
+[2026-10-11 14:45:52,067] | INFO | submission.recovery.transfer_learning | LoRA configuration: rank=64 alpha=128 dropout=0.050
+[2026-10-11 14:45:52,074] | INFO | submission.recovery.transfer_learning | Loading LoRA checkpoint: models/temp/transfer_learning/latest.pt
+[2026-10-11 14:46:45,927] | INFO | submission.recovery.transfer_learning | Loaded LoRA checkpoint from epoch 8 | best loss 0.284228 | patience 0/5
+[2026-10-11 14:46:46,578] | INFO | submission.recovery.transfer_learning | Resuming LoRA training from epoch 9
+[2026-10-11 14:46:46,580] | INFO | submission.recovery.transfer_learning | LoRA epoch 9/200
+[2026-10-11 14:46:50,479] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 0/25000 | loss 0.1561
+[W1011 14:49:00.327927552 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 7459569664 bytes (free: 256114688, total: 101973491712).
+[2026-10-11 14:49:24,059] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 100/25000 | loss 0.1327
+[2026-10-11 14:52:46,586] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 200/25000 | loss 0.2475
+[2026-10-11 14:55:30,490] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 300/25000 | loss 0.4745
+[2026-10-11 14:58:30,660] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 400/25000 | loss 0.1813
+[2026-10-11 15:05:02,341] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 500/25000 | loss 0.1930
+[2026-10-11 15:08:37,147] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 600/25000 | loss 0.1708
+[2026-10-11 15:12:30,250] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 700/25000 | loss 0.1505
+[2026-10-11 15:16:40,691] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 800/25000 | loss 0.3035
+[2026-10-11 15:20:26,322] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 900/25000 | loss 0.1434
+[2026-10-11 15:24:24,981] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 1000/25000 | loss 0.1728
+[2026-10-11 15:28:31,308] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 1100/25000 | loss 0.2518
+[2026-10-11 15:32:22,327] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 1200/25000 | loss 0.1564
+[2026-10-11 15:36:18,677] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 1300/25000 | loss 0.1544
+[2026-10-11 15:40:13,433] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 1400/25000 | loss 0.1004
+[2026-10-11 15:44:15,272] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 1500/25000 | loss 0.2694
+[2026-10-11 15:48:24,238] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 1600/25000 | loss 0.2263
+[2026-10-11 15:52:03,572] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 1700/25000 | loss 0.2915
+[2026-10-11 15:54:41,876] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 1800/25000 | loss 0.3146
+[2026-10-11 15:58:58,650] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 1900/25000 | loss 0.2805
+[2026-10-11 16:02:39,017] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 2000/25000 | loss 0.1867
+[2026-10-11 16:05:52,352] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 2100/25000 | loss 0.2803
+[2026-10-11 16:09:55,855] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 2200/25000 | loss 0.1282
+[2026-10-11 16:14:48,798] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 2300/25000 | loss 0.2814
+[2026-10-11 16:17:54,551] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 2400/25000 | loss 0.2166
+[2026-10-11 16:20:44,805] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 2500/25000 | loss 0.2974
+[2026-10-11 16:24:43,963] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 2600/25000 | loss 0.3224
+[2026-10-11 16:28:16,401] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 2700/25000 | loss 0.1798
+[2026-10-11 16:31:55,639] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 2800/25000 | loss 0.2314
+[2026-10-11 16:35:44,000] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 2900/25000 | loss 0.1577
+[2026-10-11 16:39:13,898] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 3000/25000 | loss 0.1649
+[2026-10-11 16:41:51,177] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 3100/25000 | loss 0.2108
+[2026-10-11 16:44:50,912] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 3200/25000 | loss 0.2776
+[2026-10-11 16:47:24,113] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 3300/25000 | loss 0.1982
+[2026-10-11 16:50:08,704] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 3400/25000 | loss 0.2057
+[2026-10-11 16:52:36,441] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 3500/25000 | loss 0.2355
+[2026-10-11 16:55:09,291] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 3600/25000 | loss 0.4994
+[2026-10-11 16:58:03,115] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 3700/25000 | loss 0.1922
+[2026-10-11 17:01:06,925] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 3800/25000 | loss 0.3046
+[2026-10-11 17:03:48,315] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 3900/25000 | loss 0.1563
+[2026-10-11 17:06:15,237] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 4000/25000 | loss 0.2736
+[2026-10-11 17:09:02,567] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 4100/25000 | loss 0.3212
+[2026-10-11 17:14:27,466] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 4200/25000 | loss 0.1439
+[2026-10-11 17:18:49,483] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 4300/25000 | loss 0.1588
+[2026-10-11 17:23:14,205] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 4400/25000 | loss 0.2329
+[2026-10-11 17:27:48,679] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 4500/25000 | loss 0.3289
+[2026-10-11 17:31:57,718] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 4600/25000 | loss 0.1331
+[2026-10-11 17:34:33,188] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 4700/25000 | loss 0.2226
+[2026-10-11 17:37:25,565] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 4800/25000 | loss 0.2918
+[2026-10-11 17:40:04,548] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 4900/25000 | loss 0.2262
+[2026-10-11 17:42:44,973] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 5000/25000 | loss 0.2156
+[2026-10-11 17:45:29,676] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 5100/25000 | loss 0.3547
+[2026-10-11 17:48:08,440] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 5200/25000 | loss 0.2209
+[2026-10-11 17:50:43,197] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 5300/25000 | loss 0.1647
+[2026-10-11 17:53:32,277] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 5400/25000 | loss 0.2376
+[2026-10-11 17:56:08,312] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 5500/25000 | loss 0.2446
+[2026-10-11 17:58:47,377] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 5600/25000 | loss 0.2013
+[2026-10-11 18:01:27,555] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 5700/25000 | loss 0.1904
+[2026-10-11 18:04:09,800] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 5800/25000 | loss 0.1178
+[2026-10-11 18:06:47,723] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 5900/25000 | loss 0.2697
+[2026-10-11 18:09:34,184] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 6000/25000 | loss 0.1604
+[2026-10-11 18:12:20,988] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 6100/25000 | loss 0.1411
+[2026-10-11 18:14:47,193] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 6200/25000 | loss 0.1947
+[2026-10-11 18:17:26,470] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 6300/25000 | loss 0.2608
+[2026-10-11 18:20:19,743] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 6400/25000 | loss 0.5765
+[2026-10-11 18:23:00,794] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 6500/25000 | loss 0.2587
+[2026-10-11 18:25:30,693] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 6600/25000 | loss 0.3956
+[2026-10-11 18:28:01,088] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 6700/25000 | loss 0.4093
+[2026-10-11 18:30:40,705] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 6800/25000 | loss 0.5082
+[2026-10-11 18:33:17,908] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 6900/25000 | loss 0.2861
+[2026-10-11 18:35:57,164] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 7000/25000 | loss 0.3254
+[2026-10-11 18:38:34,566] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 7100/25000 | loss 0.2423
+[2026-10-11 18:41:06,741] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 7200/25000 | loss 0.2352
+[2026-10-11 18:43:46,176] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 7300/25000 | loss 0.1433
+[2026-10-11 18:46:16,367] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 7400/25000 | loss 0.1897
+[2026-10-11 18:48:58,143] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 7500/25000 | loss 0.2171
+[2026-10-11 18:51:29,275] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 7600/25000 | loss 0.4610
+[2026-10-11 18:54:21,143] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 7700/25000 | loss 0.2139
+[2026-10-11 18:57:09,516] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 7800/25000 | loss 0.4197
+[2026-10-11 18:59:53,775] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 7900/25000 | loss 0.4671
+[2026-10-11 19:02:16,954] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 8000/25000 | loss 0.2487
+[2026-10-11 19:04:49,836] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 8100/25000 | loss 0.1861
+[2026-10-11 19:07:44,852] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 8200/25000 | loss 0.2627
+[2026-10-11 19:10:20,927] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 8300/25000 | loss 0.2191
+[2026-10-11 19:13:03,728] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 8400/25000 | loss 0.2269
+[2026-10-11 19:15:49,933] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 8500/25000 | loss 0.2944
+[2026-10-11 19:18:28,103] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 8600/25000 | loss 0.3178
+[2026-10-11 19:21:14,644] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 8700/25000 | loss 0.3403
+[2026-10-11 19:23:48,652] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 8800/25000 | loss 0.3610
+[2026-10-11 19:26:32,230] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 8900/25000 | loss 0.1541
+[2026-10-11 19:29:10,670] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 9000/25000 | loss 0.4292
+[2026-10-11 19:31:47,524] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 9100/25000 | loss 0.1855
+[2026-10-11 19:34:35,640] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 9200/25000 | loss 0.2903
+[2026-10-11 19:37:13,321] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 9300/25000 | loss 0.1527
+[2026-10-11 19:39:53,582] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 9400/25000 | loss 0.3629
+[2026-10-11 19:42:33,742] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 9500/25000 | loss 0.2467
+[2026-10-11 19:45:25,746] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 9600/25000 | loss 0.3384
+[2026-10-11 19:48:02,839] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 9700/25000 | loss 0.4356
+[2026-10-11 19:50:38,595] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 9800/25000 | loss 0.3107
+[2026-10-11 19:53:21,089] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 9900/25000 | loss 0.2134
+[2026-10-11 19:56:03,174] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 10000/25000 | loss 0.1784
+[2026-10-11 19:59:23,416] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 10100/25000 | loss 0.1935
+[2026-10-11 20:03:00,681] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 10200/25000 | loss 0.1547
+[2026-10-11 20:05:35,098] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 10300/25000 | loss 0.3415
+[2026-10-11 20:08:02,409] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 10400/25000 | loss 0.3859
+[2026-10-11 20:10:43,648] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 10500/25000 | loss 0.2929
+[2026-10-11 20:13:31,211] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 10600/25000 | loss 0.2124
+[2026-10-11 20:16:58,578] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 10700/25000 | loss 0.2648
+[2026-10-11 20:19:23,662] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 10800/25000 | loss 0.2212
+[2026-10-11 20:22:02,551] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 10900/25000 | loss 0.2703
+[2026-10-11 20:24:51,964] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 11000/25000 | loss 0.2566
+[2026-10-11 20:27:33,050] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 11100/25000 | loss 0.2693
+[2026-10-11 20:30:16,896] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 11200/25000 | loss 0.1298
+[2026-10-11 20:32:53,938] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 11300/25000 | loss 0.3659
+[2026-10-11 20:35:33,678] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 11400/25000 | loss 0.2662
+[2026-10-11 20:38:17,946] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 11500/25000 | loss 0.1376
+[2026-10-11 20:41:01,528] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 11600/25000 | loss 0.1902
+[2026-10-11 20:43:42,144] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 11700/25000 | loss 0.2668
+[2026-10-11 20:46:20,173] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 11800/25000 | loss 0.2326
+[2026-10-11 20:48:52,797] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 11900/25000 | loss 0.4432
+[2026-10-11 20:51:36,943] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 12000/25000 | loss 0.2844
+[2026-10-11 20:54:17,200] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 12100/25000 | loss 0.1376
+[2026-10-11 20:56:57,678] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 12200/25000 | loss 0.3169
+[2026-10-11 20:59:30,310] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 12300/25000 | loss 0.2905
+[2026-10-11 21:02:12,170] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 12400/25000 | loss 0.1973
+[2026-10-11 21:05:02,422] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 12500/25000 | loss 0.3509
+[2026-10-11 21:07:50,438] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 12600/25000 | loss 0.2237
+[2026-10-11 21:10:58,983] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 12700/25000 | loss 0.2955
+[2026-10-11 21:13:42,097] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 12800/25000 | loss 0.2144
+[2026-10-11 21:16:22,125] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 12900/25000 | loss 0.2113
+[2026-10-11 21:19:04,234] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 13000/25000 | loss 0.3884
+[2026-10-11 21:21:43,584] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 13100/25000 | loss 0.1317
+[2026-10-11 21:24:19,930] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 13200/25000 | loss 0.4043
+[2026-10-11 21:27:00,488] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 13300/25000 | loss 0.3332
+[2026-10-11 21:29:43,078] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 13400/25000 | loss 0.2079
+[2026-10-11 21:32:24,246] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 13500/25000 | loss 0.2049
+[2026-10-11 21:34:58,544] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 13600/25000 | loss 0.2554
+[2026-10-11 21:37:42,414] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 13700/25000 | loss 0.3155
+[2026-10-11 21:40:33,134] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 13800/25000 | loss 0.3123
+[2026-10-11 21:44:00,752] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 13900/25000 | loss 0.2004
+[2026-10-11 21:47:01,336] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 14000/25000 | loss 0.2090
+[2026-10-11 21:50:55,126] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 14100/25000 | loss 0.2756
+[2026-10-11 21:54:31,911] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 14200/25000 | loss 0.2363
+[2026-10-11 21:57:54,368] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 14300/25000 | loss 0.2195
+[2026-10-11 22:01:20,896] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 14400/25000 | loss 0.2004
+[2026-10-11 22:04:34,956] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 14500/25000 | loss 0.2712
+[2026-10-11 22:07:24,335] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 14600/25000 | loss 0.2155
+[2026-10-11 22:10:05,867] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 14700/25000 | loss 0.2053
+[2026-10-11 22:12:37,380] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 14800/25000 | loss 0.2825
+[2026-10-11 22:15:17,142] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 14900/25000 | loss 0.4122
+[2026-10-11 22:17:55,956] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 15000/25000 | loss 0.2005
+[2026-10-11 22:20:32,078] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 15100/25000 | loss 0.3471
+[2026-10-11 22:23:01,179] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 15200/25000 | loss 0.1075
+[2026-10-11 22:25:51,064] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 15300/25000 | loss 0.2353
+[2026-10-11 22:28:27,619] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 15400/25000 | loss 0.2880
+[2026-10-11 22:31:08,254] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 15500/25000 | loss 0.2401
+[2026-10-11 22:33:59,734] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 15600/25000 | loss 0.1855
+[2026-10-11 22:36:37,953] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 15700/25000 | loss 0.1987
+[2026-10-11 22:38:59,886] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 15800/25000 | loss 0.2177
+[2026-10-11 22:41:27,607] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 15900/25000 | loss 0.2833
+[2026-10-11 22:43:57,332] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 16000/25000 | loss 0.3796
+[2026-10-11 22:46:35,833] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 16100/25000 | loss 0.2839
+[2026-10-11 22:49:01,777] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 16200/25000 | loss 0.3921
+[2026-10-11 22:51:33,451] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 16300/25000 | loss 0.2488
+[2026-10-11 22:54:14,122] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 16400/25000 | loss 0.2666
+[2026-10-11 22:56:49,418] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 16500/25000 | loss 0.2132
+[2026-10-11 22:59:21,129] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 16600/25000 | loss 0.2139
+[2026-10-11 23:01:55,136] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 16700/25000 | loss 0.3625
+[2026-10-11 23:04:28,691] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 16800/25000 | loss 0.2035
+[2026-10-11 23:07:03,523] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 16900/25000 | loss 0.5435
+[2026-10-11 23:09:31,229] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 17000/25000 | loss 0.2774
+[2026-10-11 23:12:03,647] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 17100/25000 | loss 0.2120
+[2026-10-11 23:14:24,130] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 17200/25000 | loss 0.3422
+[2026-10-11 23:17:01,469] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 17300/25000 | loss 0.1580
+[2026-10-11 23:19:36,488] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 17400/25000 | loss 0.1611
+[2026-10-11 23:22:11,541] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 17500/25000 | loss 0.2356
+[2026-10-11 23:24:32,426] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 17600/25000 | loss 0.2219
+[2026-10-11 23:27:28,507] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 17700/25000 | loss 0.2555
+[2026-10-11 23:30:00,070] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 17800/25000 | loss 0.1966
+[2026-10-11 23:32:40,716] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 17900/25000 | loss 0.1297
+[2026-10-11 23:35:27,377] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 18000/25000 | loss 0.3243
+[2026-10-11 23:38:05,286] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 18100/25000 | loss 0.2571
+[2026-10-11 23:40:42,484] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 18200/25000 | loss 0.2303
+[2026-10-11 23:43:09,648] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 18300/25000 | loss 0.2322
+[2026-10-11 23:45:45,908] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 18400/25000 | loss 0.3230
+[2026-10-11 23:48:27,052] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 18500/25000 | loss 0.2520
+[2026-10-11 23:51:03,679] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 18600/25000 | loss 0.2392
+[2026-10-11 23:53:30,785] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 18700/25000 | loss 0.2755
+[2026-10-11 23:56:08,403] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 18800/25000 | loss 0.3064
+[2026-10-11 23:58:43,500] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 18900/25000 | loss 0.3045
+[2026-10-12 00:01:09,396] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 19000/25000 | loss 0.4076
+[2026-10-12 00:03:45,998] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 19100/25000 | loss 0.1713
+[2026-10-12 00:06:24,469] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 19200/25000 | loss 0.3150
+[2026-10-12 00:09:12,115] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 19300/25000 | loss 0.1991
+[2026-10-12 00:11:54,474] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 19400/25000 | loss 0.5201
+[2026-10-12 00:14:23,328] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 19500/25000 | loss 0.3156
+[2026-10-12 00:17:03,829] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 19600/25000 | loss 0.2416
+[2026-10-12 00:19:45,134] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 19700/25000 | loss 0.3918
+[2026-10-12 00:22:25,965] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 19800/25000 | loss 0.3002
+[2026-10-12 00:25:15,927] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 19900/25000 | loss 0.3466
+[2026-10-12 00:28:16,017] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 20000/25000 | loss 0.1635
+[2026-10-12 00:31:14,128] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 20100/25000 | loss 0.2725
+[2026-10-12 00:33:52,361] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 20200/25000 | loss 0.4194
+[2026-10-12 00:36:21,635] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 20300/25000 | loss 0.2079
+[2026-10-12 00:38:58,518] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 20400/25000 | loss 0.2221
+[2026-10-12 00:41:42,223] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 20500/25000 | loss 0.3285
+[2026-10-12 00:44:19,879] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 20600/25000 | loss 0.3814
+[2026-10-12 00:47:03,470] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 20700/25000 | loss 0.4226
+[2026-10-12 00:49:42,806] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 20800/25000 | loss 0.1739
+[2026-10-12 00:52:18,278] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 20900/25000 | loss 0.3072
+[2026-10-12 00:54:49,977] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 21000/25000 | loss 0.1697
+[2026-10-12 00:57:27,407] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 21100/25000 | loss 0.2437
+[2026-10-12 00:59:59,647] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 21200/25000 | loss 0.2497
+[2026-10-12 01:02:43,608] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 21300/25000 | loss 0.2931
+[2026-10-12 01:05:25,664] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 21400/25000 | loss 0.2505
+[2026-10-12 01:08:00,902] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 21500/25000 | loss 0.2012
+[2026-10-12 01:10:23,140] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 21600/25000 | loss 0.3483
+[2026-10-12 01:13:02,227] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 21700/25000 | loss 0.1879
+[2026-10-12 01:15:43,736] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 21800/25000 | loss 0.2767
+[2026-10-12 01:18:31,801] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 21900/25000 | loss 0.2297
+[2026-10-12 01:21:00,739] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 22000/25000 | loss 0.3032
+[2026-10-12 01:23:55,426] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 22100/25000 | loss 0.2117
+[2026-10-12 01:26:47,988] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 22200/25000 | loss 0.2812
+[2026-10-12 01:29:34,740] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 22300/25000 | loss 0.2499
+[2026-10-12 01:32:14,040] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 22400/25000 | loss 0.3648
+[2026-10-12 01:34:53,648] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 22500/25000 | loss 0.2300
+[2026-10-12 01:37:37,129] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 22600/25000 | loss 0.2395
+[2026-10-12 01:40:16,860] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 22700/25000 | loss 0.1991
+[2026-10-12 01:43:04,923] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 22800/25000 | loss 0.4095
+[2026-10-12 01:46:02,520] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 22900/25000 | loss 0.3596
+[2026-10-12 01:48:47,600] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 23000/25000 | loss 0.2538
+[2026-10-12 01:51:36,021] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 23100/25000 | loss 0.1920
+[2026-10-12 01:54:30,817] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 23200/25000 | loss 0.1855
+[2026-10-12 01:57:00,419] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 23300/25000 | loss 0.1506
+[2026-10-12 01:59:40,728] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 23400/25000 | loss 0.2520
+[2026-10-12 02:02:17,727] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 23500/25000 | loss 0.1586
+[2026-10-12 02:04:50,489] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 23600/25000 | loss 0.1796
+[2026-10-12 02:07:32,415] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 23700/25000 | loss 0.2750
+[2026-10-12 02:10:05,909] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 23800/25000 | loss 0.4039
+[2026-10-12 02:12:41,826] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 23900/25000 | loss 0.3692
+[2026-10-12 02:15:18,370] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 24000/25000 | loss 0.3444
+[2026-10-12 02:17:53,742] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 24100/25000 | loss 0.3620
+[2026-10-12 02:20:29,186] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 24200/25000 | loss 0.2991
+[2026-10-12 02:23:04,489] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 24300/25000 | loss 0.2502
+[2026-10-12 02:25:32,475] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 24400/25000 | loss 0.3131
+[2026-10-12 02:28:03,298] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 24500/25000 | loss 0.1337
+[2026-10-12 02:30:48,199] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 24600/25000 | loss 0.3541
+[2026-10-12 02:33:24,199] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 24700/25000 | loss 0.2899
+[2026-10-12 02:36:02,125] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 24800/25000 | loss 0.3834
+[2026-10-12 02:38:52,307] | INFO | submission.recovery.transfer_learning | Epoch 9 | step 24900/25000 | loss 0.3645
+[2026-10-12 02:41:19,553] | INFO | submission.recovery.transfer_learning | LoRA epoch 9 complete | mean loss 0.257644
+[2026-10-12 02:41:19,553] | INFO | submission.recovery.transfer_learning | New best LoRA loss: 0.257644
+[2026-10-12 02:43:19,084] | INFO | submission.recovery.transfer_learning | Saved LoRA checkpoint: models/temp/transfer_learning/best.pt
+[2026-10-12 02:44:55,772] | INFO | submission.recovery.transfer_learning | Saved LoRA checkpoint: models/temp/transfer_learning/latest.pt
+[2026-10-12 02:44:55,777] | INFO | submission.recovery.transfer_learning | LoRA epoch 10/200
+[2026-10-12 02:44:57,490] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 0/25000 | loss 0.1358
+[2026-10-12 02:47:30,628] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 100/25000 | loss 0.2674
+[2026-10-12 02:50:11,292] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 200/25000 | loss 0.2767
+[2026-10-12 02:52:38,724] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 300/25000 | loss 0.2369
+[2026-10-12 02:55:21,786] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 400/25000 | loss 0.2402
+[2026-10-12 02:57:54,317] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 500/25000 | loss 0.3442
+[2026-10-12 03:00:27,814] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 600/25000 | loss 0.3603
+[2026-10-12 03:02:57,420] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 700/25000 | loss 0.1448
+[2026-10-12 03:05:23,573] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 800/25000 | loss 0.1246
+[2026-10-12 03:07:49,425] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 900/25000 | loss 0.2476
+[2026-10-12 03:10:16,518] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 1000/25000 | loss 0.1715
+[2026-10-12 03:12:44,089] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 1100/25000 | loss 0.1933
+[2026-10-12 03:15:26,584] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 1200/25000 | loss 0.3873
+[2026-10-12 03:17:53,229] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 1300/25000 | loss 0.2011
+[2026-10-12 03:20:38,398] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 1400/25000 | loss 0.2355
+[2026-10-12 03:23:12,862] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 1500/25000 | loss 0.1209
+[2026-10-12 03:25:40,611] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 1600/25000 | loss 0.1522
+[2026-10-12 03:28:09,675] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 1700/25000 | loss 0.3368
+[2026-10-12 03:30:44,891] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 1800/25000 | loss 0.1557
+[2026-10-12 03:33:16,206] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 1900/25000 | loss 0.1631
+[2026-10-12 03:35:40,930] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 2000/25000 | loss 0.1436
+[2026-10-12 03:38:10,926] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 2100/25000 | loss 0.2328
+[2026-10-12 03:40:42,048] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 2200/25000 | loss 0.1970
+[2026-10-12 03:43:16,060] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 2300/25000 | loss 0.1743
+[2026-10-12 03:45:41,882] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 2400/25000 | loss 0.2897
+[2026-10-12 03:48:28,047] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 2500/25000 | loss 0.4259
+[2026-10-12 03:51:07,692] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 2600/25000 | loss 0.1930
+[2026-10-12 03:53:46,226] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 2700/25000 | loss 0.3613
+[2026-10-12 03:56:17,592] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 2800/25000 | loss 0.1361
+[2026-10-12 03:58:50,907] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 2900/25000 | loss 0.1611
+[2026-10-12 04:01:44,987] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 3000/25000 | loss 0.2129
+[2026-10-12 04:04:21,265] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 3100/25000 | loss 0.1593
+[2026-10-12 04:06:50,988] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 3200/25000 | loss 0.1618
+[2026-10-12 04:09:21,196] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 3300/25000 | loss 0.1441
+[2026-10-12 04:12:03,880] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 3400/25000 | loss 0.1958
+[2026-10-12 04:14:42,279] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 3500/25000 | loss 0.2251
+[2026-10-12 04:17:10,791] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 3600/25000 | loss 0.1646
+[2026-10-12 04:19:54,378] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 3700/25000 | loss 0.1420
+[2026-10-12 04:22:32,144] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 3800/25000 | loss 0.3755
+[2026-10-12 04:25:12,043] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 3900/25000 | loss 0.1312
+[2026-10-12 04:28:00,080] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 4000/25000 | loss 0.2712
+[2026-10-12 04:30:52,534] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 4100/25000 | loss 0.2065
+[2026-10-12 04:33:29,807] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 4200/25000 | loss 0.2192
+[2026-10-12 04:36:09,702] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 4300/25000 | loss 0.1389
+[2026-10-12 04:38:55,649] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 4400/25000 | loss 0.1765
+[2026-10-12 04:41:33,466] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 4500/25000 | loss 0.3932
+[2026-10-12 04:44:12,233] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 4600/25000 | loss 0.2624
+[2026-10-12 04:46:49,783] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 4700/25000 | loss 0.4565
+[2026-10-12 04:49:15,180] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 4800/25000 | loss 0.3480
+[2026-10-12 04:52:00,921] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 4900/25000 | loss 0.3522
+[2026-10-12 04:54:34,878] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 5000/25000 | loss 0.2282
+[2026-10-12 04:57:22,025] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 5100/25000 | loss 0.3612
+[2026-10-12 05:00:07,243] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 5200/25000 | loss 0.2176
+[2026-10-12 05:02:42,308] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 5300/25000 | loss 0.2002
+[2026-10-12 05:05:19,412] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 5400/25000 | loss 0.2826
+[2026-10-12 05:08:06,606] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 5500/25000 | loss 0.1775
+[2026-10-12 05:10:49,262] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 5600/25000 | loss 0.1658
+[2026-10-12 05:13:22,558] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 5700/25000 | loss 0.2533
+[2026-10-12 05:16:02,296] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 5800/25000 | loss 0.4098
+[2026-10-12 05:18:47,913] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 5900/25000 | loss 0.1278
+[2026-10-12 05:21:21,275] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 6000/25000 | loss 0.2233
+[2026-10-12 05:23:59,865] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 6100/25000 | loss 0.1910
+[2026-10-12 05:26:38,183] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 6200/25000 | loss 0.3514
+[2026-10-12 05:29:12,974] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 6300/25000 | loss 0.3778
+[2026-10-12 05:31:43,271] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 6400/25000 | loss 0.1711
+[2026-10-12 05:34:16,446] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 6500/25000 | loss 0.2497
+[2026-10-12 05:36:59,425] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 6600/25000 | loss 0.1114
+[2026-10-12 05:39:51,739] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 6700/25000 | loss 0.2962
+[2026-10-12 05:42:41,492] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 6800/25000 | loss 0.1953
+[2026-10-12 05:45:25,547] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 6900/25000 | loss 0.2825
+[2026-10-12 05:47:53,474] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 7000/25000 | loss 0.2357
+[2026-10-12 05:50:28,714] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 7100/25000 | loss 0.1477
+[2026-10-12 05:53:01,126] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 7200/25000 | loss 0.1758
+[2026-10-12 05:55:35,041] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 7300/25000 | loss 0.2564
+[2026-10-12 05:58:13,774] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 7400/25000 | loss 0.2321
+[2026-10-12 06:00:45,677] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 7500/25000 | loss 0.1664
+[2026-10-12 06:03:29,561] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 7600/25000 | loss 0.2788
+[2026-10-12 06:06:04,749] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 7700/25000 | loss 0.3911
+[2026-10-12 06:08:41,071] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 7800/25000 | loss 0.1323
+[2026-10-12 06:11:11,165] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 7900/25000 | loss 0.2640
+[2026-10-12 06:13:45,434] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 8000/25000 | loss 0.2553
+[2026-10-12 06:16:27,671] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 8100/25000 | loss 0.2753
+[2026-10-12 06:19:17,695] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 8200/25000 | loss 0.2283
+[2026-10-12 06:21:51,744] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 8300/25000 | loss 0.2202
+[2026-10-12 06:24:35,659] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 8400/25000 | loss 0.2685
+[2026-10-12 06:27:14,247] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 8500/25000 | loss 0.1753
+[2026-10-12 06:29:51,078] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 8600/25000 | loss 0.2303
+[2026-10-12 06:32:39,809] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 8700/25000 | loss 0.1659
+[2026-10-12 06:35:11,448] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 8800/25000 | loss 0.3174
+[2026-10-12 06:37:45,339] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 8900/25000 | loss 0.1192
+[2026-10-12 06:40:22,871] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 9000/25000 | loss 0.1530
+[2026-10-12 06:43:08,524] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 9100/25000 | loss 0.2238
+[2026-10-12 06:45:47,766] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 9200/25000 | loss 0.1833
+[2026-10-12 06:48:13,091] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 9300/25000 | loss 0.1824
+[2026-10-12 06:50:46,805] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 9400/25000 | loss 0.1715
+[2026-10-12 06:53:31,665] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 9500/25000 | loss 0.1735
+[2026-10-12 06:56:07,425] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 9600/25000 | loss 0.1941
+[2026-10-12 06:58:38,972] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 9700/25000 | loss 0.2954
+[2026-10-12 07:01:09,597] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 9800/25000 | loss 0.2110
+[2026-10-12 07:03:40,293] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 9900/25000 | loss 0.2153
+[2026-10-12 07:06:23,001] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 10000/25000 | loss 0.1423
+[2026-10-12 07:09:10,536] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 10100/25000 | loss 0.2426
+[2026-10-12 07:11:52,488] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 10200/25000 | loss 0.1705
+[2026-10-12 07:14:35,811] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 10300/25000 | loss 0.3393
+[2026-10-12 07:17:11,105] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 10400/25000 | loss 0.2907
+[2026-10-12 07:19:50,523] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 10500/25000 | loss 0.2562
+[2026-10-12 07:22:19,299] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 10600/25000 | loss 0.1412
+[2026-10-12 07:25:06,254] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 10700/25000 | loss 0.2975
+[2026-10-12 07:27:40,024] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 10800/25000 | loss 0.2245
+[2026-10-12 07:30:33,652] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 10900/25000 | loss 0.1425
+[2026-10-12 07:33:23,680] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 11000/25000 | loss 0.2103
+[2026-10-12 07:36:05,053] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 11100/25000 | loss 0.2063
+[2026-10-12 07:38:44,486] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 11200/25000 | loss 0.1705
+[2026-10-12 07:41:34,746] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 11300/25000 | loss 0.1250
+[2026-10-12 07:44:12,828] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 11400/25000 | loss 0.2488
+[2026-10-12 07:46:52,240] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 11500/25000 | loss 0.1641
+[2026-10-12 07:49:36,097] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 11600/25000 | loss 0.3155
+[2026-10-12 07:51:58,589] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 11700/25000 | loss 0.2678
+[2026-10-12 07:54:54,826] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 11800/25000 | loss 0.1677
+[2026-10-12 07:57:35,189] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 11900/25000 | loss 0.1939
+[2026-10-12 08:00:08,786] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 12000/25000 | loss 0.2093
+[2026-10-12 08:02:36,029] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 12100/25000 | loss 0.1362
+[2026-10-12 08:05:17,492] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 12200/25000 | loss 0.2288
+[2026-10-12 08:07:53,371] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 12300/25000 | loss 0.4058
+[2026-10-12 08:10:27,702] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 12400/25000 | loss 0.2390
+[2026-10-12 08:13:12,554] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 12500/25000 | loss 0.2065
+[2026-10-12 08:15:45,992] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 12600/25000 | loss 0.2516
+[2026-10-12 08:18:16,475] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 12700/25000 | loss 0.2302
+[2026-10-12 08:20:47,417] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 12800/25000 | loss 0.3207
+[2026-10-12 08:23:23,958] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 12900/25000 | loss 0.2389
+[2026-10-12 08:26:13,699] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 13000/25000 | loss 0.5665
+[2026-10-12 08:28:45,387] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 13100/25000 | loss 0.1495
+[2026-10-12 08:31:19,471] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 13200/25000 | loss 0.2717
+[2026-10-12 08:33:50,854] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 13300/25000 | loss 0.2597
+[2026-10-12 08:36:28,539] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 13400/25000 | loss 0.2718
+[2026-10-12 08:39:01,233] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 13500/25000 | loss 0.2370
+[2026-10-12 08:41:32,576] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 13600/25000 | loss 0.2236
+[2026-10-12 08:44:10,766] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 13700/25000 | loss 0.2511
+[2026-10-12 08:46:39,052] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 13800/25000 | loss 0.3114
+[2026-10-12 08:49:06,344] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 13900/25000 | loss 0.2496
+[2026-10-12 08:51:35,299] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 14000/25000 | loss 0.2120
+[2026-10-12 08:54:14,379] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 14100/25000 | loss 0.3171
+[2026-10-12 08:56:56,540] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 14200/25000 | loss 0.3591
+[2026-10-12 08:59:48,450] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 14300/25000 | loss 0.3127
+[2026-10-12 09:02:25,406] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 14400/25000 | loss 0.1264
+[2026-10-12 09:05:04,339] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 14500/25000 | loss 0.2574
+[2026-10-12 09:07:32,671] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 14600/25000 | loss 0.2164
+[2026-10-12 09:10:14,293] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 14700/25000 | loss 0.2224
+[2026-10-12 09:12:48,420] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 14800/25000 | loss 0.1869
+[2026-10-12 09:15:20,894] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 14900/25000 | loss 0.0777
+[2026-10-12 09:17:58,609] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 15000/25000 | loss 0.1865
+[2026-10-12 09:20:55,086] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 15100/25000 | loss 0.3747
+[2026-10-12 09:24:19,813] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 15200/25000 | loss 0.2021
+[2026-10-12 09:27:02,270] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 15300/25000 | loss 0.2135
+[2026-10-12 09:30:33,539] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 15400/25000 | loss 0.1485
+[2026-10-12 09:33:28,311] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 15500/25000 | loss 0.1768
+[2026-10-12 09:36:08,941] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 15600/25000 | loss 0.2002
+[2026-10-12 09:38:51,072] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 15700/25000 | loss 0.1216
+[2026-10-12 09:41:30,615] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 15800/25000 | loss 0.2269
+[2026-10-12 09:44:06,036] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 15900/25000 | loss 0.2080
+[2026-10-12 09:46:54,267] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 16000/25000 | loss 0.2329
+[2026-10-12 09:49:57,994] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 16100/25000 | loss 0.2534
+[2026-10-12 09:52:42,365] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 16200/25000 | loss 0.1248
+[2026-10-12 09:55:33,291] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 16300/25000 | loss 0.2036
+[2026-10-12 09:58:19,776] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 16400/25000 | loss 0.2603
+[2026-10-12 10:01:17,403] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 16500/25000 | loss 0.2442
+[2026-10-12 10:03:57,749] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 16600/25000 | loss 0.2587
+[2026-10-12 10:06:36,246] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 16700/25000 | loss 0.1457
+[2026-10-12 10:08:56,135] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 16800/25000 | loss 0.1866
+[2026-10-12 10:11:38,494] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 16900/25000 | loss 0.2574
+[2026-10-12 10:14:20,916] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 17000/25000 | loss 0.2426
+[2026-10-12 10:16:58,321] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 17100/25000 | loss 0.2453
+[2026-10-12 10:19:35,856] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 17200/25000 | loss 0.2981
+[2026-10-12 10:22:07,851] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 17300/25000 | loss 0.2038
+[2026-10-12 10:24:50,067] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 17400/25000 | loss 0.3015
+[2026-10-12 10:27:28,200] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 17500/25000 | loss 0.4623
+[2026-10-12 10:30:03,319] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 17600/25000 | loss 0.2151
+[2026-10-12 10:32:44,818] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 17700/25000 | loss 0.1970
+[2026-10-12 10:35:09,774] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 17800/25000 | loss 0.2605
+[2026-10-12 10:38:13,649] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 17900/25000 | loss 0.2075
+[2026-10-12 10:41:06,233] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 18000/25000 | loss 0.1633
+[2026-10-12 10:43:47,733] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 18100/25000 | loss 0.2541
+[2026-10-12 10:46:17,738] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 18200/25000 | loss 0.3040
+[2026-10-12 10:48:50,125] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 18300/25000 | loss 0.2745
+[2026-10-12 10:51:38,202] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 18400/25000 | loss 0.3656
+[2026-10-12 10:54:24,312] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 18500/25000 | loss 0.2021
+[2026-10-12 10:57:00,249] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 18600/25000 | loss 0.3398
+[2026-10-12 11:00:04,954] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 18700/25000 | loss 0.2622
+[2026-10-12 11:02:57,169] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 18800/25000 | loss 0.4243
+[2026-10-12 11:06:00,557] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 18900/25000 | loss 0.3305
+[2026-10-12 11:08:40,762] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 19000/25000 | loss 0.3255
+[2026-10-12 11:11:33,652] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 19100/25000 | loss 0.1490
+[2026-10-12 11:14:19,689] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 19200/25000 | loss 0.1373
+[2026-10-12 11:16:57,267] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 19300/25000 | loss 0.3262
+[2026-10-12 11:19:38,559] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 19400/25000 | loss 0.2460
+[2026-10-12 11:22:35,185] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 19500/25000 | loss 0.4129
+[2026-10-12 11:25:30,851] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 19600/25000 | loss 0.3064
+[2026-10-12 11:28:32,171] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 19700/25000 | loss 0.2188
+[2026-10-12 11:31:28,933] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 19800/25000 | loss 0.2505
+[2026-10-12 11:34:12,771] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 19900/25000 | loss 0.2354
+[2026-10-12 11:37:08,075] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 20000/25000 | loss 0.2142
+[2026-10-12 11:40:55,105] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 20100/25000 | loss 0.2786
+[2026-10-12 11:46:11,706] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 20200/25000 | loss 0.2276
+[2026-10-12 11:49:34,878] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 20300/25000 | loss 0.2216
+[2026-10-12 11:52:39,278] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 20400/25000 | loss 0.2229
+[2026-10-12 11:55:35,457] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 20500/25000 | loss 0.2216
+[2026-10-12 11:58:29,182] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 20600/25000 | loss 0.2669
+[2026-10-12 12:01:41,023] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 20700/25000 | loss 0.2003
+[2026-10-12 12:04:53,743] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 20800/25000 | loss 0.2228
+[2026-10-12 12:07:38,406] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 20900/25000 | loss 0.2396
+[2026-10-12 12:10:11,058] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 21000/25000 | loss 0.4124
+[2026-10-12 12:13:09,297] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 21100/25000 | loss 0.3515
+[2026-10-12 12:16:10,030] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 21200/25000 | loss 0.1842
+[2026-10-12 12:19:35,945] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 21300/25000 | loss 0.1644
+[2026-10-12 12:22:29,113] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 21400/25000 | loss 0.1983
+[2026-10-12 12:25:19,925] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 21500/25000 | loss 0.1913
+[2026-10-12 12:28:26,045] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 21600/25000 | loss 0.1952
+[2026-10-12 12:31:26,602] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 21700/25000 | loss 0.2563
+[2026-10-12 12:35:03,298] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 21800/25000 | loss 0.1811
+[2026-10-12 12:39:26,837] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 21900/25000 | loss 0.2299
+[2026-10-12 12:42:31,754] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 22000/25000 | loss 0.3039
+[2026-10-12 12:45:43,769] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 22100/25000 | loss 0.2187
+[2026-10-12 12:48:40,073] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 22200/25000 | loss 0.3313
+[2026-10-12 12:51:50,112] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 22300/25000 | loss 0.2042
+[2026-10-12 12:54:44,928] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 22400/25000 | loss 0.2919
+[2026-10-12 12:57:34,064] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 22500/25000 | loss 0.2251
+[2026-10-12 13:00:08,266] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 22600/25000 | loss 0.3606
+[2026-10-12 13:02:51,601] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 22700/25000 | loss 0.3109
+[2026-10-12 13:05:43,787] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 22800/25000 | loss 0.2335
+[2026-10-12 13:08:28,117] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 22900/25000 | loss 0.3633
+[2026-10-12 13:11:08,010] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 23000/25000 | loss 0.2451
+[2026-10-12 13:14:02,364] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 23100/25000 | loss 0.2801
+[2026-10-12 13:16:39,818] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 23200/25000 | loss 0.3718
+[2026-10-12 13:19:37,388] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 23300/25000 | loss 0.2304
+[2026-10-12 13:22:21,528] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 23400/25000 | loss 0.1595
+[2026-10-12 13:25:17,009] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 23500/25000 | loss 0.3096
+[2026-10-12 13:28:03,902] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 23600/25000 | loss 0.5279
+[2026-10-12 13:30:42,978] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 23700/25000 | loss 0.2376
+[2026-10-12 13:33:34,520] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 23800/25000 | loss 0.2552
+[2026-10-12 13:36:29,773] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 23900/25000 | loss 0.1802
+[2026-10-12 13:39:16,022] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 24000/25000 | loss 0.3182
+[2026-10-12 13:41:59,977] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 24100/25000 | loss 0.2788
+[2026-10-12 13:44:39,416] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 24200/25000 | loss 0.1199
+[2026-10-12 13:47:14,756] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 24300/25000 | loss 0.2063
+[2026-10-12 13:49:54,540] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 24400/25000 | loss 0.2742
+[2026-10-12 13:52:30,822] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 24500/25000 | loss 0.2076
+[2026-10-12 13:55:43,268] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 24600/25000 | loss 0.2274
+[2026-10-12 13:59:24,638] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 24700/25000 | loss 0.1235
+[2026-10-12 14:02:37,645] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 24800/25000 | loss 0.2669
+[2026-10-12 14:05:13,412] | INFO | submission.recovery.transfer_learning | Epoch 10 | step 24900/25000 | loss 0.3128
+[2026-10-12 14:07:48,574] | INFO | submission.recovery.transfer_learning | LoRA epoch 10 complete | mean loss 0.234337
+[2026-10-12 14:07:48,574] | INFO | submission.recovery.transfer_learning | New best LoRA loss: 0.234337
+[2026-10-12 14:08:40,422] | INFO | submission.recovery.transfer_learning | Saved LoRA checkpoint: models/temp/transfer_learning/best.pt
+[2026-10-12 14:09:33,349] | INFO | submission.recovery.transfer_learning | Saved LoRA checkpoint: models/temp/transfer_learning/latest.pt
+[2026-10-12 14:09:33,352] | INFO | submission.recovery.transfer_learning | LoRA epoch 11/200
+[2026-10-12 14:09:35,602] | INFO | submission.recovery.transfer_learning | Epoch 11 | step 0/25000 | loss 0.1769

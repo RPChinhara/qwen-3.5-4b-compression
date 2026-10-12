@@ -731,19 +731,24 @@ class TransferLearningStage(CompressionStage):
                 )
 
                 # ====================================================
-                # Check whether this is the best epoch
+                # Checkpointing and early stopping
                 # ====================================================
 
-                improvement = best_loss - mean_loss
+                # Capture the previous best before updating it.
+                previous_best_loss = best_loss
+                improvement = previous_best_loss - mean_loss
 
-                if improvement > MIN_DELTA:
+                # Save best.pt whenever the training loss reaches a
+                # new minimum, even if the improvement is tiny.
+                if mean_loss < previous_best_loss:
 
                     best_loss = mean_loss
-                    patience_counter = 0
 
                     LOGGER.info(
-                        "New best LoRA loss: %.6f",
+                        "New best LoRA loss: %.6f "
+                        "(improvement: %.6f)",
                         best_loss,
+                        improvement,
                     )
 
                     _save_lora_checkpoint(
@@ -755,8 +760,11 @@ class TransferLearningStage(CompressionStage):
                         path=LORA_BEST_CHECKPOINT,
                     )
 
-                else:
+                # Reset patience only for a meaningful improvement.
+                if improvement > MIN_DELTA:
+                    patience_counter = 0
 
+                else:
                     patience_counter += 1
 
                     LOGGER.info(

@@ -23,7 +23,7 @@ from transformers import AutoTokenizer, PreTrainedTokenizerBase
 
 VLLM_ENV_DEFAULTS = {
     "MAX_CONCURRENCY": "50",
-    "VLLM_GPU_MEMORY_UTILIZATION": "0.85",
+    "VLLM_GPU_MEMORY_UTILIZATION": "0.75",
     "VLLM_MAX_NUM_SEQS": "50",
     "VLLM_USE_FLASHINFER_SAMPLER": "0",
 }

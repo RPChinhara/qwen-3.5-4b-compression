@@ -1,10 +1,31 @@
-# Efficient AI CS6013 2026 Fall (IITB)
+# Efficient AI CS6013 - Qwen3.5-4B Compression (IITB Fall 2026)
 
-This repository develops a CS6013: Efficient AI model-compression recipe for Qwen3.5-4B and tests on the math domain.
+This repository implements a model-compression recipe for **Qwen3.5-4B**, focusing on reducing model size while maintaining performance on math-domain tasks (evaluated via MMLU-Pro Math).
 
-## Evaluate a submission
+## 🚀 Quick Start
 
-Runs using the configurations from `submission/configs/default.yaml`. Change to run various experiments.
+### 1. Compression
+To compress a Hugging Face model checkpoint, use the `compress.py` entry point:
+
+```bash
+python compress.py \
+  --model_name "Qwen/Qwen3.5-4B" \
+  --checkpoint_path "/path/to/hf/model" \
+  --output_path "/path/to/compressed/checkpoint"
+```
+
+### 2. Decompression
+To restore a compressed checkpoint back into a Hugging Face-compatible format:
+
+```bash
+python decompress.py \
+  --model_name "Qwen/Qwen3.5-4B" \
+  --checkpoint_path "/path/to/compressed/checkpoint" \
+  --output_path "/path/to/restored/hf/model"
+```
+
+### 3. Evaluation
+The evaluation pipeline compresses the model, restores it, and then runs benchmarks on MMLU-Pro Math.
 
 ```bash
 uv run python -u -m evaluation.eval_submission \
@@ -13,7 +34,28 @@ uv run python -u -m evaluation.eval_submission \
   --max-new-tokens 32000 \
   --limit 100
 ```
+- Use `--limit 1` for a smoke test.
+- Results are stored in `evaluation/results/submission/mmlu_pro_math.json`.
 
-This compresses the model with the submission, restores it to HF format, and then runs MMLU-Pro Math (default: 10 samples per run). Use `--limit 1` for a smoke test.
+## 🛠 Architecture & Implementation
 
-Results are stored in `evaluation/results/submission/mmlu_pro_math.json`.
+### Mirrored Structure
+To balance development ergonomics with submission requirements, this repository uses a mirrored implementation logic:
+- **Development**: New features and experiments are implemented in the root `compression/` and `decompression/` directories.
+- **Submission**: Changes are mirrored to the `submission/` directory to ensure the submission-facing interface remains byte-for-byte compatible and isolated.
+
+### Key Features Implemented
+- **Algorithms**: SparseGPT (structured pruning), GPTQ, and Magnitude pruning.
+- **Calibration**: Custom activation hooks and dataset handling for weight importance estimation.
+- **Recovery**: `TransferLearningStage` and `SparseFinetuning` to recover accuracy after pruning.
+- **Storage**: Custom sparse checkpoint formats to minimize disk footprint.
+
+## 📈 Progress Tracking
+
+Detailed implementation progress, completed milestones, and pending tasks are tracked in [PROGRESS.md](PROGRESS.md).
+
+## 📦 Dependencies
+Managed via `uv`. Install dependencies using:
+```bash
+uv sync
+```

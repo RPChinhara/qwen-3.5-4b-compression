@@ -715,6 +715,8 @@ class TransferLearningStage(CompressionStage):
                             float(loss.detach()),
                         )
 
+                    del outputs, loss
+
                 # ====================================================
                 # Epoch statistics
                 # ====================================================

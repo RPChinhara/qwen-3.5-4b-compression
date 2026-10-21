@@ -21,6 +21,6 @@ uv run python -u -m evaluation.eval_submission \
   --limit "$LIMIT" \
   > logs/eval_submission.log 2>&1
 
-uv run python measure_checkpoint_size.py \
+uv run python measure_checkpoint_bits.py \
   models/latest/compressed/compressed.pt \
   >> logs/eval_submission.log 2>&1

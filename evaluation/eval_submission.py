@@ -3,6 +3,11 @@
 
 from __future__ import annotations
 
+import torch
+if torch.cuda.is_available():
+    torch.cuda.set_per_process_memory_fraction(0.6, device=torch.cuda.current_device())
+
+
 import argparse
 import importlib.util
 import os
@@ -25,7 +30,6 @@ except ImportError:
 
 configure_hf_cache()
 
-import torch
 from transformers import AutoTokenizer
 
 from common import DEFAULT_MODEL, configure_logging

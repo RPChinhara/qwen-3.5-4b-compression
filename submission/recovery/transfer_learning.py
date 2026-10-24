@@ -204,15 +204,23 @@ def _save_lora_checkpoint(
     """
     Save a resumable LoRA training checkpoint.
 
-    The model is still a PEFT model at this point, so its state_dict
-    contains the LoRA adapter parameters.
+    Store adapter tensors only.  Calling ``model.state_dict()`` on a PEFT
+    model also returns its frozen base-model tensors, which turns a small
+    LoRA checkpoint into a full model checkpoint.  Embeddings are not LoRA
+    targets in this stage, so they are explicitly excluded as well.
     """
+
+    from peft import get_peft_model_state_dict
 
     path.parent.mkdir(parents=True, exist_ok=True)
 
     checkpoint = {
         "epoch": epoch,
-        "model_state_dict": model.state_dict(),
+        "adapter_state_dict": get_peft_model_state_dict(
+            model,
+            adapter_name="default",
+            save_embedding_layers=False,
+        ),
         "optimizer_state_dict": optimizer.state_dict(),
         "best_loss": best_loss,
         "patience_counter": patience_counter,
@@ -246,6 +254,11 @@ def _load_lora_checkpoint(
         patience_counter
     """
 
+    from peft import (
+        get_peft_model_state_dict,
+        set_peft_model_state_dict,
+    )
+
     LOGGER.info(
         "Loading LoRA checkpoint: %s",
         path,
@@ -257,10 +270,39 @@ def _load_lora_checkpoint(
         weights_only=False,
     )
 
-    model.load_state_dict(
-        checkpoint["model_state_dict"],
-        strict=True,
+    if "adapter_state_dict" in checkpoint:
+        adapter_state_dict = checkpoint["adapter_state_dict"]
+    elif "model_state_dict" in checkpoint:
+        LOGGER.warning(
+            "Legacy full-model LoRA checkpoint detected at %s. "
+            "Extracting its LoRA adapter weights; it will be replaced "
+            "with an adapter-only checkpoint after the next completed "
+            "epoch.",
+            path,
+        )
+
+        adapter_state_dict = get_peft_model_state_dict(
+            model,
+            state_dict=checkpoint["model_state_dict"],
+            adapter_name="default",
+            save_embedding_layers=False,
+        )
+    else:
+        raise ValueError(
+            "LoRA checkpoint contains neither adapter_state_dict nor "
+            "model_state_dict."
+        )
+
+    result = set_peft_model_state_dict(
+        model,
+        adapter_state_dict,
+        adapter_name="default",
     )
+
+    if result is not None and result.unexpected_keys:
+        raise RuntimeError(
+            f"Adapter keys did not match model: {result.unexpected_keys[:5]}"
+        )
 
     optimizer.load_state_dict(
         checkpoint["optimizer_state_dict"],
@@ -714,8 +756,6 @@ class TransferLearningStage(CompressionStage):
                             len(dataloader),
                             float(loss.detach()),
                         )
-
-                    del outputs, loss
 
                 # ====================================================
                 # Epoch statistics

@@ -18,7 +18,7 @@ except ImportError:
 configure_hf_cache()
 
 from tqdm.auto import tqdm
-from transformers import AutoTokenizer, PreTrainedTokenizerBase
+from transformers import AutoTokenizer, BatchEncoding, PreTrainedTokenizerBase
 
 
 VLLM_ENV_DEFAULTS = {
@@ -187,7 +187,7 @@ class VLLMGenerator:
     def supports_continuous_dispatch(self) -> bool:
         return True
 
-    def _chat_texts(self, prompts: Sequence[str]) -> list[str]:
+    def _chat_texts(self, prompts: Sequence[str]) -> list[str | list[int] | list[str] | list[list[int]] | BatchEncoding[Any]]:
         return [
             self.tokenizer.apply_chat_template(
                 [{"role": "user", "content": prompt}],

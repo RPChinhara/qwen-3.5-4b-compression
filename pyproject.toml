@@ -8,6 +8,7 @@ dependencies = [
     "accelerate>=1.14.0",
     "bitsandbytes>=0.50.0",
     "datasets>=5.0.0",
+    "flash-linear-attention>=0.6.0",
     "gptqmodel>=7.3.2",
     "huggingface-hub>=1.26.0",
     "numpy>=2.2.6",

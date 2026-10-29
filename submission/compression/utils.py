@@ -63,6 +63,9 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "early_stopping_min_delta": 0.002,
         "early_stopping_patience": 3,
         "bootstrap_resamples": 1000,
+        "val_batch_size": 16,
+        "group_by_length": True,
+        "checkpoint_layers": -1,
     },
     "gptq": {
         "enabled": False,
@@ -154,6 +157,9 @@ class FineTuningSettings:
     early_stopping_min_delta: float
     early_stopping_patience: int
     bootstrap_resamples: int
+    val_batch_size: int
+    group_by_length: bool
+    checkpoint_layers: int
 
 @dataclass(frozen=True)
 class GPTQSettings:
@@ -292,6 +298,9 @@ def _load_settings(path: Path) -> ProjectSettings:
             early_stopping_min_delta=_number(finetune_raw, "early_stopping_min_delta"),
             early_stopping_patience=_integer(finetune_raw, "early_stopping_patience"),
             bootstrap_resamples=_integer(finetune_raw, "bootstrap_resamples"),
+            val_batch_size=_integer(finetune_raw, "val_batch_size"),
+            group_by_length=_boolean(finetune_raw, "group_by_length"),
+            checkpoint_layers=_integer(finetune_raw, "checkpoint_layers"),
         ),
         gptq=GPTQSettings(
             enabled=_boolean(gptq_raw, "enabled"),

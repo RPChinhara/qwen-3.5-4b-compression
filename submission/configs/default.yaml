@@ -60,3 +60,9 @@ finetune:
   early_stopping_min_delta: 0.002
   early_stopping_patience: 3
   bootstrap_resamples: 1000
+  val_batch_size: 16
+  group_by_length: True
+  # Decoder layers that use gradient checkpointing: -1 all, 0 none.
+  # Peak memory for a worst-case 4x2048 batch on a 95 GB GPU: 33 GB with all
+  # 32 layers, 61 GB with 16, 75 GB with 8, out of memory with 0.
+  checkpoint_layers: 16

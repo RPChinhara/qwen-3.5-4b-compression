@@ -6,7 +6,7 @@ from __future__ import annotations
 import torch
 if torch.cuda.is_available():
     torch.cuda.set_per_process_memory_fraction(
-        0.75, 
+        0.80, 
         device=torch.cuda.current_device()
     )
 

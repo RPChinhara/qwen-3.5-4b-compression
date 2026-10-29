@@ -7,6 +7,7 @@ import gc
 import inspect
 import os
 import threading
+import time
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -21,19 +22,34 @@ from tqdm.auto import tqdm
 from transformers import AutoTokenizer, BatchEncoding, PreTrainedTokenizerBase
 
 
+# Evaluator-level settings. These must not use the ``VLLM_`` prefix: vLLM scans
+# the environment for ``VLLM_*`` names and warns about any it does not define.
+EVAL_ENV_DEFAULTS = {
+    "MAX_CONCURRENCY": "4",
+    "EVAL_GPU_MEMORY_UTILIZATION": "0.75",
+    "EVAL_MAX_NUM_SEQS": "50",
+}
+# Real vLLM environment variables, consumed by vLLM itself.
 VLLM_ENV_DEFAULTS = {
-    "MAX_CONCURRENCY": "50",
-    "VLLM_GPU_MEMORY_UTILIZATION": "0.75",
-    "VLLM_MAX_NUM_SEQS": "50",
     "VLLM_USE_FLASHINFER_SAMPLER": "0",
+}
+# Old names used before the rename; still honored, then removed from the
+# environment so vLLM does not warn about them.
+_LEGACY_ENV_NAMES = {
+    "VLLM_GPU_MEMORY_UTILIZATION": "EVAL_GPU_MEMORY_UTILIZATION",
+    "VLLM_MAX_NUM_SEQS": "EVAL_MAX_NUM_SEQS",
 }
 
 
 def configure_vllm_environment() -> dict[str, str]:
-    """Set vLLM evaluation defaults before vLLM is imported."""
-    for key, value in VLLM_ENV_DEFAULTS.items():
+    """Set evaluation and vLLM defaults before vLLM is imported."""
+    for legacy, current in _LEGACY_ENV_NAMES.items():
+        legacy_value = os.environ.pop(legacy, None)
+        if legacy_value is not None:
+            os.environ.setdefault(current, legacy_value)
+    for key, value in {**EVAL_ENV_DEFAULTS, **VLLM_ENV_DEFAULTS}.items():
         os.environ.setdefault(key, value)
-    return {key: os.environ[key] for key in VLLM_ENV_DEFAULTS}
+    return {key: os.environ[key] for key in (*EVAL_ENV_DEFAULTS, *VLLM_ENV_DEFAULTS)}
 
 
 def _parse_int_env(name: str) -> int:
@@ -104,13 +120,16 @@ class VLLMGenerator:
         self.dtype = _dtype_for_vllm(dtype)
         self.device_map = device_map
         self.max_concurrency = _parse_int_env("MAX_CONCURRENCY")
-        self.max_num_seqs = _parse_int_env("VLLM_MAX_NUM_SEQS")
+        self.max_num_seqs = _parse_int_env("EVAL_MAX_NUM_SEQS")
         self.gpu_memory_utilization = _parse_float_env(
-            "VLLM_GPU_MEMORY_UTILIZATION"
+            "EVAL_GPU_MEMORY_UTILIZATION"
         )
         self._engine: Any | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._request_counter = 0
+        self._generated_tokens = 0
+        self._gen_start = 0.0
+        self._in_flight = 0
 
         if self.device_map not in ("auto", "cuda", "cuda:0", ""):
             print(
@@ -162,6 +181,7 @@ class VLLMGenerator:
                 gpu_memory_utilization=self.gpu_memory_utilization,
                 max_num_seqs=self.max_num_seqs,
                 tensor_parallel_size=1,
+                disable_log_stats=False,
             )
             self._engine = AsyncLLMEngine.from_engine_args(engine_args)
             self._loop = asyncio.new_event_loop()
@@ -251,6 +271,9 @@ class VLLMGenerator:
             disable=not show_progress,
         )
 
+        self._generated_tokens = 0
+        self._in_flight = 0
+        self._gen_start = time.perf_counter()
         try:
             # ``batch_size`` remains part of the public evaluator contract. For
             # vLLM, MAX_CONCURRENCY is the application-level in-flight limit;
@@ -270,20 +293,52 @@ class VLLMGenerator:
         finally:
             pbar.close()
 
+    def _update_progress(self, pbar: Any) -> None:
+        elapsed = max(time.perf_counter() - self._gen_start, 1e-9)
+        pbar.set_postfix(
+            running=self._in_flight,
+            tok_s=f"{self._generated_tokens / elapsed:.1f}",
+            refresh=True,
+        )
+
     async def _generate_one(
         self,
         chat_text: str,
         sampling_params: Any,
         request_id: str,
+        pbar: Any | None = None,
     ) -> str:
         assert self._engine is not None
         final_output: Any | None = None
-        async for output in self._engine.generate(
-            chat_text,
-            sampling_params,
-            request_id,
-        ):
-            final_output = output
+        seen_tokens = 0
+        started = time.perf_counter()
+        self._in_flight += 1
+        if pbar is not None:
+            pbar.write(
+                f"[vLLM] start {request_id} "
+                f"(in flight: {self._in_flight})"
+            )
+        try:
+            async for output in self._engine.generate(
+                chat_text,
+                sampling_params,
+                request_id,
+            ):
+                final_output = output
+                if output.outputs:
+                    count = len(output.outputs[0].token_ids)
+                    self._generated_tokens += count - seen_tokens
+                    seen_tokens = count
+                    if pbar is not None:
+                        self._update_progress(pbar)
+        finally:
+            self._in_flight -= 1
+        if pbar is not None:
+            took = max(time.perf_counter() - started, 1e-9)
+            pbar.write(
+                f"[vLLM] done {request_id}: {seen_tokens} tokens in "
+                f"{took:.1f}s ({seen_tokens / took:.1f} tok/s)"
+            )
         if final_output is None or not getattr(final_output, "outputs", None):
             raise RuntimeError(
                 f"vLLM returned no candidates for request {request_id}"
@@ -313,6 +368,7 @@ class VLLMGenerator:
                         chat_texts[index],
                         sampling_params,
                         f"eval-{request_prefix + index}",
+                        pbar,
                     )
                     pbar.update(1)
                 except Exception as exc:

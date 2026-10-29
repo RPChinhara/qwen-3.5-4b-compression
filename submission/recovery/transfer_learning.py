@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from collections import defaultdict
+from collections import Counter, defaultdict
+import hashlib
+import json
 from pathlib import Path
+import random
 
+import numpy as np
 import torch
+import torch.nn.functional as F
 from torch.nn.utils import clip_grad_norm_
 from torch.utils.data import DataLoader, Dataset
 from transformers import (
@@ -31,8 +36,9 @@ LORA_CHECKPOINT_DIR = Path("models/temp/transfer_learning")
 LORA_LATEST_CHECKPOINT = LORA_CHECKPOINT_DIR / "latest.pt"
 LORA_BEST_CHECKPOINT = LORA_CHECKPOINT_DIR / "best.pt"
 
-EARLY_STOPPING_PATIENCE = 5
-MIN_DELTA = 1e-4
+# Training sample: 100k examples drawn from the seed-42 shuffled valid set.
+TARGET_SAMPLES = 100_000
+SEED = 42
 
 
 class TextDataset(Dataset[str]):
@@ -197,7 +203,8 @@ def _save_lora_checkpoint(
     model: torch.nn.Module,
     optimizer: torch.optim.Optimizer,
     epoch: int,
-    best_loss: float,
+    best_val_loss: float,
+    best_epoch: int,
     patience_counter: int,
     path: Path,
 ) -> None:
@@ -222,7 +229,8 @@ def _save_lora_checkpoint(
             save_embedding_layers=False,
         ),
         "optimizer_state_dict": optimizer.state_dict(),
-        "best_loss": best_loss,
+        "best_val_loss": best_val_loss,
+        "best_epoch": best_epoch,
         "patience_counter": patience_counter,
         "torch_rng_state": torch.get_rng_state(),
     }
@@ -244,13 +252,15 @@ def _load_lora_checkpoint(
     optimizer: torch.optim.Optimizer,
     path: Path,
     device: torch.device,
-) -> tuple[int, float, int]:
+    max_patience: int,
+) -> tuple[int, float, int, int]:
     """
     Load a LoRA checkpoint.
 
     Returns:
         start_epoch,
-        best_loss,
+        best_val_loss,
+        best_epoch,
         patience_counter
     """
 
@@ -269,6 +279,13 @@ def _load_lora_checkpoint(
         map_location="cpu",
         weights_only=False,
     )
+
+    if "best_val_loss" not in checkpoint:
+        raise ValueError(
+            f"{path} was written by the old train-loss early stopping "
+            "and has no best_val_loss. Delete "
+            f"{LORA_CHECKPOINT_DIR} to start a fresh validation-based run."
+        )
 
     if "adapter_state_dict" in checkpoint:
         adapter_state_dict = checkpoint["adapter_state_dict"]
@@ -322,24 +339,404 @@ def _load_lora_checkpoint(
         )
 
     epoch = int(checkpoint["epoch"])
-    best_loss = float(checkpoint["best_loss"])
+    best_val_loss = float(checkpoint["best_val_loss"])
+    best_epoch = int(checkpoint.get("best_epoch", 0))
     patience_counter = int(
         checkpoint["patience_counter"]
     )
 
     LOGGER.info(
         "Loaded LoRA checkpoint from epoch %d | "
-        "best loss %.6f | patience %d/%d",
+        "best val loss %.6f (epoch %d) | patience %d/%d",
         epoch,
-        best_loss,
+        best_val_loss,
+        best_epoch,
         patience_counter,
-        EARLY_STOPPING_PATIENCE,
+        max_patience,
     )
 
     return (
         epoch,
-        best_loss,
+        best_val_loss,
+        best_epoch,
         patience_counter,
+    )
+
+
+# ============================================================================
+# Validation split
+# ============================================================================
+
+def _problem_hash(problem: object) -> str:
+    """Hash of the problem text: strip + lowercase + collapse whitespace."""
+
+    normalized = " ".join(str(problem or "").lower().split())
+
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _largest_remainder_counts(
+    proportions: dict[str, float],
+    total: int,
+) -> dict[str, int]:
+    """Split ``total`` across categories so the counts sum to exactly total."""
+
+    raw_counts = {
+        category: proportion * total
+        for category, proportion in proportions.items()
+    }
+
+    counts = {
+        category: int(raw)
+        for category, raw in raw_counts.items()
+    }
+
+    remaining = total - sum(counts.values())
+
+    by_remainder = sorted(
+        raw_counts,
+        key=lambda category: (
+            -(raw_counts[category] - counts[category]),
+            category,
+        ),
+    )
+
+    for category in by_remainder[:remaining]:
+        counts[category] += 1
+
+    return counts
+
+
+def _build_validation_samples(
+    *,
+    full_dataset,
+    train_indices: list[int],
+    row_to_text,
+    category_field: str,
+    val_size: int,
+    seed: int,
+    split_file: Path,
+) -> tuple[str, ...]:
+    """
+    Draw ``val_size`` unseen examples, stratified like the training sample.
+
+    ``full_dataset`` is the shuffled, validity-filtered dataset the training
+    sample was selected from; ``train_indices`` are the training rows in it.
+    NuminaMath-1.5 has no ID column, so identity is the hash of the
+    normalized problem text.  The split is saved to ``split_file`` and
+    reused (with all checks re-run) when the file already exists.
+    """
+
+    if category_field not in full_dataset.column_names:
+        raise ValueError(
+            f"val_category_field '{category_field}' not in dataset "
+            f"columns {full_dataset.column_names}"
+        )
+
+    categories = [str(c) for c in full_dataset[category_field]]
+    problems = full_dataset["problem"]
+
+    train_index_set = set(train_indices)
+    train_hashes = {_problem_hash(problems[i]) for i in train_indices}
+
+    train_category_counts = Counter(categories[i] for i in train_indices)
+    train_size = len(train_indices)
+
+    removed_train_duplicates = 0
+    removed_internal_duplicates = 0
+
+    if split_file.exists():
+
+        with split_file.open("r", encoding="utf-8") as f:
+            saved = json.load(f)
+
+        expected = {
+            "val_size": val_size,
+            "val_seed": seed,
+            "category_field": category_field,
+            "train_size": train_size,
+        }
+
+        for key, value in expected.items():
+            if saved.get(key) != value:
+                raise ValueError(
+                    f"{split_file} was built with {key}={saved.get(key)!r} "
+                    f"but this run has {key}={value!r}. Delete the file to "
+                    "rebuild the split."
+                )
+
+        val_indices = []
+
+        for item in saved["items"]:
+            index = item["index"]
+
+            if _problem_hash(problems[index]) != item["hash"]:
+                raise ValueError(
+                    f"{split_file}: row {index} no longer matches its "
+                    "saved hash. The dataset changed; delete the file to "
+                    "rebuild the split."
+                )
+
+            val_indices.append(index)
+
+        LOGGER.info(
+            "Reusing saved validation split: %s (%d examples)",
+            split_file,
+            len(val_indices),
+        )
+
+    else:
+
+        # Category quotas follow the training sample's proportions.
+        proportions = {
+            category: count / train_size
+            for category, count in train_category_counts.items()
+        }
+
+        quotas = _largest_remainder_counts(proportions, val_size)
+
+        # Rows outside the training sample, grouped by category.
+        pool = defaultdict(list)
+
+        for index, category in enumerate(categories):
+            if index not in train_index_set:
+                pool[category].append(index)
+
+        rng = random.Random(seed)
+
+        val_indices = []
+        seen_hashes = set()
+
+        for category in sorted(quotas):
+
+            candidates = pool[category]
+            rng.shuffle(candidates)
+
+            picked = 0
+
+            for index in candidates:
+
+                if picked == quotas[category]:
+                    break
+
+                problem_hash = _problem_hash(problems[index])
+
+                if problem_hash in train_hashes:
+                    removed_train_duplicates += 1
+                    continue
+
+                if problem_hash in seen_hashes:
+                    removed_internal_duplicates += 1
+                    continue
+
+                seen_hashes.add(problem_hash)
+                val_indices.append(index)
+                picked += 1
+
+            if picked < quotas[category]:
+                raise RuntimeError(
+                    f"Category '{category}' has only {picked} usable "
+                    f"candidates but its validation quota is "
+                    f"{quotas[category]}"
+                )
+
+        split_file.parent.mkdir(parents=True, exist_ok=True)
+
+        with split_file.open("w", encoding="utf-8") as f:
+            json.dump(
+                {
+                    "val_size": val_size,
+                    "val_seed": seed,
+                    "category_field": category_field,
+                    "train_size": train_size,
+                    "items": [
+                        {
+                            "index": index,
+                            "hash": _problem_hash(problems[index]),
+                            "category": categories[index],
+                        }
+                        for index in val_indices
+                    ],
+                },
+                f,
+            )
+
+        LOGGER.info(
+            "Saved validation split: %s",
+            split_file,
+        )
+
+    # --------------------------------------------------------------------
+    # Checks and logging (run on every call, including reuse)
+    # --------------------------------------------------------------------
+
+    val_category_counts = Counter(categories[i] for i in val_indices)
+
+    LOGGER.info(
+        "Validation split by '%s': train count (proportion) | val count",
+        category_field,
+    )
+
+    for category in sorted(
+        train_category_counts,
+        key=lambda c: -train_category_counts[c],
+    ):
+        LOGGER.info(
+            "  %-30s: train %7d (%.2f%%) | val %5d",
+            category,
+            train_category_counts[category],
+            100.0 * train_category_counts[category] / train_size,
+            val_category_counts.get(category, 0),
+        )
+
+    val_hashes = [_problem_hash(problems[i]) for i in val_indices]
+
+    index_overlap = len(set(val_indices) & train_index_set)
+    hash_overlap = len(set(val_hashes) & train_hashes)
+
+    LOGGER.info(
+        "Validation examples: %d | overlap with train: %d by row, "
+        "%d by problem hash",
+        len(val_indices),
+        index_overlap,
+        hash_overlap,
+    )
+
+    LOGGER.info(
+        "Duplicate candidates skipped: %d matching a train problem, "
+        "%d repeated within validation",
+        removed_train_duplicates,
+        removed_internal_duplicates,
+    )
+
+    if index_overlap or hash_overlap:
+        raise RuntimeError("Validation set overlaps the training sample")
+
+    if len(val_indices) != val_size:
+        raise RuntimeError(
+            f"Validation set has {len(val_indices)} examples, "
+            f"expected {val_size}"
+        )
+
+    return tuple(row_to_text(full_dataset[i]) for i in val_indices)
+
+
+# ============================================================================
+# Validation loss
+# ============================================================================
+
+def _compute_validation_loss(
+    *,
+    model: torch.nn.Module,
+    tokenizer: PreTrainedTokenizerBase,
+    val_samples: tuple[str, ...],
+    batch_size: int,
+    max_length: int,
+    device: torch.device,
+    bootstrap_resamples: int,
+    seed: int,
+) -> tuple[float, float, int]:
+    """
+    Mean per-token cross-entropy on the validation set.
+
+    Returns:
+        val_loss: total token loss / total token count (one division).
+        standard_error: bootstrap SE over per-example mean losses.
+        token_count: number of scored tokens.
+    """
+
+    model.eval()
+
+    loss_sum = 0.0
+    token_count = 0
+    per_example_losses = []
+
+    with torch.no_grad():
+
+        for start in range(0, len(val_samples), batch_size):
+
+            batch = _prepare_batch(
+                texts=val_samples[start:start + batch_size],
+                tokenizer=tokenizer,
+                max_length=max_length,
+                device=device,
+            )
+
+            labels = batch.pop("labels")
+
+            logits = model(**batch).logits[:, :-1, :]
+            shift_labels = labels[:, 1:].to(logits.device)
+
+            batch_loss_sum = 0.0
+            batch_tokens = 0
+
+            for row in range(shift_labels.size(0)):
+
+                row_tokens = int(
+                    (shift_labels[row] != IGNORE_INDEX).sum()
+                )
+
+                if row_tokens == 0:
+                    continue
+
+                row_loss_sum = F.cross_entropy(
+                    logits[row].float(),
+                    shift_labels[row],
+                    ignore_index=IGNORE_INDEX,
+                    reduction="sum",
+                ).item()
+
+                batch_loss_sum += row_loss_sum
+                batch_tokens += row_tokens
+                per_example_losses.append(row_loss_sum / row_tokens)
+
+            loss_sum += batch_loss_sum
+            token_count += batch_tokens
+
+            if start == 0:
+                # Cross-check the manual loss against the HF loss.
+                del logits
+                hf_loss = model(**batch, labels=labels).loss.item()
+
+                LOGGER.info(
+                    "Validation loss check (first batch): manual %.6f | "
+                    "model loss %.6f",
+                    batch_loss_sum / batch_tokens,
+                    hf_loss,
+                )
+
+    model.train()
+
+    val_loss = loss_sum / token_count
+
+    rng = np.random.default_rng(seed)
+    per_example = np.array(per_example_losses)
+
+    resampled = rng.integers(
+        0,
+        len(per_example),
+        size=(bootstrap_resamples, len(per_example)),
+    )
+
+    standard_error = float(
+        per_example[resampled].mean(axis=1).std(ddof=1)
+    )
+
+    return val_loss, standard_error, token_count
+
+
+def _log_padding_sanity(batch: dict[str, torch.Tensor]) -> None:
+    """Log-only check that padding is masked out of the labels."""
+
+    labels = batch["labels"]
+    attention_mask = batch["attention_mask"]
+
+    LOGGER.info(
+        "Padding sanity (first train batch): labels != -100: %d | "
+        "attention_mask sum: %d | padded positions with a label: %d",
+        int((labels != IGNORE_INDEX).sum()),
+        int(attention_mask.sum()),
+        int(((attention_mask == 0) & (labels != IGNORE_INDEX)).sum()),
     )
 
 
@@ -377,6 +774,16 @@ class TransferLearningStage(CompressionStage):
 
         batch_size = settings.finetune.batch_size
         max_length = settings.calibration.max_length
+
+        val_size = settings.finetune.val_size
+        val_seed = settings.finetune.val_seed
+        val_category_field = settings.finetune.val_category_field
+        val_split_file = (
+            settings.project_root / settings.finetune.val_split_file
+        )
+        min_delta = settings.finetune.early_stopping_min_delta
+        max_patience = settings.finetune.early_stopping_patience
+        bootstrap_resamples = settings.finetune.bootstrap_resamples
 
         LOGGER.info(
             "Starting LoRA transfer-learning recovery"
@@ -458,9 +865,6 @@ class TransferLearningStage(CompressionStage):
         # Proportionate sampling from a SHUFFLED valid dataset
         # ============================================================
 
-        TARGET_SAMPLES = 100_000
-        SEED = 42
-
         # 1. Shuffle the complete valid dataset FIRST.
         hf_dataset = hf_dataset.shuffle(seed=SEED)
 
@@ -530,7 +934,9 @@ class TransferLearningStage(CompressionStage):
             if len(selected_indices) == TARGET_SAMPLES:
                 break
 
-        # 5. Create the final dataset.
+        # 5. Create the final dataset.  Keep the full shuffled dataset: the
+        #    validation split is drawn from the rows not selected here.
+        full_dataset = hf_dataset
         hf_dataset = hf_dataset.select(selected_indices)
 
         # Log final sampled distribution.
@@ -618,6 +1024,22 @@ class TransferLearningStage(CompressionStage):
             len(samples),
         )
 
+        # ============================================================
+        # Validation split (disjoint from the training sample)
+        # ============================================================
+
+        val_samples = _build_validation_samples(
+            full_dataset=full_dataset,
+            train_indices=selected_indices,
+            row_to_text=row_to_text,
+            category_field=val_category_field,
+            val_size=val_size,
+            seed=val_seed,
+            split_file=val_split_file,
+        )
+
+        del full_dataset
+
         dataloader = _build_dataloader(
             samples,
             batch_size=batch_size,
@@ -666,19 +1088,22 @@ class TransferLearningStage(CompressionStage):
         # ============================================================
 
         start_epoch = 0
-        best_loss = float("inf")
+        best_val_loss = float("inf")
+        best_epoch = 0
         patience_counter = 0
 
         if LORA_LATEST_CHECKPOINT.exists():
             (
                 start_epoch,
-                best_loss,
+                best_val_loss,
+                best_epoch,
                 patience_counter,
             ) = _load_lora_checkpoint(
                 model=model,
                 optimizer=optimizer,
                 path=LORA_LATEST_CHECKPOINT,
                 device=device,
+                max_patience=max_patience,
             )
 
             LOGGER.info(
@@ -715,6 +1140,9 @@ class TransferLearningStage(CompressionStage):
                         max_length=max_length,
                         device=device,
                     )
+
+                    if step == 0 and epoch == start_epoch:
+                        _log_padding_sanity(batch)
 
                     optimizer.zero_grad(
                         set_to_none=True
@@ -767,53 +1195,76 @@ class TransferLearningStage(CompressionStage):
                 )
 
                 LOGGER.info(
-                    "LoRA epoch %d complete | mean loss %.6f",
+                    "LoRA epoch %d complete | mean train loss %.6f "
+                    "(reference only)",
                     epoch + 1,
                     mean_loss,
                 )
 
                 # ====================================================
-                # Checkpointing and early stopping
+                # Validation
                 # ====================================================
 
-                # Capture the previous best before updating it.
-                previous_best_loss = best_loss
-                improvement = previous_best_loss - mean_loss
+                val_loss, val_se, val_tokens = _compute_validation_loss(
+                    model=model,
+                    tokenizer=tokenizer,
+                    val_samples=val_samples,
+                    batch_size=batch_size,
+                    max_length=max_length,
+                    device=device,
+                    bootstrap_resamples=bootstrap_resamples,
+                    seed=val_seed,
+                )
 
-                # Save best.pt whenever the training loss reaches a
-                # new minimum, even if the improvement is tiny.
-                if mean_loss < previous_best_loss:
+                LOGGER.info(
+                    "Epoch %d | val loss %.6f +/- %.6f (bootstrap SE, "
+                    "%d resamples) | %d examples, %d tokens",
+                    epoch + 1,
+                    val_loss,
+                    val_se,
+                    bootstrap_resamples,
+                    len(val_samples),
+                    val_tokens,
+                )
 
-                    best_loss = mean_loss
+                # ====================================================
+                # Checkpointing and early stopping on validation loss
+                # ====================================================
+
+                if val_loss < best_val_loss - min_delta:
 
                     LOGGER.info(
-                        "New best LoRA loss: %.6f "
-                        "(improvement: %.6f)",
-                        best_loss,
-                        improvement,
+                        "New best val loss: %.6f (previous %.6f, "
+                        "min_delta %.6f)",
+                        val_loss,
+                        best_val_loss,
+                        min_delta,
                     )
+
+                    best_val_loss = val_loss
+                    best_epoch = epoch + 1
+                    patience_counter = 0
 
                     _save_lora_checkpoint(
                         model=model,
                         optimizer=optimizer,
                         epoch=epoch + 1,
-                        best_loss=best_loss,
+                        best_val_loss=best_val_loss,
+                        best_epoch=best_epoch,
                         patience_counter=patience_counter,
                         path=LORA_BEST_CHECKPOINT,
                     )
-
-                # Reset patience only for a meaningful improvement.
-                if improvement > MIN_DELTA:
-                    patience_counter = 0
 
                 else:
                     patience_counter += 1
 
                     LOGGER.info(
-                        "No meaningful improvement. "
+                        "No val improvement over %.6f (min_delta %.6f). "
                         "Patience: %d/%d",
+                        best_val_loss,
+                        min_delta,
                         patience_counter,
-                        EARLY_STOPPING_PATIENCE,
+                        max_patience,
                     )
 
                 # ====================================================
@@ -824,7 +1275,8 @@ class TransferLearningStage(CompressionStage):
                     model=model,
                     optimizer=optimizer,
                     epoch=epoch + 1,
-                    best_loss=best_loss,
+                    best_val_loss=best_val_loss,
+                    best_epoch=best_epoch,
                     patience_counter=patience_counter,
                     path=LORA_LATEST_CHECKPOINT,
                 )
@@ -833,13 +1285,13 @@ class TransferLearningStage(CompressionStage):
                 # Early stopping
                 # ====================================================
 
-                if patience_counter >= EARLY_STOPPING_PATIENCE:
+                if patience_counter >= max_patience:
 
                     LOGGER.info(
                         "Early stopping triggered after epoch %d. "
-                        "No meaningful improvement for %d epochs.",
+                        "No val improvement for %d epochs.",
                         epoch + 1,
-                        EARLY_STOPPING_PATIENCE,
+                        max_patience,
                     )
 
                     break
@@ -848,6 +1300,12 @@ class TransferLearningStage(CompressionStage):
             model.gradient_checkpointing_disable()
             model.config.use_cache = True
             model.train(was_training)
+
+        LOGGER.info(
+            "Training finished. Best epoch: %d | best val loss: %.6f",
+            best_epoch,
+            best_val_loss,
+        )
 
         # ============================================================
         # MERGE LoRA
@@ -877,12 +1335,14 @@ class TransferLearningStage(CompressionStage):
                 optimizer=optimizer,
                 path=LORA_BEST_CHECKPOINT,
                 device=device,
+                max_patience=max_patience,
             )
 
             LOGGER.info(
                 "Best LoRA checkpoint restored. "
-                "Best loss: %.6f",
-                best_loss,
+                "Best epoch: %d | val loss: %.6f",
+                best_epoch,
+                best_val_loss,
             )
 
         else:

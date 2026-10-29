@@ -56,6 +56,13 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "learning_rate": 1e-5,
         "weight_decay": 0.0,
         "max_grad_norm": 1.0,
+        "val_size": 1000,
+        "val_seed": 42,
+        "val_category_field": "problem_type",
+        "val_split_file": "experiments/val_split.json",
+        "early_stopping_min_delta": 0.002,
+        "early_stopping_patience": 3,
+        "bootstrap_resamples": 1000,
     },
     "gptq": {
         "enabled": False,
@@ -140,6 +147,13 @@ class FineTuningSettings:
     learning_rate: float
     weight_decay: float
     max_grad_norm: float
+    val_size: int
+    val_seed: int
+    val_category_field: str
+    val_split_file: str
+    early_stopping_min_delta: float
+    early_stopping_patience: int
+    bootstrap_resamples: int
 
 @dataclass(frozen=True)
 class GPTQSettings:
@@ -271,6 +285,13 @@ def _load_settings(path: Path) -> ProjectSettings:
             learning_rate=_number(finetune_raw, "learning_rate"),
             weight_decay=_number(finetune_raw, "weight_decay"),
             max_grad_norm=_number(finetune_raw, "max_grad_norm"),
+            val_size=_integer(finetune_raw, "val_size"),
+            val_seed=_integer(finetune_raw, "val_seed"),
+            val_category_field=_string(finetune_raw, "val_category_field"),
+            val_split_file=_string(finetune_raw, "val_split_file"),
+            early_stopping_min_delta=_number(finetune_raw, "early_stopping_min_delta"),
+            early_stopping_patience=_integer(finetune_raw, "early_stopping_patience"),
+            bootstrap_resamples=_integer(finetune_raw, "bootstrap_resamples"),
         ),
         gptq=GPTQSettings(
             enabled=_boolean(gptq_raw, "enabled"),

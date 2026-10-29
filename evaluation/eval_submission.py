@@ -128,6 +128,38 @@ def load_submission(submission: str | Path) -> ModuleType:
     return module
 
 
+def _submission_worker(submission_path: str, function_name: str, args: tuple, kwargs: dict) -> None:
+    submission = load_submission(submission_path)
+    getattr(submission, function_name)(*args, **kwargs)
+
+
+def run_submission_step(
+    submission_path: str | Path,
+    function_name: str,
+    *args,
+    **kwargs,
+) -> None:
+    """Run a submission entry point in a child process.
+
+    The compress and restore steps leave CUDA allocations and library state
+    behind that ``empty_cache`` cannot reclaim. Running them in a child frees
+    all GPU memory when it exits, before the vLLM evaluation subprocess starts.
+    """
+    import multiprocessing
+
+    context = multiprocessing.get_context("spawn")
+    process = context.Process(
+        target=_submission_worker,
+        args=(str(submission_path), function_name, args, kwargs),
+    )
+    process.start()
+    process.join()
+    if process.exitcode != 0:
+        raise RuntimeError(
+            f"{function_name} failed in child process (exit code {process.exitcode})"
+        )
+
+
 def print_checkpoint_size(
     checkpoint_path: Path,
 ) -> dict[str, float | int] | None:
@@ -336,8 +368,12 @@ def main() -> None:
         f"[1/3] convert_from_hf_checkpoint -> {compressed_path} "
         f"(sparsity={sparsity_source})"
     )
-    submission.convert_from_hf_checkpoint(
-        args.model, str(compressed_path), sparsity=args.sparsity
+    run_submission_step(
+        args.submission,
+        "convert_from_hf_checkpoint",
+        args.model,
+        str(compressed_path),
+        sparsity=args.sparsity,
     )
 
     compressed_stats = print_checkpoint_size(compressed_path)
@@ -371,7 +407,13 @@ def main() -> None:
         )
 
     print(f"[2/3] convert_to_hf_checkpoint -> {restored_dir}")
-    submission.convert_to_hf_checkpoint(args.model, str(compressed_path), str(restored_dir))
+    run_submission_step(
+        args.submission,
+        "convert_to_hf_checkpoint",
+        args.model,
+        str(compressed_path),
+        str(restored_dir),
+    )
     ensure_tokenizer(args.model, restored_dir)
     print_checkpoint_size(restored_dir)
 

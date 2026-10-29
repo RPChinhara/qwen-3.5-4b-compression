@@ -340,91 +340,79 @@ def run_multiple_choice_eval(
 
     predictions_by_id = dict(completed)
 
-    pbar = tqdm(
-        total=len(examples),
-        initial=len(completed),
-        desc=desc,
-        unit="ex",
+    dispatch_batch_size = batch_size
+    backend_batch_size = getattr(model, "dispatch_batch_size", None)
+    if callable(backend_batch_size):
+        dispatch_batch_size = backend_batch_size(batch_size)
+
+    continuous_dispatch = bool(
+        getattr(model, "supports_continuous_dispatch", False)
     )
+    starts = (
+        [0]
+        if continuous_dispatch and pending
+        else range(0, len(pending), dispatch_batch_size)
+    )
+    for start in starts:
+        batch_examples = pending[start : start + dispatch_batch_size]
+        if continuous_dispatch:
+            batch_examples = pending
+        batch_prompts = [
+            example.prompt
+            for example in batch_examples
+        ]
 
-    try:
-        dispatch_batch_size = batch_size
-        backend_batch_size = getattr(model, "dispatch_batch_size", None)
-        if callable(backend_batch_size):
-            dispatch_batch_size = backend_batch_size(batch_size)
-
-        continuous_dispatch = bool(
-            getattr(model, "supports_continuous_dispatch", False)
+        responses = generate_responses(
+            model,
+            tokenizer,
+            batch_prompts,
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
+            batch_size=len(batch_prompts),
+            show_progress=True,
+            desc=desc,
         )
-        starts = (
-            [0]
-            if continuous_dispatch and pending
-            else range(0, len(pending), dispatch_batch_size)
-        )
-        for start in starts:
-            batch_examples = pending[start : start + dispatch_batch_size]
-            if continuous_dispatch:
-                batch_examples = pending
-            batch_prompts = [
-                example.prompt
-                for example in batch_examples
-            ]
 
-            responses = generate_responses(
-                model,
-                tokenizer,
-                batch_prompts,
-                max_new_tokens=max_new_tokens,
-                temperature=temperature,
-                batch_size=len(batch_prompts),
-                show_progress=False,
-                desc=f"{desc} batch",
+        batch_predictions: list[EvalPrediction] = []
+
+        for example, response in zip(batch_examples, responses):
+            letters = valid_letters
+
+            if letters is None:
+                n_choices = example.metadata.get("num_choices")
+
+                if n_choices is not None:
+                    letters = [
+                        chr(ord("A") + i)
+                        for i in range(int(n_choices))
+                    ]
+
+            prediction = extract_boxed_letter(
+                response,
+                letters,
             )
 
-            batch_predictions: list[EvalPrediction] = []
+            result = EvalPrediction(
+                example_id=example.example_id,
+                gold=example.gold,
+                prediction=prediction,
+                correct=(
+                    prediction is not None
+                    and prediction.upper() == example.gold.upper()
+                ),
+                response=response,
+                metadata=example.metadata,
+            )
 
-            for example, response in zip(batch_examples, responses):
-                letters = valid_letters
+            batch_predictions.append(result)
+            predictions_by_id[example.example_id] = result
 
-                if letters is None:
-                    n_choices = example.metadata.get("num_choices")
+        if checkpoint_path is not None:
+            append_prediction_checkpoint(
+                checkpoint_path,
+                batch_predictions,
+            )
 
-                    if n_choices is not None:
-                        letters = [
-                            chr(ord("A") + i)
-                            for i in range(int(n_choices))
-                        ]
-
-                prediction = extract_boxed_letter(
-                    response,
-                    letters,
-                )
-
-                result = EvalPrediction(
-                    example_id=example.example_id,
-                    gold=example.gold,
-                    prediction=prediction,
-                    correct=(
-                        prediction is not None
-                        and prediction.upper() == example.gold.upper()
-                    ),
-                    response=response,
-                    metadata=example.metadata,
-                )
-
-                batch_predictions.append(result)
-                predictions_by_id[example.example_id] = result
-
-            if checkpoint_path is not None:
-                append_prediction_checkpoint(
-                    checkpoint_path,
-                    batch_predictions,
-                )
-
-            pbar.update(len(batch_examples))
-
-    finally:
-        pbar.close()
 
     return [
         predictions_by_id[example.example_id]

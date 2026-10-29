@@ -24,7 +24,3 @@ uv run python -u -m evaluation.eval_submission \
 if [ $? -ne 0 ]; then
   exit 1
 fi
-
-uv run python measure_checkpoint_bits.py \
-  models/latest/compressed/compressed.pt \
-  >> logs/eval_submission.log 2>&1

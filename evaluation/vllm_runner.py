@@ -25,7 +25,7 @@ from transformers import AutoTokenizer, BatchEncoding, PreTrainedTokenizerBase
 # Evaluator-level settings. These must not use the ``VLLM_`` prefix: vLLM scans
 # the environment for ``VLLM_*`` names and warns about any it does not define.
 EVAL_ENV_DEFAULTS = {
-    "MAX_CONCURRENCY": "10",
+    "MAX_CONCURRENCY": "50",
     "EVAL_GPU_MEMORY_UTILIZATION": "0.75",
     "EVAL_MAX_NUM_SEQS": "50",
 }

@@ -25,7 +25,7 @@ from transformers import AutoTokenizer, BatchEncoding, PreTrainedTokenizerBase
 # Evaluator-level settings. These must not use the ``VLLM_`` prefix: vLLM scans
 # the environment for ``VLLM_*`` names and warns about any it does not define.
 EVAL_ENV_DEFAULTS = {
-    "MAX_CONCURRENCY": "4",
+    "MAX_CONCURRENCY": "10",
     "EVAL_GPU_MEMORY_UTILIZATION": "0.75",
     "EVAL_MAX_NUM_SEQS": "50",
 }
@@ -269,6 +269,9 @@ class VLLMGenerator:
             desc=desc,
             unit="ex",
             disable=not show_progress,
+            # Redraw on every completed request, and only then.
+            mininterval=0,
+            miniters=1,
         )
 
         self._generated_tokens = 0
@@ -294,12 +297,14 @@ class VLLMGenerator:
             pbar.close()
 
     def _update_progress(self, pbar: Any) -> None:
+        """Advance the bar by one completed request and redraw it once."""
         elapsed = max(time.perf_counter() - self._gen_start, 1e-9)
         pbar.set_postfix(
             running=self._in_flight,
             tok_s=f"{self._generated_tokens / elapsed:.1f}",
-            refresh=True,
+            refresh=False,
         )
+        pbar.update(1)
 
     async def _generate_one(
         self,
@@ -329,8 +334,6 @@ class VLLMGenerator:
                     count = len(output.outputs[0].token_ids)
                     self._generated_tokens += count - seen_tokens
                     seen_tokens = count
-                    if pbar is not None:
-                        self._update_progress(pbar)
         finally:
             self._in_flight -= 1
         if pbar is not None:
@@ -370,7 +373,7 @@ class VLLMGenerator:
                         f"eval-{request_prefix + index}",
                         pbar,
                     )
-                    pbar.update(1)
+                    self._update_progress(pbar)
                 except Exception as exc:
                     raise RuntimeError(
                         f"vLLM generation failed for prompt index {index}: {exc}"

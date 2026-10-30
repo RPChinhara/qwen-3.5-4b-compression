@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evaluate a compression submission end-to-end on MMLU-Pro Maths (10 samples)."""
+"""Evaluate a compression submission end-to-end on the sample HMMT set."""
 
 from __future__ import annotations
 
@@ -268,9 +268,7 @@ def run_eval_on_checkpoint(
         "--model",
         str(restored_dir),
         "--benchmarks",
-        "mmlu_pro",
-        "--mmlu-categories",
-        "math",
+        "hmmt",
         "--limit",
         str(limit),
         "--output-dir",
@@ -304,15 +302,15 @@ def parse_args() -> argparse.Namespace:
         default=DEFAULT_MODEL,
         help="HF model id / path used as the source checkpoint",
     )
-    parser.add_argument("--limit", type=int, default=10, help="Examples per benchmark")
+    parser.add_argument("--limit", type=int, default=120, help="Examples per benchmark")
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("evaluation/results/submission"),
+        default=Path("evaluation/results/hmmt"),
         help="Where run_eval.py writes JSON results",
     )
     parser.add_argument("--batch-size", type=int, default=1)
-    parser.add_argument("--max-new-tokens", type=int, default=4096)
+    parser.add_argument("--max-new-tokens", type=int, default=32000)
     parser.add_argument("--dtype", default="bfloat16", choices=["bfloat16", "float16", "float32"])
     parser.add_argument("--device-map", default="auto")
     parser.add_argument(
@@ -417,7 +415,7 @@ def main() -> None:
     ensure_tokenizer(args.model, restored_dir)
     print_checkpoint_size(restored_dir)
 
-    print(f"[3/3] run_eval.py on {args.limit} math samples (MMLU-Pro)")
+    print(f"[3/3] run_eval.py on {args.limit} HMMT problems")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     run_eval_on_checkpoint(
         restored_dir,

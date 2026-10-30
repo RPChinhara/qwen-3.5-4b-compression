@@ -1,8 +1,27 @@
-# Evaluation scripts (GPQA Diamond + MMLU-Pro)
+# Evaluation scripts (HMMT + GPQA Diamond + MMLU-Pro)
 
 Zero-shot generative evaluation of Hugging Face instruction models using vLLM
-for inference, with a
-clear prompt that asks for a boxed choice letter, e.g. `\boxed{A}`.
+for inference.
+
+## HMMT (default)
+
+`evaluate_hmmt.py` runs the 120 problems in `datasets/CS6013_sample_hmmt` and
+mirrors the course evaluator: its math prompt, its sampling (`temperature=1.0`,
+`top_p=0.95`, `top_k=20`, `presence_penalty=1.5`, `seed=42`, thinking on) and
+its scoring (last `\boxed{}`, then normalization and `math_verify`). The course
+serves vLLM 0.22.0 through its API server; this repo runs vLLM in-process.
+
+```bash
+python evaluation/run_eval.py --model <checkpoint> --output-dir evaluation/results/hmmt
+```
+
+`--benchmarks math_dev` runs the held-out problems from
+`generate_transcripts.py` the same way. `select_adapter.py` uses it to compare
+LoRA checkpoints with the base model.
+
+## GPQA Diamond and MMLU-Pro
+
+These use a prompt that asks for a boxed choice letter, e.g. `\boxed{A}`.
 
 ## Base model
 

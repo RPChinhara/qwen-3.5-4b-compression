@@ -9,7 +9,7 @@ import os
 import threading
 import time
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 try:
     from .cache_env import configure_hf_cache
@@ -114,6 +114,7 @@ class VLLMGenerator:
         *,
         dtype: str = "bfloat16",
         device_map: str = "auto",
+        max_model_len: int | None = None,
     ) -> None:
         env = configure_vllm_environment()
         self.model_name = str(model_name)
@@ -182,6 +183,8 @@ class VLLMGenerator:
                 max_num_seqs=self.max_num_seqs,
                 tensor_parallel_size=1,
                 disable_log_stats=False,
+                language_model_only=True,
+                **({} if max_model_len is None else {"max_model_len": max_model_len}),
             )
             self._engine = AsyncLLMEngine.from_engine_args(engine_args)
             self._loop = asyncio.new_event_loop()
@@ -207,12 +210,21 @@ class VLLMGenerator:
     def supports_continuous_dispatch(self) -> bool:
         return True
 
-    def _chat_texts(self, prompts: Sequence[str]) -> list[str | list[int] | list[str] | list[list[int]] | BatchEncoding[Any]]:
+    def _chat_texts(
+        self,
+        prompts: Sequence[str],
+        enable_thinking: bool | None = None,
+    ) -> list[str | list[int] | list[str] | list[list[int]] | BatchEncoding[Any]]:
+        template_kwargs = (
+            {} if enable_thinking is None
+            else {"enable_thinking": enable_thinking}
+        )
         return [
             self.tokenizer.apply_chat_template(
                 [{"role": "user", "content": prompt}],
                 tokenize=False,
                 add_generation_prompt=True,
+                **template_kwargs,
             )
             for prompt in prompts
         ]
@@ -222,6 +234,9 @@ class VLLMGenerator:
         *,
         max_new_tokens: int,
         temperature: float,
+        top_p: float = 1.0,
+        top_k: int | None = None,
+        **optional: Any,
     ) -> Any:
         try:
             from vllm import SamplingParams
@@ -232,11 +247,16 @@ class VLLMGenerator:
         kwargs: dict[str, Any] = {
             "max_tokens": max_new_tokens,
             "temperature": temperature,
-            "top_p": 1.0,
+            "top_p": top_p,
             "skip_special_tokens": True,
+            **{
+                name: value
+                for name, value in optional.items()
+                if value is not None
+            },
         }
         if do_sample:
-            kwargs["top_k"] = 50
+            kwargs["top_k"] = 50 if top_k is None else top_k
         eos_token_id = self.tokenizer.eos_token_id
         if eos_token_id is not None:
             kwargs["stop_token_ids"] = [eos_token_id]
@@ -253,9 +273,17 @@ class VLLMGenerator:
         *,
         max_new_tokens: int = 4096,
         temperature: float = 0.0,
+        top_p: float = 1.0,
+        top_k: int | None = None,
+        min_p: float | None = None,
+        presence_penalty: float | None = None,
+        repetition_penalty: float | None = None,
+        seed: int | None = None,
+        enable_thinking: bool | None = None,
         batch_size: int = 4,
         show_progress: bool = True,
         desc: str = "Generating",
+        on_response: Callable[[int, str], None] | None = None,
     ) -> list[str]:
         if self._engine is None:
             raise RuntimeError("vLLM engine is not initialized")
@@ -263,6 +291,12 @@ class VLLMGenerator:
         sampling_params = self._sampling_params(
             max_new_tokens=max_new_tokens,
             temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            min_p=min_p,
+            presence_penalty=presence_penalty,
+            repetition_penalty=repetition_penalty,
+            seed=seed,
         )
         pbar = tqdm(
             total=len(prompts),
@@ -282,7 +316,7 @@ class VLLMGenerator:
             # vLLM, MAX_CONCURRENCY is the application-level in-flight limit;
             # the engine performs continuous batching independently.
             del batch_size
-            chat_texts = self._chat_texts(prompts)
+            chat_texts = self._chat_texts(prompts, enable_thinking)
             request_prefix = self._request_counter
             self._request_counter += len(chat_texts)
             return self._run_async(
@@ -291,6 +325,7 @@ class VLLMGenerator:
                     sampling_params,
                     pbar,
                     request_prefix,
+                    on_response,
                 )
             )
         finally:
@@ -354,6 +389,7 @@ class VLLMGenerator:
         sampling_params: Any,
         pbar: Any,
         request_prefix: int,
+        on_response: Callable[[int, str], None] | None = None,
     ) -> list[str]:
         results: list[str | None] = [None] * len(chat_texts)
         pending_indices = iter(range(len(chat_texts)))
@@ -373,6 +409,8 @@ class VLLMGenerator:
                         f"eval-{request_prefix + index}",
                         pbar,
                     )
+                    if on_response is not None:
+                        on_response(index, results[index])
                     self._update_progress(pbar)
                 except Exception as exc:
                     raise RuntimeError(
@@ -456,6 +494,15 @@ class VLLMGenerator:
         loop = self._loop
         self._loop = None
         if loop is not None and not loop.is_closed():
+            # vLLM's output handlers wait on this loop; closing it under them
+            # logs "Event loop is closed" at shutdown.
+            pending = asyncio.all_tasks(loop)
+            for task in pending:
+                task.cancel()
+            if pending:
+                loop.run_until_complete(
+                    asyncio.gather(*pending, return_exceptions=True)
+                )
             loop.close()
 
         gc.collect()

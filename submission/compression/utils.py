@@ -56,15 +56,15 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "learning_rate": 1e-5,
         "weight_decay": 0.0,
         "max_grad_norm": 1.0,
-        "val_size": 1000,
-        "val_seed": 42,
-        "val_category_field": "problem_type",
-        "val_split_file": "experiments/val_split.json",
-        "early_stopping_min_delta": 0.002,
-        "early_stopping_patience": 3,
-        "bootstrap_resamples": 1000,
-        "val_batch_size": 16,
-        "group_by_length": True,
+        "transcripts_file": "datasets/math_transcripts/train.jsonl",
+        "adapters_dir": "models/temp/transfer_learning",
+        "adapter_path": "",
+        "max_length": 16000,
+        "loss_positions": 2048,
+        "gradient_accumulation": 4,
+        "max_steps": 1500,
+        "save_every_steps": 250,
+        "kd_weight": 1.0,
         "checkpoint_layers": -1,
     },
     "gptq": {
@@ -130,6 +130,8 @@ class CalibrationSettings:
     samples: int
     max_length: int
     seed: int
+    # Instruction of the eval prompt; set it to calibrate GPTQ on chat text.
+    chat_instruction: str | None = None
 
 
 @dataclass(frozen=True)
@@ -150,15 +152,16 @@ class FineTuningSettings:
     learning_rate: float
     weight_decay: float
     max_grad_norm: float
-    val_size: int
-    val_seed: int
-    val_category_field: str
-    val_split_file: str
-    early_stopping_min_delta: float
-    early_stopping_patience: int
-    bootstrap_resamples: int
-    val_batch_size: int
-    group_by_length: bool
+    transcripts_file: str
+    adapters_dir: str
+    # Checkpoint chosen by evaluation/select_adapter.py; empty until then.
+    adapter_path: str
+    max_length: int
+    loss_positions: int
+    gradient_accumulation: int
+    max_steps: int
+    save_every_steps: int
+    kd_weight: float
     checkpoint_layers: int
 
 @dataclass(frozen=True)
@@ -276,6 +279,7 @@ def _load_settings(path: Path) -> ProjectSettings:
             samples=_integer(calibration_raw, "samples"),
             max_length=_integer(calibration_raw, "max_length"),
             seed=_integer(calibration_raw, "seed"),
+            chat_instruction=calibration_raw.get("chat_instruction"),
         ),
         logging=LoggingSettings(
             level=_string(logging_raw, "level"),
@@ -291,15 +295,15 @@ def _load_settings(path: Path) -> ProjectSettings:
             learning_rate=_number(finetune_raw, "learning_rate"),
             weight_decay=_number(finetune_raw, "weight_decay"),
             max_grad_norm=_number(finetune_raw, "max_grad_norm"),
-            val_size=_integer(finetune_raw, "val_size"),
-            val_seed=_integer(finetune_raw, "val_seed"),
-            val_category_field=_string(finetune_raw, "val_category_field"),
-            val_split_file=_string(finetune_raw, "val_split_file"),
-            early_stopping_min_delta=_number(finetune_raw, "early_stopping_min_delta"),
-            early_stopping_patience=_integer(finetune_raw, "early_stopping_patience"),
-            bootstrap_resamples=_integer(finetune_raw, "bootstrap_resamples"),
-            val_batch_size=_integer(finetune_raw, "val_batch_size"),
-            group_by_length=_boolean(finetune_raw, "group_by_length"),
+            transcripts_file=_string(finetune_raw, "transcripts_file"),
+            adapters_dir=_string(finetune_raw, "adapters_dir"),
+            adapter_path=str(finetune_raw.get("adapter_path") or ""),
+            max_length=_integer(finetune_raw, "max_length"),
+            loss_positions=_integer(finetune_raw, "loss_positions"),
+            gradient_accumulation=_integer(finetune_raw, "gradient_accumulation"),
+            max_steps=_integer(finetune_raw, "max_steps"),
+            save_every_steps=_integer(finetune_raw, "save_every_steps"),
+            kd_weight=_number(finetune_raw, "kd_weight"),
             checkpoint_layers=_integer(finetune_raw, "checkpoint_layers"),
         ),
         gptq=GPTQSettings(

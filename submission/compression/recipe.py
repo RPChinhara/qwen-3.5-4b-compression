@@ -153,11 +153,14 @@ class CompressionRecipe:
                 # --------------------------------------------------------
                 # Transfer learning
                 # --------------------------------------------------------
-                with PhaseTimer(
-                    LOGGER,
-                    "magnitude transfer learning",
-                ) as transfer_learning_timer:
-                    TransferLearningStage().apply(context)
+                if active_settings.finetune.enabled:
+                    with PhaseTimer(
+                        LOGGER,
+                        "magnitude transfer learning",
+                    ) as transfer_learning_timer:
+                        TransferLearningStage().apply(context)
+                else:
+                    LOGGER.info("Skipping transfer learning")
 
             # ============================================================
             # SPARSEGPT PRUNING PIPELINE

@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from ..compression.utils import ProjectSettings, get_logger
+from .evaluation import primary_result
 
 LOGGER = get_logger("io.experiments")
 
@@ -46,6 +47,7 @@ def append_experiment(
     calibration = metadata.get("calibration", {})
     compression = metadata.get("compression_parameters", {})
     sparsity = metadata.get("sparsity", {})
+    primary = primary_result(evaluation)
 
     row = {
         "timestamp": metadata.get("timestamp"),
@@ -62,8 +64,8 @@ def append_experiment(
         "calibration_dataset": calibration.get("dataset"),
         "calibration_samples": calibration.get("requested_samples"),
         "checkpoint_size_bytes": metadata.get("checkpoint_size_bytes"),
-        "accuracy": evaluation.get("mmlu_pro_math").get("accuracy"),
-        "parse_rate": evaluation.get("mmlu_pro_math").get("parse_rate"),
+        "accuracy": primary.get("accuracy"),
+        "parse_rate": primary.get("parse_rate"),
     }
 
     with csv_path.open(

@@ -1,7 +1,11 @@
 #!/bin/bash
 
-LIMIT=100
+LIMIT=120
 MAX_NEW_TOKENS=32000
+# Course eval environment (CS6013Fall_ProjectEval/environment.sh).
+export MAX_CONCURRENCY=30
+export EVAL_GPU_MEMORY_UTILIZATION=0.80
+export EVAL_MAX_NUM_SEQS=50
 SUBMISSION_CODE=submission/code.py
 CZIP_CODE=submission/code_zip.py
 CZIP=False

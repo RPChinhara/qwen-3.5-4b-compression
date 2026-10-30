@@ -20,6 +20,9 @@ from .hooks import CalibrationStatistics
 
 LOGGER = get_logger("calibration.dataset")
 
+# NuminaMath placeholders in the answer column.
+NON_ANSWERS = {"proof", "notfound", "none", "null"}
+
 
 @dataclass(frozen=True)
 class CalibrationDataset:
@@ -84,6 +87,90 @@ def load_calibration_dataset(settings: CalibrationSettings) -> CalibrationDatase
         raise ValueError("Calibration dataset did not yield any usable text samples")
     LOGGER.info("Loaded %d calibration samples from %d source rows", len(texts), source_size or 0)
     return CalibrationDataset(samples=tuple(texts), source_size=source_size)
+
+
+def build_chat_prompt(instruction: str, problem: str) -> str:
+    """The evaluator's user message for one problem."""
+    return f"{instruction}\n\nProblem:\n{problem.strip()}"
+
+
+def load_chat_calibration_texts(
+    settings: CalibrationSettings,
+    tokenizer: Any,
+) -> tuple[str, ...]:
+    """
+    Render calibration rows in the shape the evaluator generates.
+
+    Each sample is the eval prompt followed by a complete assistant turn, so
+    GPTQ sees the chat markup, ``</think>`` and ``<|im_end|>``. Rows longer
+    than ``max_length`` are skipped rather than truncated, which would cut
+    those closing tokens off.
+    """
+    if not settings.chat_instruction:
+        raise ValueError("calibration.chat_instruction is required")
+    if settings.samples <= 0:
+        raise ValueError("calibration.samples must be positive")
+
+    from datasets import load_dataset
+
+    dataset = load_dataset(settings.dataset, split=settings.split)
+    texts: list[str] = []
+
+    for row in dataset.shuffle(seed=settings.seed):
+        if not _has_chat_fields(row):
+            continue
+
+        text = tokenizer.apply_chat_template(
+            [
+                {
+                    "role": "user",
+                    "content": build_chat_prompt(
+                        settings.chat_instruction,
+                        row["problem"],
+                    ),
+                },
+                {
+                    "role": "assistant",
+                    "reasoning_content": row["solution"].strip(),
+                    "content": f"\\boxed{{{row['answer'].strip()}}}",
+                },
+            ],
+            tokenize=False,
+        )
+
+        if len(tokenizer(text)["input_ids"]) > settings.max_length:
+            continue
+
+        texts.append(text)
+
+        if len(texts) == settings.samples:
+            break
+
+    if len(texts) < settings.samples:
+        raise ValueError(
+            f"Only {len(texts)} of {settings.samples} calibration rows are "
+            "usable for chat-format calibration"
+        )
+
+    LOGGER.info("Rendered %d chat-format calibration samples", len(texts))
+    return tuple(texts)
+
+
+def _has_chat_fields(row: dict[str, Any]) -> bool:
+    """Valid rows with a problem, a written solution and a final answer."""
+    if any(
+        str(row.get(flag, "yes")).strip().lower() != "yes"
+        for flag in ("problem_is_valid", "solution_is_valid")
+    ):
+        return False
+
+    if not all(
+        isinstance(row.get(field), str) and row[field].strip()
+        for field in ("problem", "solution", "answer")
+    ):
+        return False
+
+    return row["answer"].strip().lower() not in NON_ANSWERS
 
 
 def cache_path(cache_directory: Path, key: CalibrationCacheKey) -> Path:

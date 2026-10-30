@@ -25,17 +25,17 @@ python decompress.py \
 ```
 
 ### 3. Evaluation
-The evaluation pipeline compresses the model, restores it, and then runs benchmarks on MMLU-Pro Math.
+The evaluation pipeline compresses the model, restores it, and then runs the 120 sample HMMT problems in `datasets/CS6013_sample_hmmt`. Prompt, sampling and scoring mirror the course evaluator.
 
 ```bash
 uv run python -u -m evaluation.eval_submission \
   --submission submission/code.py \
   --model Qwen/Qwen3.5-4B \
   --max-new-tokens 32000 \
-  --limit 100
+  --limit 120
 ```
 - Use `--limit 1` for a smoke test.
-- Results are stored in `evaluation/results/submission/mmlu_pro_math.json`.
+- Results are stored in `evaluation/results/hmmt/hmmt.json`.
 
 ## 🛠 Architecture & Implementation
 

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import gc
 import json
 from pathlib import Path
 import os
 import tempfile
+import threading
+import warnings
 
 # GPTQModel imports tokenicer, which initializes the HF cache.
 # The evaluator may provide an unwritable HF_HOME, so use a
@@ -20,8 +23,53 @@ import torch
 import torch.nn as nn
 from transformers import AutoTokenizer
 
-from ..calibration.dataset import load_calibration_dataset
+from ..calibration.dataset import (
+    load_calibration_dataset,
+    load_chat_calibration_texts,
+)
 from .utils import ProjectSettings
+
+
+def repair_triton_autotuners() -> int:
+    """
+    Backfill the state gptqmodel's Triton autotuner patch expects.
+
+    ``import gptqmodel`` replaces ``Autotuner.run`` with a thread-safe
+    version that reads ``_cache``, ``_cache_lock`` and ``_cache_futures``,
+    which only its patched ``__init__`` creates.  The fla kernels used by
+    the Qwen3.5 linear-attention layers build their autotuners when the
+    model code is imported, so if gptqmodel is imported afterwards (peft
+    does so) every fla kernel call fails with a missing ``_cache_lock``.
+    Importing gptqmodel here applies the patch regardless of import order,
+    and the loop repairs autotuners that were built before it.
+
+    Returns the number of autotuners repaired.
+    """
+
+    try:
+        import gptqmodel  # noqa: F401  (applies the Triton patch)
+        from triton.runtime.autotuner import Autotuner
+    except ImportError:
+        return 0
+
+    if not getattr(Autotuner, "_gptqmodel_threadsafe", False):
+        return 0
+
+    repaired = 0
+
+    # Scanning every live object touches deprecated aliases that warn.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+
+        for obj in gc.get_objects():
+            if isinstance(obj, Autotuner) and not hasattr(obj, "_cache_lock"):
+                obj._cache = dict(getattr(obj, "cache", {}))
+                obj.cache = obj._cache
+                obj._cache_lock = threading.RLock()
+                obj._cache_futures = {}
+                repaired += 1
+
+    return repaired
 
 
 def quantize_model(
@@ -47,9 +95,15 @@ def quantize_model(
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    dataset = load_calibration_dataset(
-        settings.calibration,
-    )
+    if settings.calibration.chat_instruction:
+        samples = load_chat_calibration_texts(
+            settings.calibration,
+            tokenizer,
+        )
+    else:
+        samples = load_calibration_dataset(
+            settings.calibration,
+        ).samples
 
     calibration = [
         tokenizer(
@@ -58,7 +112,7 @@ def quantize_model(
             max_length=settings.calibration.max_length,
             return_tensors=None,
         )["input_ids"]
-        for sample in dataset.samples
+        for sample in samples
     ]
 
     quant_config = QuantizeConfig(
@@ -80,6 +134,8 @@ def quantize_model(
         trust_remote_code=settings.model.trust_remote_code,
         attn_implementation="eager",
     )
+
+    repair_triton_autotuners()
 
     model.quantize(
         calibration=calibration,

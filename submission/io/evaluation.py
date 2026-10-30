@@ -108,11 +108,17 @@ def update_metadata(
     return metadata
 
 
+def primary_result(evaluation: dict[str, Any]) -> dict[str, Any]:
+    """Return the benchmark summary that ranks a run: HMMT, else MMLU-Pro Math."""
+
+    return evaluation.get("hmmt") or evaluation.get("mmlu_pro_math") or {}
+
+
 def evaluation_score(metadata: dict[str, Any]) -> float | None:
     """
     Return a scalar score used to rank experiment runs.
 
-    For now this is simply the MMLU-Pro Math accuracy.
+    This is the accuracy of the primary benchmark.
     """
 
     evaluation = metadata.get("evaluation")
@@ -120,12 +126,7 @@ def evaluation_score(metadata: dict[str, Any]) -> float | None:
     if not isinstance(evaluation, dict):
         return None
 
-    math = evaluation.get("mmlu_pro_math")
-
-    if not isinstance(math, dict):
-        return None
-
-    accuracy = math.get("accuracy")
+    accuracy = primary_result(evaluation).get("accuracy")
 
     if accuracy is None:
         return None

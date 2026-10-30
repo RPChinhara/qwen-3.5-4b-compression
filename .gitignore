@@ -23,6 +23,8 @@ project_details.pdf
 evaluation/results
 models*
 cache
+datasets
 
 # Agents files
 QWEN.md
+HANDOVER.md

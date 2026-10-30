@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run GPQA Diamond and/or MMLU-Pro evaluations with a shared HF model."""
+"""Run HMMT, GPQA Diamond and/or MMLU-Pro evaluations with a shared HF model."""
 
 from __future__ import annotations
 
@@ -17,6 +17,14 @@ from common import (
     summarize_predictions,
 )
 from evaluate_gpqa import build_gpqa_examples
+from evaluate_hmmt import (
+    HMMT_DATASET,
+    HMMT_SAMPLING,
+    build_dev_examples,
+    build_hmmt_examples,
+    response_stats,
+    run_hmmt_eval,
+)
 from evaluate_mmlu_pro import build_mmlu_pro_examples, per_category_accuracy
 from vllm_runner import VLLMGenerator
 
@@ -33,9 +41,21 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--benchmarks",
         nargs="+",
-        default=["mmlu_pro"],
-        choices=["gpqa", "mmlu_pro"],
+        default=["hmmt"],
+        choices=["hmmt", "math_dev", "gpqa", "mmlu_pro"],
         help="Which benchmarks to run",
+    )
+    parser.add_argument(
+        "--hmmt-dataset",
+        type=Path,
+        default=HMMT_DATASET,
+        help="Directory of the saved HMMT dataset",
+    )
+    parser.add_argument(
+        "--math-dev-file",
+        type=Path,
+        default=Path("datasets/math_transcripts/dev.jsonl"),
+        help="Held-out problems written by generate_transcripts.py",
     )
     parser.add_argument(
         "--mmlu-categories",
@@ -47,8 +67,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dtype", default="bfloat16", choices=["bfloat16", "float16", "float32"])
     parser.add_argument("--device-map", default="auto")
     parser.add_argument("--batch-size", type=int, default=4)
-    parser.add_argument("--max-new-tokens", type=int, default=4096)
-    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--max-new-tokens", type=int, default=32000)
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=0.0,
+        help="GPQA and MMLU-Pro only; HMMT uses the course sampling settings",
+    )
     parser.add_argument("--limit", type=int, default=None, help="Per-benchmark example limit")
     parser.add_argument("--seed", type=int, default=0, help="GPQA choice-shuffle seed")
     parser.add_argument("--mmlu-split", default="test", choices=["test", "validation"])
@@ -70,9 +95,68 @@ def main() -> None:
         args.model,
         dtype=args.dtype,
         device_map=args.device_map,
+        # Prompt budget (~1k) + generation budget, as in the course eval.sh.
+        max_model_len=1000 + args.max_new_tokens,
     )
 
     try:
+        if "hmmt" in args.benchmarks:
+            examples = build_hmmt_examples(args.hmmt_dataset, limit=args.limit)
+            print(f"[hmmt] Evaluating {len(examples)} examples")
+            predictions = run_hmmt_eval(
+                examples,
+                generator,
+                max_new_tokens=args.max_new_tokens,
+            )
+            summary = summarize_predictions(predictions)
+            print(
+                f"[hmmt] accuracy={summary['accuracy']:.4f} "
+                f"({summary['num_correct']}/{summary['num_examples']}) "
+                f"parse_rate={summary['parse_rate']:.4f}"
+            )
+            save_results(
+                args.output_dir / "hmmt.json",
+                benchmark="hmmt",
+                model_name=args.model,
+                summary=summary,
+                predictions=predictions,
+                extra={
+                    "limit": args.limit,
+                    "max_new_tokens": args.max_new_tokens,
+                    "sampling": HMMT_SAMPLING,
+                    "response_stats": response_stats(predictions),
+                },
+            )
+
+        if "math_dev" in args.benchmarks:
+            examples = build_dev_examples(args.math_dev_file, limit=args.limit)
+            print(f"[math_dev] Evaluating {len(examples)} examples")
+            predictions = run_hmmt_eval(
+                examples,
+                generator,
+                max_new_tokens=args.max_new_tokens,
+                desc="Math dev",
+            )
+            summary = summarize_predictions(predictions)
+            print(
+                f"[math_dev] accuracy={summary['accuracy']:.4f} "
+                f"({summary['num_correct']}/{summary['num_examples']}) "
+                f"parse_rate={summary['parse_rate']:.4f}"
+            )
+            save_results(
+                args.output_dir / "math_dev.json",
+                benchmark="math_dev",
+                model_name=args.model,
+                summary=summary,
+                predictions=predictions,
+                extra={
+                    "limit": args.limit,
+                    "max_new_tokens": args.max_new_tokens,
+                    "sampling": HMMT_SAMPLING,
+                    "response_stats": response_stats(predictions),
+                },
+            )
+
         if "gpqa" in args.benchmarks:
             examples = build_gpqa_examples(limit=args.limit, seed=args.seed)
             print(f"[gpqa] Evaluating {len(examples)} examples")

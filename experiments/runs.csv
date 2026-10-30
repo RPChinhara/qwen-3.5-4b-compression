@@ -21,3 +21,4 @@ timestamp,run_id,model,algorithm,requested_sparsity,achieved_sparsity,recovery,e
 2026-09-25T19:11:07.994035+00:00,20260925T191107993636Z-bf4c0a604f6c408ebc3cd14ba301ec6f,Qwen/Qwen3.5-4B,sparsegpt_2_4+QAD_test_run+gptq+embedding_quantization+sparse_representation,0.5,0.5,True,5,1e-05,0.0,1,AI-MO/NuminaMath-CoT,256,,0.1,0.5
 2026-10-06T17:38:40.677666+00:00,20261006T173840677586Z-de416ff90ab242f6b449cd299973ca0c,Qwen/Qwen3.5-4B,sparsegpt_2_4+QAD_20_epochs+gptq+embedding_quantization+sparse_representation,0.5,0.5,True,20,1e-05,0.0,1,AI-MO/NuminaMath-CoT,248,,0.52,0.58
 2026-10-29T05:08:44.671940+00:00,20261029T050844671848Z-b3be6126aa1d4d85ac451497c3e7d3cc,Qwen/Qwen3.5-4B,lora_finetune+gptq,0.0,0.0,True,32,1e-05,0.0,4,AI-MO/NuminaMath-1.5,1024,3156626822,0.77,0.91
+2026-10-30T04:26:47.417008+00:00,20261030T042647416915Z-9b688f984bcb4bcaa9280043f811eb62,Qwen/Qwen3.5-4B,lora_finetune+gptq,0.0,0.0,True,50,2e-05,0.0,4,AI-MO/NuminaMath-1.5,1024,3156626822,0.84,0.92

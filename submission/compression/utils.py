@@ -73,6 +73,10 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "group_size": 128,
         "backend": "torch"
     },
+    "vocab_embedding": {
+        "enabled": False,
+        "keep_file": "submission/configs/math_vocab.json",
+    },
 }
 
 
@@ -172,6 +176,11 @@ class GPTQSettings:
     backend: str
 
 @dataclass(frozen=True)
+class VocabEmbeddingSettings:
+    enabled: bool
+    keep_file: str
+
+@dataclass(frozen=True)
 class ProjectSettings:
     """All configuration needed by the present compression recipe."""
 
@@ -186,6 +195,7 @@ class ProjectSettings:
     logging: LoggingSettings
     finetune: FineTuningSettings
     gptq: GPTQSettings
+    vocab_embedding: VocabEmbeddingSettings
 
     @property
     def latest_path(self) -> Path:
@@ -240,6 +250,7 @@ def _load_settings(path: Path) -> ProjectSettings:
     logging_raw = _mapping(raw, "logging")
     finetune_raw = _mapping(raw, "finetune")
     gptq_raw = _mapping(raw, "gptq")
+    vocab_embedding_raw = _mapping(raw, "vocab_embedding")
     storage_root = project_root / _string(storage_raw, "root")
 
     return ProjectSettings(
@@ -311,7 +322,11 @@ def _load_settings(path: Path) -> ProjectSettings:
             bits=_integer(gptq_raw, "bits"),
             group_size=_integer(gptq_raw, "group_size"),
             backend=_string(gptq_raw, "backend"),
-        )
+        ),
+        vocab_embedding=VocabEmbeddingSettings(
+            enabled=_boolean(vocab_embedding_raw, "enabled"),
+            keep_file=_string(vocab_embedding_raw, "keep_file"),
+        ),
     )
 
 

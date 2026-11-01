@@ -28,6 +28,11 @@ from .sparse_storage import (
 )
 from .sparsegpt import SparseGPTPruningStage
 from .embedding import quantize_embedding_int4
+from .vocab_embedding import (
+    CZIP_FILENAME,
+    pack_vocab_checkpoint,
+    unpack_vocab_checkpoint,
+)
 from .utils import PhaseTimer, ProjectSettings, configure_logging, get_logger, load_settings
 from ..calibration.dataset import (
     CalibrationCacheKey,
@@ -505,6 +510,13 @@ class CompressionRecipe:
                         output_path,
                     )
 
+                    if active_settings.vocab_embedding.enabled:
+                        pack_vocab_checkpoint(
+                            output_path,
+                            active_settings.project_root
+                            / active_settings.vocab_embedding.keep_file,
+                        )
+
                     checkpoint_size = _directory_size(
                         output_path
                     )
@@ -572,6 +584,13 @@ class CompressionRecipe:
         output_path: str | Path,
     ) -> None:
         """Restore compressed checkpoint into a dense BF16 HF directory."""
+
+        # A CZIP checkpoint expands to the dense GPTQ layout restored below.
+        if (Path(checkpoint_path) / CZIP_FILENAME).is_file():
+            with tempfile.TemporaryDirectory() as temp_dir:
+                unpack_vocab_checkpoint(checkpoint_path, temp_dir)
+                self.restore(model_name, temp_dir, output_path)
+            return
 
         source_model = (
             model_name

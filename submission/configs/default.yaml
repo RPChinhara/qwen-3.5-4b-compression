@@ -5,7 +5,7 @@ model:
   trust_remote_code: true
 
 compression:
-  algorithm: "lora_finetune+adapter_selection+gptq_chat_calibration"
+  algorithm: "lora_finetune+gptq_chat_calibration+math_vocab_embedding+czip"
 
 pruning:
   method: magnitude
@@ -20,6 +20,12 @@ gptq:
   bits: 4
   group_size: 128
   backend: gptq_torch
+
+# Math-vocabulary embedding + model.czip, for the 20% tier. Dense GPTQ only:
+# set pruning.method to magnitude. Build keep_file with evaluation/build_math_vocab.py.
+vocab_embedding:
+  enabled: True
+  keep_file: submission/configs/math_vocab.json
 
 storage:
   root: models

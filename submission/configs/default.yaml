@@ -5,7 +5,7 @@ model:
   trust_remote_code: true
 
 compression:
-  algorithm: "gptq_chat_calibration"
+  algorithm: "lora_finetune+adapter_selection+gptq_chat_calibration"
 
 pruning:
   method: magnitude
@@ -47,7 +47,7 @@ logging:
   format: "[%(asctime)s] | %(levelname)s | %(name)s | %(message)s"
 
 finetune:
-  enabled: False
+  enabled: True
   epochs: 50
   batch_size: 4
   temperature: 1.0
@@ -60,7 +60,7 @@ finetune:
   transcripts_file: datasets/math_transcripts/train.jsonl
   adapters_dir: models/temp/transfer_learning
   # Set to the selected checkpoint before turning enabled on.
-  adapter_path: ""
+  adapter_path: "/home/rudrac/qwen-3.5-4b-compression/models/temp/transfer_learning/step-001000"
   # Longer transcripts are skipped, never truncated.
   max_length: 16000
   # Tokens scored per transcript, stop tokens included. Bounds logit memory.

@@ -17,6 +17,7 @@ import torch
 
 from ..io.czip import decompress_czip, write_czip
 from .embedding import QuantizedEmbedding, TENSOR_NAME, dequantize_embedding, quantize_embedding
+from .lowbit import LowBitWeight, dequantize_codes, pack_codes, unpack_codes
 from .utils import get_logger
 
 
@@ -28,6 +29,10 @@ IDS_NAME = "vocab_embedding.ids"
 QWEIGHT_NAME = "vocab_embedding.qweight"
 SCALES_NAME = "vocab_embedding.scales"
 ROWS_NAME = "vocab_embedding.rows"
+LOW_BIT_NAME = "low_bit.format"
+LOW_BIT_CODES = ".qcodes"
+LOW_BIT_SCALES = ".qscales"
+LOW_BIT_SHAPE = ".qshape"
 
 
 def load_keep_ids(keep_file: str | Path) -> torch.Tensor:
@@ -72,6 +77,24 @@ def expand_embedding(
     state_dict[TENSOR_NAME] = weight
 
 
+def _write_compact(
+    directory: Path,
+    state_dict: dict[str, torch.Tensor],
+) -> None:
+    compact = directory / "compact.safetensors.tmp"
+    save_file(state_dict, compact, metadata={"format": "pt"})
+    state_dict.clear()
+
+    write_czip(compact, directory / CZIP_FILENAME)
+    compact.unlink()
+
+    LOGGER.info(
+        "Wrote %s: %d bytes",
+        directory / CZIP_FILENAME,
+        (directory / CZIP_FILENAME).stat().st_size,
+    )
+
+
 def pack_vocab_checkpoint(
     checkpoint_dir: str | Path,
     keep_file: str | Path,
@@ -83,26 +106,69 @@ def pack_vocab_checkpoint(
     state_dict = load_file(weights)
     compact_embedding(state_dict, load_keep_ids(keep_file))
 
-    compact = directory / "compact.safetensors.tmp"
-    save_file(state_dict, compact, metadata={"format": "pt"})
-    del state_dict
-
-    write_czip(compact, directory / CZIP_FILENAME)
-    compact.unlink()
+    _write_compact(directory, state_dict)
     weights.unlink()
 
-    LOGGER.info(
-        "Wrote %s: %d bytes",
-        directory / CZIP_FILENAME,
-        (directory / CZIP_FILENAME).stat().st_size,
-    )
+
+def pack_low_bit_checkpoint(
+    checkpoint_dir: str | Path,
+    state_dict: dict[str, torch.Tensor],
+    weights: dict[str, LowBitWeight],
+    keep_file: str | Path,
+    *,
+    bits: int,
+    group_size: int,
+) -> None:
+    """Write trained low-bit codes and the other tensors to ``model.czip``."""
+    directory = Path(checkpoint_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+
+    state_dict = {
+        name: tensor.detach().cpu().contiguous()
+        for name, tensor in state_dict.items()
+        if name not in weights and name != "lm_head.weight"
+    }
+    compact_embedding(state_dict, load_keep_ids(keep_file))
+
+    state_dict[LOW_BIT_NAME] = torch.tensor([bits, group_size], dtype=torch.int64)
+
+    for name, weight in weights.items():
+        state_dict[name + LOW_BIT_CODES] = pack_codes(weight.codes, bits)
+        state_dict[name + LOW_BIT_SCALES] = weight.scales
+        state_dict[name + LOW_BIT_SHAPE] = torch.tensor(
+            weight.codes.shape,
+            dtype=torch.int64,
+        )
+
+    _write_compact(directory, state_dict)
+
+
+def expand_low_bit_weights(
+    state_dict: dict[str, torch.Tensor],
+) -> None:
+    """Rebuild dense BF16 weights from low-bit codes."""
+    bits, group_size = state_dict.pop(LOW_BIT_NAME).tolist()
+
+    for key in [name for name in state_dict if name.endswith(LOW_BIT_CODES)]:
+        name = key[:-len(LOW_BIT_CODES)]
+        shape = tuple(state_dict.pop(name + LOW_BIT_SHAPE).tolist())
+        state_dict[name] = dequantize_codes(
+            unpack_codes(state_dict.pop(key), shape, bits),
+            state_dict.pop(name + LOW_BIT_SCALES),
+            group_size,
+        )
 
 
 def unpack_vocab_checkpoint(
     checkpoint_dir: str | Path,
     output_dir: str | Path,
-) -> None:
-    """Expand ``model.czip`` into a dense GPTQ directory at ``output_dir``."""
+) -> bool:
+    """
+    Expand ``model.czip`` at ``output_dir``.
+
+    Returns True when the result is already plain weights, and False when it
+    is a dense GPTQ directory.
+    """
     source = Path(checkpoint_dir)
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
@@ -119,5 +185,13 @@ def unpack_vocab_checkpoint(
         state_dict = {name: file.get_tensor(name) for name in file.keys()}
 
     expand_embedding(state_dict)
+
+    low_bit = LOW_BIT_NAME in state_dict
+
+    if low_bit:
+        expand_low_bit_weights(state_dict)
+
     save_file(state_dict, weights, metadata={"format": "pt"})
     compact.unlink()
+
+    return low_bit

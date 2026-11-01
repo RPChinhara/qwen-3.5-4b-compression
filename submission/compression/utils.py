@@ -77,6 +77,18 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "enabled": False,
         "keep_file": "submission/configs/math_vocab.json",
     },
+    "qat": {
+        "enabled": False,
+        "bits": 2,
+        "group_size": 128,
+        "scale_factor": 0.85,
+        "learning_rate": 5e-5,
+        "max_steps": 1600,
+        "save_every_steps": 100,
+        "max_length": 8000,
+        "loss_positions": 512,
+        "output_dir": "models/temp/qat",
+    },
 }
 
 
@@ -181,6 +193,19 @@ class VocabEmbeddingSettings:
     keep_file: str
 
 @dataclass(frozen=True)
+class QATSettings:
+    enabled: bool
+    bits: int
+    group_size: int
+    scale_factor: float
+    learning_rate: float
+    max_steps: int
+    save_every_steps: int
+    max_length: int
+    loss_positions: int
+    output_dir: str
+
+@dataclass(frozen=True)
 class ProjectSettings:
     """All configuration needed by the present compression recipe."""
 
@@ -196,6 +221,7 @@ class ProjectSettings:
     finetune: FineTuningSettings
     gptq: GPTQSettings
     vocab_embedding: VocabEmbeddingSettings
+    qat: QATSettings
 
     @property
     def latest_path(self) -> Path:
@@ -251,6 +277,7 @@ def _load_settings(path: Path) -> ProjectSettings:
     finetune_raw = _mapping(raw, "finetune")
     gptq_raw = _mapping(raw, "gptq")
     vocab_embedding_raw = _mapping(raw, "vocab_embedding")
+    qat_raw = _mapping(raw, "qat")
     storage_root = project_root / _string(storage_raw, "root")
 
     return ProjectSettings(
@@ -326,6 +353,18 @@ def _load_settings(path: Path) -> ProjectSettings:
         vocab_embedding=VocabEmbeddingSettings(
             enabled=_boolean(vocab_embedding_raw, "enabled"),
             keep_file=_string(vocab_embedding_raw, "keep_file"),
+        ),
+        qat=QATSettings(
+            enabled=_boolean(qat_raw, "enabled"),
+            bits=_integer(qat_raw, "bits"),
+            group_size=_integer(qat_raw, "group_size"),
+            scale_factor=_number(qat_raw, "scale_factor"),
+            learning_rate=_number(qat_raw, "learning_rate"),
+            max_steps=_integer(qat_raw, "max_steps"),
+            save_every_steps=_integer(qat_raw, "save_every_steps"),
+            max_length=_integer(qat_raw, "max_length"),
+            loss_positions=_integer(qat_raw, "loss_positions"),
+            output_dir=_string(qat_raw, "output_dir"),
         ),
     )
 

@@ -5,7 +5,7 @@ model:
   trust_remote_code: true
 
 compression:
-  algorithm: "lora_finetune+gptq_chat_calibration+math_vocab_embedding+czip"
+  algorithm: "lora_finetune+qat_2bit+math_vocab_embedding+czip"
 
 pruning:
   method: magnitude
@@ -26,6 +26,22 @@ gptq:
 vocab_embedding:
   enabled: True
   keep_file: submission/configs/math_vocab.json
+
+# Low-bit finetuning for the 10% tier. Skips GPTQ and stores trained codes in
+# model.czip. Rerunning resumes from the newest checkpoint in output_dir.
+qat:
+  enabled: True
+  bits: 2
+  group_size: 128
+  # Below 1, fewer weights round to zero: lower error, larger checkpoint.
+  scale_factor: 0.85
+  learning_rate: 0.00005
+  max_steps: 1600
+  save_every_steps: 100
+  # Longer transcripts are skipped, never truncated.
+  max_length: 8000
+  loss_positions: 512
+  output_dir: models/temp/qat
 
 storage:
   root: models

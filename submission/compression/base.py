@@ -108,3 +108,4 @@ class CompressionArtifact(Enum):
     ACTIVATIONS = auto()
 
     QUANTIZED_MODEL = auto()
+    LOW_BIT_WEIGHTS = auto()

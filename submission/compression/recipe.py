@@ -13,9 +13,11 @@ import torch
 from tqdm.auto import tqdm
 from transformers import AutoTokenizer, PreTrainedModel
 from huggingface_hub import snapshot_download
+from safetensors.torch import load_file
 
 
 from submission.compression.base import CompressionArtifact, CompressionContext
+from submission.recovery.qat import QATStage
 from submission.recovery.stage import SparseRecoveryStage
 from submission.recovery.transfer_learning import TransferLearningStage
 
@@ -27,9 +29,10 @@ from .sparse_storage import (
     save_sparse_gptq_checkpoint,
 )
 from .sparsegpt import SparseGPTPruningStage
-from .embedding import quantize_embedding_int4
+from .embedding import TENSOR_NAME, quantize_embedding_int4
 from .vocab_embedding import (
     CZIP_FILENAME,
+    pack_low_bit_checkpoint,
     pack_vocab_checkpoint,
     unpack_vocab_checkpoint,
 )
@@ -166,6 +169,16 @@ class CompressionRecipe:
                         TransferLearningStage().apply(context)
                 else:
                     LOGGER.info("Skipping transfer learning")
+
+                # --------------------------------------------------------
+                # Quantization-aware finetuning
+                # --------------------------------------------------------
+                if active_settings.qat.enabled:
+                    with PhaseTimer(
+                        LOGGER,
+                        "quantization-aware finetuning",
+                    ) as recovery_timer:
+                        QATStage().apply(context)
 
             # ============================================================
             # SPARSEGPT PRUNING PIPELINE
@@ -356,9 +369,46 @@ class CompressionRecipe:
             ) as serialization_timer:
 
                 # --------------------------------------------------------
+                # QAT low-bit codes, stored directly without GPTQ
+                # --------------------------------------------------------
+                if active_settings.qat.enabled:
+                    pack_low_bit_checkpoint(
+                        output_path,
+                        model.state_dict(),
+                        context.artifacts[
+                            CompressionArtifact.LOW_BIT_WEIGHTS
+                        ],
+                        active_settings.project_root
+                        / active_settings.vocab_embedding.keep_file,
+                        bits=active_settings.qat.bits,
+                        group_size=active_settings.qat.group_size,
+                    )
+
+                    AutoTokenizer.from_pretrained(
+                        base_model_name,
+                        trust_remote_code=(
+                            active_settings.model.trust_remote_code
+                        ),
+                    ).save_pretrained(output_path)
+
+                    _copy_original_model_config(
+                        original_model_path,
+                        output_path,
+                    )
+
+                    _copy_processor_assets(
+                        original_model_path,
+                        output_path,
+                    )
+
+                    checkpoint_size = _directory_size(
+                        output_path
+                    )
+
+                # --------------------------------------------------------
                 # SparseGPT 2:4 + GPTQ
                 # --------------------------------------------------------
-                if (
+                elif (
                     active_settings.gptq.enabled
                     and active_settings.pruning.method == "sparsegpt"
                     and active_settings.pruning.pattern == "2:4"
@@ -588,8 +638,10 @@ class CompressionRecipe:
         # A CZIP checkpoint expands to the dense GPTQ layout restored below.
         if (Path(checkpoint_path) / CZIP_FILENAME).is_file():
             with tempfile.TemporaryDirectory() as temp_dir:
-                unpack_vocab_checkpoint(checkpoint_path, temp_dir)
-                self.restore(model_name, temp_dir, output_path)
+                if unpack_vocab_checkpoint(checkpoint_path, temp_dir):
+                    self._restore_plain_weights(temp_dir, output_path)
+                else:
+                    self.restore(model_name, temp_dir, output_path)
             return
 
         source_model = (
@@ -829,6 +881,49 @@ class CompressionRecipe:
 
         LOGGER.info(
             "Restoration complete: %s",
+            output_path,
+        )
+
+    def _restore_plain_weights(
+        self,
+        checkpoint_path: str | Path,
+        output_path: str | Path,
+    ) -> None:
+        """Restore a directory whose safetensors already holds dense weights."""
+
+        checkpoint_path = Path(checkpoint_path)
+
+        state_dict = load_file(checkpoint_path / "model.safetensors")
+
+        # Tied to the embedding, so the checkpoint does not store it.
+        state_dict["lm_head.weight"] = state_dict[TENSOR_NAME]
+
+        model = self.model_io.restore_multimodal_model(
+            checkpoint_path,
+            state_dict,
+        )
+
+        try:
+            self.model_io.save_model(
+                model,
+                output_path,
+            )
+
+            _copy_tokenizer(
+                checkpoint_path,
+                output_path,
+            )
+
+            _copy_processor_assets(
+                checkpoint_path,
+                output_path,
+            )
+        finally:
+            del model
+            release_model()
+
+        LOGGER.info(
+            "Low-bit restoration complete: %s",
             output_path,
         )
 

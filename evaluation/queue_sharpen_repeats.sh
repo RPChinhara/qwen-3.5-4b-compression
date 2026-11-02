@@ -11,7 +11,7 @@ set -u
 cd "$(dirname "$0")/.."
 
 export MAX_CONCURRENCY=120
-export EVAL_GPU_MEMORY_UTILIZATION=0.80
+export EVAL_GPU_MEMORY_UTILIZATION=0.45
 export EVAL_MAX_NUM_SEQS=120
 
 PREFIX=$1
@@ -21,17 +21,7 @@ mkdir -p "$OUT" "$RESULTS"
 
 note() { echo "[$(date '+%F %T')] $*" | tee -a logs/queue/summary.txt; }
 
-gpu_used() {
-  nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1
-}
-
 # Another eval may start in the gap, so wait before each run.
-wait_for_gpu() {
-  while [ "$(gpu_used)" -gt 2000 ]; do
-    sleep 30
-  done
-}
-
 restore_baseline() {
   [ -e "${PREFIX}_base_$1" ] && return
   CUDA_VISIBLE_DEVICES= uv run python decompress.py \
@@ -43,8 +33,6 @@ restore_baseline() {
 # model_dir name
 run_once() {
   local target="$RESULTS/$2"
-
-  wait_for_gpu
 
   if uv run python -u evaluation/run_eval.py --model "$1" --benchmarks hmmt \
     --limit 120 --output-dir "$target" --batch-size 1 --max-new-tokens 32000 \

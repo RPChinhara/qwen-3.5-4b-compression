@@ -57,13 +57,14 @@ def main() -> None:
 
             low, high = code_range(module.bits)
             codes = weight / scales.repeat_interleave(group_size, dim=1)[:, :columns]
-            if codes.min() < low - 0.01 or codes.max() > high + 0.01:
+            # BF16 weights land up to about 0.03 off the grid at large codes.
+            if codes.min() < low - 0.05 or codes.max() > high + 0.05:
                 raise ValueError(f"{name}: codes outside {low}..{high}")
-            if (codes - codes.round()).abs().max() > 0.01:
+            if (codes - codes.round()).abs().max() > 0.05:
                 raise ValueError(f"{name}: weights are off the scale grid")
 
-            tensors[f"{name}.weight"] = weight
-            tensors[f"{name}.scales"] = scales
+            tensors[f"{name}.weight"] = weight.contiguous()
+            tensors[f"{name}.scales"] = scales.contiguous()
             tensors[f"{name}.bits"] = torch.tensor([module.bits], dtype=torch.int64)
 
     save_file(tensors, args.output)

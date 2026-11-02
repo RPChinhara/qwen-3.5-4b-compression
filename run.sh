@@ -2,9 +2,9 @@
 
 LIMIT=120
 MAX_NEW_TOKENS=32000
-# Course eval environment (CS6013Fall_ProjectEval/environment.sh).
+# Course eval environment (CS6013Fall_ProjectEval/environment.sh), except its 0.80 GPU utilization.
 export MAX_CONCURRENCY=120
-export EVAL_GPU_MEMORY_UTILIZATION=0.80
+export EVAL_GPU_MEMORY_UTILIZATION=0.45
 export EVAL_MAX_NUM_SEQS=120
 # QAT runs close to the GPU limit, so avoid losing memory to fragmentation.
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True

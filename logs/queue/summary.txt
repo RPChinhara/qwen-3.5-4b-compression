@@ -48,3 +48,27 @@ gptq8 sharpen gate: gptq8 66.0, base40 52.8, passed
 [2026-11-02 22:27:36] repeat gptq8sharp_run2: accuracy=0.5750 (69/120) parse_rate=0.7333
 [2026-11-02 22:45:20] mixed10 queue: smoke test starting
 [2026-11-02 22:47:36] repeat gptq8sharp_run3: accuracy=0.5750 (69/120) parse_rate=0.7333
+[2026-11-02 23:07:40] repeat gptq8sharp_run4: accuracy=0.5750 (69/120) parse_rate=0.7333
+base40: scores [56, 50, 54, 51], mean 52.8, sd 2.8, mean parsed 68.8
+sharp40: scores [59, 59, 59, 59], mean 59.0, sd 0.0, mean parsed 78.0
+gptq8: scores [66, 66, 66, 66], mean 66.0, sd 0.0, mean parsed 80.0
+gptq8sharp: scores [69, 69, 69, 69], mean 69.0, sd 0.0, mean parsed 88.0
+[2026-11-02 23:07:40] gptq8 sharpened evals finished
+[2026-11-02 23:10:58] mixed10 queue restarted for vLLM gpu utilization 0.45
+[2026-11-02 23:10:58] mixed10 queue: smoke test starting
+[2026-11-02 23:17:16] smoke_gptq: built, [size] {'checkpoint': '/home/rudrac/qwen-3.5-4b-compression/models/temp/mixed10/smoke_gptq', 'source': 'czip_compressed', 'total_bits': 6842023784, 'total_bytes': 855252973.0, 'visual_bytes': 0.0, 'text_bytes': 855252973.0, 'visual': {'bits': 0, 'bytes': 0.0, 'num_parameters': 0, 'num_tensors': 0}, 'other': {'bits': 6842023784, 'bytes': 855252973.0, 'num_parameters': 1154628012, 'num_tensors': 1}, 'by_dtype': {'czip_compressed': {'visual_bits': 0, 'other_bits': 6842023784, 'visual_tensors': 0, 'other_tensors': 1}}}
+[2026-11-02 23:17:55] smoke_gptq: export FAILED, see logs/queue/mixed10/smoke_gptq_export.log
+[2026-11-02 23:19:18] mixed10 queue: smoke test starting
+[2026-11-02 23:25:46] smoke_gptq: built, [size] {'checkpoint': '/home/rudrac/qwen-3.5-4b-compression/models/temp/mixed10/smoke_gptq', 'source': 'czip_compressed', 'total_bits': 6842023784, 'total_bytes': 855252973.0, 'visual_bytes': 0.0, 'text_bytes': 855252973.0, 'visual': {'bits': 0, 'bytes': 0.0, 'num_parameters': 0, 'num_tensors': 0}, 'other': {'bits': 6842023784, 'bytes': 855252973.0, 'num_parameters': 1154628012, 'num_tensors': 1}, 'by_dtype': {'czip_compressed': {'visual_bits': 0, 'other_bits': 6842023784, 'visual_tensors': 0, 'other_tensors': 1}}}
+[2026-11-02 23:27:34] smoke_gptq: export FAILED, see logs/queue/mixed10/smoke_gptq_export.log
+[2026-11-02 23:28:14] mixed10 queue: smoke test starting
+[2026-11-02 23:39:16] mixed10 queue: smoke test starting
+[2026-11-02 23:46:40] smoke_gptq: built, [size] {'checkpoint': '/home/rudrac/qwen-3.5-4b-compression/models/temp/mixed10/smoke_gptq', 'source': 'czip_compressed', 'total_bits': 6842023784, 'total_bytes': 855252973.0, 'visual_bytes': 0.0, 'text_bytes': 855252973.0, 'visual': {'bits': 0, 'bytes': 0.0, 'num_parameters': 0, 'num_tensors': 0}, 'other': {'bits': 6842023784, 'bytes': 855252973.0, 'num_parameters': 1154628012, 'num_tensors': 1}, 'by_dtype': {'czip_compressed': {'visual_bits': 0, 'other_bits': 6842023784, 'visual_tensors': 0, 'other_tensors': 1}}}
+[2026-11-02 23:48:39] smoke_gptq: [init] 200 layers, bits [2, 4]: models/temp/smoke_init.safetensors
+[2026-11-02 23:54:44] smoke_qat: built, [size] {'checkpoint': '/home/rudrac/qwen-3.5-4b-compression/models/temp/mixed10/smoke_qat', 'source': 'czip_compressed', 'total_bits': 6818188824, 'total_bytes': 852273603.0, 'visual_bytes': 0.0, 'text_bytes': 852273603.0, 'visual': {'bits': 0, 'bytes': 0.0, 'num_parameters': 0, 'num_tensors': 0}, 'other': {'bits': 6818188824, 'bytes': 852273603.0, 'num_parameters': 1143987404, 'num_tensors': 1}, 'by_dtype': {'czip_compressed': {'visual_bits': 0, 'other_bits': 6818188824, 'visual_tensors': 0, 'other_tensors': 1}}}
+[2026-11-02 23:55:01] mixed10 queue: smoke test passed
+[2026-11-03 00:10:47] gptq_mixed paused by request until the vLLM run ends
+[2026-11-03 00:28:49] gptq_mixed resumed, vLLM run ended
+[2026-11-03 00:36:06] gptq_mixed: built, [size] {'checkpoint': '/home/rudrac/qwen-3.5-4b-compression/models/temp/mixed10/gptq_mixed', 'source': 'czip_compressed', 'total_bits': 6843478216, 'total_bytes': 855434777.0, 'visual_bytes': 0.0, 'text_bytes': 855434777.0, 'visual': {'bits': 0, 'bytes': 0.0, 'num_parameters': 0, 'num_tensors': 0}, 'other': {'bits': 6843478216, 'bytes': 855434777.0, 'num_parameters': 1154628012, 'num_tensors': 1}, 'by_dtype': {'czip_compressed': {'visual_bits': 0, 'other_bits': 6843478216, 'visual_tensors': 0, 'other_tensors': 1}}}
+[2026-11-03 00:38:34] gptq_mixed: [init] 200 layers, bits [2, 4]: models/temp/gptq_mixed_init.safetensors
+[2026-11-03 00:49:05] gptq_mixed: accuracy=0.0000 (0/120) parse_rate=0.1167

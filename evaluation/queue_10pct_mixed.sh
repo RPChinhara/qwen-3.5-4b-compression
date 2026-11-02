@@ -10,7 +10,7 @@ set -o pipefail
 cd "$(dirname "$0")/.."
 
 export MAX_CONCURRENCY=120
-export EVAL_GPU_MEMORY_UTILIZATION=0.80
+export EVAL_GPU_MEMORY_UTILIZATION=0.45
 export EVAL_MAX_NUM_SEQS=120
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
@@ -22,19 +22,8 @@ mkdir -p "$OUT" "$RESULTS" "$WORK"
 
 note() { echo "[$(date '+%F %T')] $*" | tee -a logs/queue/summary.txt; }
 
-gpu_used() {
-  nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1
-}
-
-wait_for_gpu() {
-  while pgrep -f "evaluation/queue_gptq8_sharpen[.]sh" > /dev/null || [ "$(gpu_used)" -gt 2000 ]; do
-    sleep 30
-  done
-}
-
 build() {
   # build <config> <name>
-  wait_for_gpu
   rm -rf "$WORK/$2" "$WORK/$2_restored"
   if ! uv run python -u evaluation/build_with_config.py --config "$1" \
     --output "$WORK/$2" --restored "$WORK/$2_restored" > "$OUT/$2.log" 2>&1; then
@@ -56,7 +45,6 @@ export_init() {
 
 evaluate() {
   # evaluate <name>
-  wait_for_gpu
   if uv run python -u evaluation/run_eval.py --model "$WORK/$1_restored" --benchmarks hmmt \
     --limit 120 --output-dir "$RESULTS/$1" --batch-size 1 --max-new-tokens 32000 \
     --dtype bfloat16 --device-map auto > "$OUT/$1_eval.log" 2>&1; then

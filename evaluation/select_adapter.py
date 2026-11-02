@@ -39,7 +39,7 @@ BASE_NAME = "base"
 # Course eval environment, unless the caller set its own.
 EVAL_ENVIRONMENT = {
     "MAX_CONCURRENCY": "120",
-    "EVAL_GPU_MEMORY_UTILIZATION": "0.80",
+    "EVAL_GPU_MEMORY_UTILIZATION": "0.45",
     "EVAL_MAX_NUM_SEQS": "120",
 }
 

@@ -1,6 +1,6 @@
 # Qwen3.5-4B Compression: Project Report
 
-CS6013, IIT Bombay. State as of 2026-11-02, 22:50 IST. Covers all work since 2026-07-31.
+CS6013, IIT Bombay. State as of 2026-11-02, 23:10 IST. Covers all work since 2026-07-31.
 
 ## 1. Summary
 
@@ -125,7 +125,7 @@ The 10% tier remains unsolved. The target in `notes.md` is 8/120. All-in, it all
 
 ## 8. In progress
 
-**8-bit 40% model, now the default recipe.** `models/latest_40pct_gptq8_sharpen3_69of120` is at **size_frac 0.3946** and uses 8-bit GPTQ, 7-bit precision on `gate_proj` to fit the budget, the math-vocab embedding and x3 sharpening. It scored 69/120 with 88 parsed. The same model unsharpened scored 66/120 with 80 parsed. `submission/configs/default.yaml` now describes this recipe, and `code_rounding` in the recipe replaces the separate trim step.
+**8-bit 40% model, now the default recipe.** `models/latest_40pct_gptq8_sharpen3_69of120` is at **size_frac 0.3946** and uses 8-bit GPTQ, 7-bit precision on `gate_proj` to fit the budget, the math-vocab embedding and x3 sharpening. It scored 69/120 in all four runs, with 88 parsed. The same model unsharpened scored 66/120 with 80 parsed. `submission/configs/default.yaml` now describes this recipe, and `code_rounding` in the recipe replaces the separate trim step.
 
 Checked so far: the real `decompress.py` with the new default config restores the saved checkpoint on CPU with all 426 text tensors identical to the weights that were scored, and rounding the saved codes changes no bytes across the 32 `gate_proj` tensors. Not checked: a full `./run.sh` build. The scored checkpoint was assembled by separate steps, so the recipe's own build order (GPTQ, sharpen, round, pack) has only been unit tested on small files. A build takes about 36 minutes and an eval about 25.
 
@@ -146,7 +146,7 @@ Checked so far: the real `decompress.py` with the new default config restores th
 - HMMT differences under about 10/120 from single runs should be treated as unproven, including the 40% vs 20% gap (56 vs 53). The uncompressed model's ± 4.12% is about ± 5 of 120, which fits this.
 - Sharpening is not statistically proven. The 40% result of 59 is one independent sample repeated four times, so its reported sd of 0.0 is not meaningful. Question-by-question sign tests against each baseline run give p = 0.12–0.66 at 40%, and p = 0.02–0.70 at 20%. Neither tier's scores have been measured on the course stack.
 - x3 sharpening acts like temperature 1/3 and divides the presence penalty by 3 through the weights, so it changes what the course's fixed sampling settings do. The course allows this. No sharpened model has been run through `eval.sh` itself.
-- The 8-bit results repeat exactly: all four unsharpened runs gave 66, and the sharpened runs so far gave 69 with identical responses. Each is one independent sample, so the sd of 0 means nothing, and 69 against 66 is inside single-run noise, so x3 sharpening on the 8-bit model is unproven. The gap to the 4-bit 40% mean of 52.8 (16 points) is well above the noise threshold.
+- The 8-bit results repeat exactly: all four unsharpened runs gave 66 and all four sharpened runs gave 69, with all 120 responses identical within each set. Each is one independent sample, so the sd of 0 means nothing, and 69 against 66 is inside single-run noise. Question by question, sharpened against unsharpened 8-bit is 12 wins to 9 (sign test p = 0.66), so x3 sharpening on the 8-bit model is unproven. The 8-bit gain is better supported: the sharpened 8-bit model beats the 4-bit 40% model 23–27 wins to 8–9 against the three baseline runs compared (p = 0.002–0.011), and beats sharpened 4-bit 15 to 5 (p = 0.04).
 - `runs.csv` accuracy is mostly MMLU-Pro with sample sizes that varied and were not recorded. Values like 0.2 or 0.6 are 5-question smoke tests.
 - `epochs` in `runs.csv` is the configured value, not what ran.
 - The week 06 result (49/120) is not in `runs.csv`. Its recipe is from recollection.

@@ -14,7 +14,7 @@ set -u
 cd "$(dirname "$0")/.."
 
 export MAX_CONCURRENCY=120
-export EVAL_GPU_MEMORY_UTILIZATION=0.80
+export EVAL_GPU_MEMORY_UTILIZATION=0.45
 export EVAL_MAX_NUM_SEQS=120
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
@@ -61,11 +61,6 @@ evaluate_sharpened() {
 newest_restored() {
   ls -dt /tmp/eval_submission_*/restored_hf 2>/dev/null | head -1
 }
-
-note "Waiting for the running evaluation to finish"
-while pgrep -f "evaluation.eval_submission|evaluation/run_eval.py" > /dev/null; do
-  sleep 30
-done
 
 if [ ! -e "$BASELINE" ]; then
   cp -a models/latest "$BASELINE"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Evaluate the 8-bit 40% candidate 4 times after queue_sharpen_repeats.sh ends,
+# Evaluate the 8-bit 40% candidate 4 times,
 # then compare its mean with the 4-bit 40% runs.
 #
 # Run in screen: ./evaluation/queue_gptq8.sh <restored_dir>
@@ -9,7 +9,7 @@ set -u
 cd "$(dirname "$0")/.."
 
 export MAX_CONCURRENCY=120
-export EVAL_GPU_MEMORY_UTILIZATION=0.80
+export EVAL_GPU_MEMORY_UTILIZATION=0.45
 export EVAL_MAX_NUM_SEQS=120
 
 RESTORED=$1
@@ -18,18 +18,7 @@ RESULTS=evaluation/results/queue/repeats
 
 note() { echo "[$(date '+%F %T')] $*" | tee -a logs/queue/summary.txt; }
 
-gpu_used() {
-  nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1
-}
-
-while pgrep -f "evaluation/queue_sharpen_repeats[.]sh" > /dev/null; do
-  sleep 60
-done
-
 for run in 1 2 3 4; do
-  while [ "$(gpu_used)" -gt 2000 ]; do
-    sleep 30
-  done
 
   if uv run python -u evaluation/run_eval.py --model "$RESTORED" --benchmarks hmmt \
     --limit 120 --output-dir "$RESULTS/gptq8_run$run" --batch-size 1 --max-new-tokens 32000 \

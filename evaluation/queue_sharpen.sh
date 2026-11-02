@@ -1,5 +1,5 @@
 #!/bin/bash
-# Evaluate sharpened 20% and 40% checkpoints once the GPU is free, and save each
+# Evaluate sharpened 20% and 40% checkpoints, and save each
 # as models/latest_<tier>pct_sharpen3_<score>of120 if it beats its baseline.
 #
 # Run in screen: ./evaluation/queue_sharpen.sh <restored_dir_prefix>
@@ -10,7 +10,7 @@ set -u
 cd "$(dirname "$0")/.."
 
 export MAX_CONCURRENCY=120
-export EVAL_GPU_MEMORY_UTILIZATION=0.80
+export EVAL_GPU_MEMORY_UTILIZATION=0.45
 export EVAL_MAX_NUM_SEQS=120
 
 RESTORED_PREFIX=$1
@@ -19,24 +19,11 @@ RESULTS=evaluation/results/queue
 
 note() { echo "[$(date '+%F %T')] $*" | tee -a "$OUT/summary.txt"; }
 
-gpu_used() {
-  nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1
-}
-
 # Another eval may start in the gap, so wait again before each tier.
-wait_for_gpu() {
-  while [ "$(gpu_used)" -gt 2000 ]; do
-    sleep 30
-  done
-}
-
 # tier baseline_dir baseline_score
 evaluate_tier() {
   local name="sharpen3_$1pct" target="$RESULTS/sharpen3_$1pct"
   local candidate="models/candidate_$1pct_sharpen3"
-
-  note "$name: waiting for the GPU"
-  wait_for_gpu
   note "$name: evaluating"
 
   if ! uv run python -u evaluation/run_eval.py --model "${RESTORED_PREFIX}_$1" --benchmarks hmmt \

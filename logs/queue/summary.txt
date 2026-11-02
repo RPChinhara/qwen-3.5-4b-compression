@@ -35,3 +35,4 @@ sharp20: scores [59, 50, 50, 50], mean 52.2, sd 4.5, mean parsed 68.8
 base40: scores [56, 50, 54, 51], mean 52.8, sd 2.8, mean parsed 68.8
 sharp40: scores [59, 59, 59, 59], mean 59.0, sd 0.0, mean parsed 78.0
 [2026-11-02 20:10:11] Repeats finished
+[2026-11-02 20:34:54] repeat gptq8_run1: accuracy=0.5500 (66/120) parse_rate=0.6667

@@ -1,0 +1,240 @@
+W1102 20:41:21.556000 3062874 torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1102 20:41:21.572000 3062874 torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Sharpened model.norm.weight by 3.0: models/candidate_40pct_gptq8_sharpen3/compressed.pt
+SHARPEN DONE
+
+INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
+WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
+INFO  ENV: Auto setting PYTORCH_ALLOC_CONF='expandable_segments:True,max_split_size_mb:256,garbage_collection_threshold:0.7' for memory saving.
+INFO  ENV: Auto setting CUDA_DEVICE_ORDER=PCI_BUS_ID for correctness.          
+W1102 20:44:22.694000 3062874 torch/utils/cpp_extension.py:178] No CUDA runtime is found, using CUDA_HOME='/usr'
+Failed to load CPU gemm_4bit_forward from kernels-community: No module named 'kernels'. Please make sure you already `pip install kernels` and the kernels >= 0.11.1
+INFO  
+
+┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
+│ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
+└─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
+GPT-QModel   : 7.3.2+c8679fb
+Transformers : 5.14.1
+Torch        : 2.13.0+cu130
+Triton       : 3.7.1
+INFO  QuantizeConfig: offload_to_disk_path auto set to temporary dir `/tmp/gptqmodel_f_0ogkng`
+HF: overriding trust_remote_code=True to False for `/tmp/tmp_4wz5iio` because model_type `qwen3_5_text` is integrated in installed transformers as `Qwen3_5ForCausalLM`.
+from_quantized: adapter: None
+INFO  Loader: Auto dtype (CPU + Torch Fused): `torch.bfloat16`                 
+INFO  Estimated Quantization BPW (bits per weight): 8.31875 bpw, based on [bits: 8, group_size: 128]
+INFO:tokenicer.tokenicer:Tokenicer: Auto fixed pad_token_id=248044 (token='<|endoftext|>').
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+INFO  The layer model.embed_tokens is not quantized.                           
+INFO  The layer model.layers.0.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.0.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.0.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.1.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.1.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.1.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.2.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.2.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.2.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.4.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.4.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.4.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.5.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.5.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.5.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.6.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.6.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.6.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.8.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.8.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.8.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.9.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.9.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.9.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.10.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.10.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.10.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.12.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.12.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.12.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.13.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.13.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.13.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.14.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.14.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.14.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.16.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.16.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.16.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.17.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.17.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.17.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.18.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.18.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.18.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.20.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.20.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.20.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.21.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.21.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.21.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.22.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.22.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.22.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.24.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.24.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.24.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.25.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.25.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.25.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.26.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.26.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.26.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.28.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.28.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.28.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.29.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.29.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.29.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.30.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.30.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.30.linear_attn.in_proj_a is not quantized.        
+INFO  Kernel: selected: `TorchLinear`                                          
+INFO  Kernel: candidates -> `[TorchLinear]`                                    
+INFO  Kernel: per-module selections -> `[TorchLinear=200]`                     
+INFO  Kernel: selected -> `TorchLinear`.                                       
+INFO  Loader: device = DEVICE.CPU                                              
+INFO  Loader: Built map across 1 GPU(s), 36 entries. First 8: [('model.embed_tokens', 'cpu'), ('model.layers.0', 'cpu'), ('model.layers.1', 'cpu'), ('model.layers.2', 'cpu'), ('model.layers.3', 'cpu'), ('model.layers.4', 'cpu'), ('model.layers.5', 'cpu'), ('model.layers.6', 'cpu')]
+INFO  Loader: device_map = {'model.embed_tokens': 'cpu', 'model.layers.0': 'cpu', 'model.layers.1': 'cpu', 'model.layers.2': 'cpu', 'model.layers.3': 'cpu', 'model.layers.4': 'cpu', 'model.layers.5': 'cpu', 'model.layers.6': 'cpu', 'model.layers.7': 'cpu', 'model.layers.8': 'cpu', 'model.layers.9': 'cpu', 'model.layers.10': 'cpu', 'model.layers.11': 'cpu', 'model.layers.12': 'cpu', 'model.layers.13': 'cpu', 'model.layers.14': 'cpu', 'model.layers.15': 'cpu', 'model.layers.16': 'cpu', 'model.layers.17': 'cpu', 'model.layers.18': 'cpu', 'model.layers.19': 'cpu', 'model.layers.20': 'cpu', 'model.layers.21': 'cpu', 'model.layers.22': 'cpu', 'model.layers.23': 'cpu', 'model.layers.24': 'cpu', 'model.layers.25': 'cpu', 'model.layers.26': 'cpu', 'model.layers.27': 'cpu', 'model.layers.28': 'cpu', 'model.layers.29': 'cpu', 'model.layers.30': 'cpu', 'model.layers.31': 'cpu', 'lm_head': 'cpu', 'model.norm': 'cpu', 'model.rotary_emb': 'cpu'}
+WARNING:accelerate.utils.modeling:The model weights are not tied. Please use the `tie_weights` method before using the `infer_auto_device` function.
+INFO  Kernel: selected: `TorchLinear`                                          
+INFO  Optimize: `TorchLinear` compilation triggered.                           
+INFO  gc.collect() reclaimed 72 objects in 0.240s                              
+INFO:tokenicer.tokenicer:Tokenicer: Auto fixed pad_token_id=248044 (token='<|endoftext|>').
+INFO  Model: Loaded `generation_config`: GenerationConfig {
+  "eos_token_id": 248044,
+  "output_attentions": false,
+  "output_hidden_states": false,
+  "pad_token_id": 248044,
+  "use_cache": true
+}
+
+INFO  Model: Auto-fixed `generation_config` mismatch between model and `generation_config.json`.
+INFO  Model: Updated `generation_config`: GenerationConfig {
+  "do_sample": true,
+  "eos_token_id": 248044,
+  "pad_token_id": 248044,
+  "use_cache": true
+}
+
+INFO  Kernel: loaded -> `[TorchLinear]`                                        
+[2026-11-02 20:44:47,612] | INFO | submission.io.hf | Restoring multimodal architecture from local config: /tmp/tmp_4wz5iio/original_config.json
+[2026-11-02 20:45:39,609] | INFO | submission.io.hf | Restored multimodal architecture without loading base-model weights. Missing vision tensors: 297
+[2026-11-02 20:45:39,609] | INFO | submission.io.hf | Writing restored Hugging Face checkpoint: /tmp/claude-1005/-home-rudrac-qwen-3-5-4b-compression/1e2953fb-c686-46ee-b138-6ec99ca1f146/scratchpad/gptq8_sharp_restored
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:07<00:00,  7.12s/it]Writing model shards: 100%|██████████| 1/1 [00:07<00:00,  7.12s/it]
+[2026-11-02 20:45:46,792] | INFO | submission.compression.recipe | Copied tokenizer assets: chat_template.jinja, tokenizer.json, tokenizer_config.json
+[2026-11-02 20:45:46,793] | INFO | submission.compression.recipe | Copied processor assets: preprocessor_config.json, chat_template.jinja
+[2026-11-02 20:45:47,695] | INFO | submission.compression.recipe | GPTQ dequantization and restoration complete: /tmp/claude-1005/-home-rudrac-qwen-3-5-4b-compression/1e2953fb-c686-46ee-b138-6ec99ca1f146/scratchpad/gptq8_sharp_restored
+RESTORE DONE
+keys match: True 723
+differ: ['model.language_model.norm.weight', 'model.visual.blocks.0.attn.proj.weight', 'model.visual.blocks.0.attn.qkv.weight', 'model.visual.blocks.0.mlp.linear_fc1.weight', 'model.visual.blocks.0.mlp.linear_fc2.weight', 'model.visual.blocks.1.attn.proj.weight', 'model.visual.blocks.1.attn.qkv.weight', 'model.visual.blocks.1.mlp.linear_fc1.weight', 'model.visual.blocks.1.mlp.linear_fc2.weight', 'model.visual.blocks.10.attn.proj.weight', 'model.visual.blocks.10.attn.qkv.weight', 'model.visual.blocks.10.mlp.linear_fc1.weight', 'model.visual.blocks.10.mlp.linear_fc2.weight', 'model.visual.blocks.11.attn.proj.weight', 'model.visual.blocks.11.attn.qkv.weight', 'model.visual.blocks.11.mlp.linear_fc1.weight', 'model.visual.blocks.11.mlp.linear_fc2.weight', 'model.visual.blocks.12.attn.proj.weight', 'model.visual.blocks.12.attn.qkv.weight', 'model.visual.blocks.12.mlp.linear_fc1.weight', 'model.visual.blocks.12.mlp.linear_fc2.weight', 'model.visual.blocks.13.attn.proj.weight', 'model.visual.blocks.13.attn.qkv.weight', 'model.visual.blocks.13.mlp.linear_fc1.weight', 'model.visual.blocks.13.mlp.linear_fc2.weight', 'model.visual.blocks.14.attn.proj.weight', 'model.visual.blocks.14.attn.qkv.weight', 'model.visual.blocks.14.mlp.linear_fc1.weight', 'model.visual.blocks.14.mlp.linear_fc2.weight', 'model.visual.blocks.15.attn.proj.weight', 'model.visual.blocks.15.attn.qkv.weight', 'model.visual.blocks.15.mlp.linear_fc1.weight', 'model.visual.blocks.15.mlp.linear_fc2.weight', 'model.visual.blocks.16.attn.proj.weight', 'model.visual.blocks.16.attn.qkv.weight', 'model.visual.blocks.16.mlp.linear_fc1.weight', 'model.visual.blocks.16.mlp.linear_fc2.weight', 'model.visual.blocks.17.attn.proj.weight', 'model.visual.blocks.17.attn.qkv.weight', 'model.visual.blocks.17.mlp.linear_fc1.weight', 'model.visual.blocks.17.mlp.linear_fc2.weight', 'model.visual.blocks.18.attn.proj.weight', 'model.visual.blocks.18.attn.qkv.weight', 'model.visual.blocks.18.mlp.linear_fc1.weight', 'model.visual.blocks.18.mlp.linear_fc2.weight', 'model.visual.blocks.19.attn.proj.weight', 'model.visual.blocks.19.attn.qkv.weight', 'model.visual.blocks.19.mlp.linear_fc1.weight', 'model.visual.blocks.19.mlp.linear_fc2.weight', 'model.visual.blocks.2.attn.proj.weight', 'model.visual.blocks.2.attn.qkv.weight', 'model.visual.blocks.2.mlp.linear_fc1.weight', 'model.visual.blocks.2.mlp.linear_fc2.weight', 'model.visual.blocks.20.attn.proj.weight', 'model.visual.blocks.20.attn.qkv.weight', 'model.visual.blocks.20.mlp.linear_fc1.weight', 'model.visual.blocks.20.mlp.linear_fc2.weight', 'model.visual.blocks.21.attn.proj.weight', 'model.visual.blocks.21.attn.qkv.weight', 'model.visual.blocks.21.mlp.linear_fc1.weight', 'model.visual.blocks.21.mlp.linear_fc2.weight', 'model.visual.blocks.22.attn.proj.weight', 'model.visual.blocks.22.attn.qkv.weight', 'model.visual.blocks.22.mlp.linear_fc1.weight', 'model.visual.blocks.22.mlp.linear_fc2.weight', 'model.visual.blocks.23.attn.proj.weight', 'model.visual.blocks.23.attn.qkv.weight', 'model.visual.blocks.23.mlp.linear_fc1.weight', 'model.visual.blocks.23.mlp.linear_fc2.weight', 'model.visual.blocks.3.attn.proj.weight', 'model.visual.blocks.3.attn.qkv.weight', 'model.visual.blocks.3.mlp.linear_fc1.weight', 'model.visual.blocks.3.mlp.linear_fc2.weight', 'model.visual.blocks.4.attn.proj.weight', 'model.visual.blocks.4.attn.qkv.weight', 'model.visual.blocks.4.mlp.linear_fc1.weight', 'model.visual.blocks.4.mlp.linear_fc2.weight', 'model.visual.blocks.5.attn.proj.weight', 'model.visual.blocks.5.attn.qkv.weight', 'model.visual.blocks.5.mlp.linear_fc1.weight', 'model.visual.blocks.5.mlp.linear_fc2.weight', 'model.visual.blocks.6.attn.proj.weight', 'model.visual.blocks.6.attn.qkv.weight', 'model.visual.blocks.6.mlp.linear_fc1.weight', 'model.visual.blocks.6.mlp.linear_fc2.weight', 'model.visual.blocks.7.attn.proj.weight', 'model.visual.blocks.7.attn.qkv.weight', 'model.visual.blocks.7.mlp.linear_fc1.weight', 'model.visual.blocks.7.mlp.linear_fc2.weight', 'model.visual.blocks.8.attn.proj.weight', 'model.visual.blocks.8.attn.qkv.weight', 'model.visual.blocks.8.mlp.linear_fc1.weight', 'model.visual.blocks.8.mlp.linear_fc2.weight', 'model.visual.blocks.9.attn.proj.weight', 'model.visual.blocks.9.attn.qkv.weight', 'model.visual.blocks.9.mlp.linear_fc1.weight', 'model.visual.blocks.9.mlp.linear_fc2.weight', 'model.visual.merger.linear_fc1.weight', 'model.visual.merger.linear_fc2.weight', 'model.visual.patch_embed.proj.weight', 'model.visual.pos_embed.weight']
+model.language_model.norm.weight ratio 2.989898920059204 3.0103092193603516 torch.bfloat16
+model.visual.blocks.0.attn.proj.weight ratio 0.8678292632102966 1.1521276235580444 torch.bfloat16
+model.visual.blocks.0.attn.qkv.weight ratio 0.8700140714645386 1.1566389799118042 torch.bfloat16
+model.visual.blocks.0.mlp.linear_fc1.weight ratio 0.8643990755081177 1.151003122329712 torch.bfloat16
+model.visual.blocks.0.mlp.linear_fc2.weight ratio 0.8644418716430664 1.149809718132019 torch.bfloat16
+model.visual.blocks.1.attn.proj.weight ratio 0.8655500411987305 1.1688382625579834 torch.bfloat16
+model.visual.blocks.1.attn.qkv.weight ratio 0.869763195514679 1.1527924537658691 torch.bfloat16
+model.visual.blocks.1.mlp.linear_fc1.weight ratio 0.8630263805389404 1.1546391248703003 torch.bfloat16
+model.visual.blocks.1.mlp.linear_fc2.weight ratio 0.8627002239227295 1.151857852935791 torch.bfloat16
+model.visual.blocks.10.attn.proj.weight ratio 0.8761969804763794 1.143572211265564 torch.bfloat16
+model.visual.blocks.10.attn.qkv.weight ratio 0.8712465763092041 1.1449016332626343 torch.bfloat16
+model.visual.blocks.10.mlp.linear_fc1.weight ratio 0.8535237312316895 1.1524710655212402 torch.bfloat16
+model.visual.blocks.10.mlp.linear_fc2.weight ratio 0.8606669902801514 1.1615138053894043 torch.bfloat16
+model.visual.blocks.11.attn.proj.weight ratio 0.8698486685752869 1.1535639762878418 torch.bfloat16
+model.visual.blocks.11.attn.qkv.weight ratio 0.8622950911521912 1.1489589214324951 torch.bfloat16
+model.visual.blocks.11.mlp.linear_fc1.weight ratio 0.8656786680221558 1.166304349899292 torch.bfloat16
+model.visual.blocks.11.mlp.linear_fc2.weight ratio 0.8706099987030029 1.1573482751846313 torch.bfloat16
+model.visual.blocks.12.attn.proj.weight ratio 0.8770530223846436 1.1408076286315918 torch.bfloat16
+model.visual.blocks.12.attn.qkv.weight ratio 0.8710271716117859 1.1665762662887573 torch.bfloat16
+model.visual.blocks.12.mlp.linear_fc1.weight ratio 0.8685295581817627 1.1487274169921875 torch.bfloat16
+model.visual.blocks.12.mlp.linear_fc2.weight ratio 0.8622242212295532 1.1663999557495117 torch.bfloat16
+model.visual.blocks.13.attn.proj.weight ratio 0.8675713539123535 1.1525871753692627 torch.bfloat16
+model.visual.blocks.13.attn.qkv.weight ratio 0.8700642585754395 1.1433775424957275 torch.bfloat16
+model.visual.blocks.13.mlp.linear_fc1.weight ratio 0.8681318759918213 1.1654986143112183 torch.bfloat16
+model.visual.blocks.13.mlp.linear_fc2.weight ratio 0.8593189716339111 1.1524423360824585 torch.bfloat16
+model.visual.blocks.14.attn.proj.weight ratio 0.8663716912269592 1.1400152444839478 torch.bfloat16
+model.visual.blocks.14.attn.qkv.weight ratio 0.8614971041679382 1.1543242931365967 torch.bfloat16
+model.visual.blocks.14.mlp.linear_fc1.weight ratio 0.8643870949745178 1.1529474258422852 torch.bfloat16
+model.visual.blocks.14.mlp.linear_fc2.weight ratio 0.8625850081443787 1.1669299602508545 torch.bfloat16
+model.visual.blocks.15.attn.proj.weight ratio 0.8641975522041321 1.1657782793045044 torch.bfloat16
+model.visual.blocks.15.attn.qkv.weight ratio 0.865919291973114 1.158510684967041 torch.bfloat16
+model.visual.blocks.15.mlp.linear_fc1.weight ratio 0.8367158770561218 1.1578947305679321 torch.bfloat16
+model.visual.blocks.15.mlp.linear_fc2.weight ratio 0.8705882430076599 1.150313138961792 torch.bfloat16
+model.visual.blocks.16.attn.proj.weight ratio 0.8741323351860046 1.1512044668197632 torch.bfloat16
+model.visual.blocks.16.attn.qkv.weight ratio 0.8713768124580383 1.1647489070892334 torch.bfloat16
+model.visual.blocks.16.mlp.linear_fc1.weight ratio 0.8659652471542358 1.155497431755066 torch.bfloat16
+model.visual.blocks.16.mlp.linear_fc2.weight ratio 0.8464007377624512 1.1506849527359009 torch.bfloat16
+model.visual.blocks.17.attn.proj.weight ratio 0.8739402294158936 1.1452794075012207 torch.bfloat16
+model.visual.blocks.17.attn.qkv.weight ratio 0.8611365556716919 1.1570378541946411 torch.bfloat16
+model.visual.blocks.17.mlp.linear_fc1.weight ratio 0.8679769039154053 1.1519893407821655 torch.bfloat16
+model.visual.blocks.17.mlp.linear_fc2.weight ratio 0.8655521273612976 1.1666666269302368 torch.bfloat16
+model.visual.blocks.18.attn.proj.weight ratio 0.8743370771408081 1.1556700468063354 torch.bfloat16
+model.visual.blocks.18.attn.qkv.weight ratio 0.8638412952423096 1.1456130743026733 torch.bfloat16
+model.visual.blocks.18.mlp.linear_fc1.weight ratio 0.8674198985099792 1.1451271772384644 torch.bfloat16
+model.visual.blocks.18.mlp.linear_fc2.weight ratio 0.8612149357795715 1.1606383323669434 torch.bfloat16
+model.visual.blocks.19.attn.proj.weight ratio 0.8687615394592285 1.141298532485962 torch.bfloat16
+model.visual.blocks.19.attn.qkv.weight ratio 0.8753437399864197 1.1493165493011475 torch.bfloat16
+model.visual.blocks.19.mlp.linear_fc1.weight ratio 0.8686960339546204 1.151626467704773 torch.bfloat16
+model.visual.blocks.19.mlp.linear_fc2.weight ratio 0.8682882189750671 1.1631057262420654 torch.bfloat16
+model.visual.blocks.2.attn.proj.weight ratio 0.8675466775894165 1.1432000398635864 torch.bfloat16
+model.visual.blocks.2.attn.qkv.weight ratio 0.857471764087677 1.148245096206665 torch.bfloat16
+model.visual.blocks.2.mlp.linear_fc1.weight ratio 0.8573013544082642 1.147584080696106 torch.bfloat16
+model.visual.blocks.2.mlp.linear_fc2.weight ratio 0.8613636493682861 1.1602845191955566 torch.bfloat16
+model.visual.blocks.20.attn.proj.weight ratio 0.8755824565887451 1.168353796005249 torch.bfloat16
+model.visual.blocks.20.attn.qkv.weight ratio 0.8670598864555359 1.1595351696014404 torch.bfloat16
+model.visual.blocks.20.mlp.linear_fc1.weight ratio 0.8556370139122009 1.157922387123108 torch.bfloat16
+model.visual.blocks.20.mlp.linear_fc2.weight ratio 0.8657686710357666 1.161834478378296 torch.bfloat16
+model.visual.blocks.21.attn.proj.weight ratio 0.8798332810401917 1.152519941329956 torch.bfloat16
+model.visual.blocks.21.attn.qkv.weight ratio 0.8616294860839844 1.1564662456512451 torch.bfloat16
+model.visual.blocks.21.mlp.linear_fc1.weight ratio 0.8617407083511353 1.1466487646102905 torch.bfloat16
+model.visual.blocks.21.mlp.linear_fc2.weight ratio 0.8645546436309814 1.161102294921875 torch.bfloat16
+model.visual.blocks.22.attn.proj.weight ratio 0.8746581673622131 1.1456310749053955 torch.bfloat16
+model.visual.blocks.22.attn.qkv.weight ratio 0.8752642869949341 1.1504286527633667 torch.bfloat16
+model.visual.blocks.22.mlp.linear_fc1.weight ratio 0.8658146858215332 1.1631089448928833 torch.bfloat16
+model.visual.blocks.22.mlp.linear_fc2.weight ratio 0.8673655390739441 1.165058970451355 torch.bfloat16
+model.visual.blocks.23.attn.proj.weight ratio 0.8679504990577698 1.1444787979125977 torch.bfloat16
+model.visual.blocks.23.attn.qkv.weight ratio 0.8730893731117249 1.155247449874878 torch.bfloat16
+model.visual.blocks.23.mlp.linear_fc1.weight ratio 0.8632205128669739 1.163146734237671 torch.bfloat16
+model.visual.blocks.23.mlp.linear_fc2.weight ratio 0.8703317046165466 1.1626187562942505 torch.bfloat16
+model.visual.blocks.3.attn.proj.weight ratio 0.8661598563194275 1.1389033794403076 torch.bfloat16
+model.visual.blocks.3.attn.qkv.weight ratio 0.8724770545959473 1.1483486890792847 torch.bfloat16
+model.visual.blocks.3.mlp.linear_fc1.weight ratio 0.8667439222335815 1.1469496488571167 torch.bfloat16
+model.visual.blocks.3.mlp.linear_fc2.weight ratio 0.8696864247322083 1.1645569801330566 torch.bfloat16
+model.visual.blocks.4.attn.proj.weight ratio 0.8689475655555725 1.1537656784057617 torch.bfloat16
+model.visual.blocks.4.attn.qkv.weight ratio 0.8685979247093201 1.1555556058883667 torch.bfloat16
+model.visual.blocks.4.mlp.linear_fc1.weight ratio 0.8713646531105042 1.1496350765228271 torch.bfloat16
+model.visual.blocks.4.mlp.linear_fc2.weight ratio 0.8677536249160767 1.1505635976791382 torch.bfloat16
+model.visual.blocks.5.attn.proj.weight ratio 0.863625705242157 1.1356877088546753 torch.bfloat16
+model.visual.blocks.5.attn.qkv.weight ratio 0.8618033528327942 1.1523003578186035 torch.bfloat16
+model.visual.blocks.5.mlp.linear_fc1.weight ratio 0.8566812872886658 1.1650182008743286 torch.bfloat16
+model.visual.blocks.5.mlp.linear_fc2.weight ratio 0.8515519499778748 1.1554862260818481 torch.bfloat16
+model.visual.blocks.6.attn.proj.weight ratio 0.8772580027580261 1.1419947147369385 torch.bfloat16
+model.visual.blocks.6.attn.qkv.weight ratio 0.8716773390769958 1.1540106534957886 torch.bfloat16
+model.visual.blocks.6.mlp.linear_fc1.weight ratio 0.8605577945709229 1.1512984037399292 torch.bfloat16
+model.visual.blocks.6.mlp.linear_fc2.weight ratio 0.874448835849762 1.1571428775787354 torch.bfloat16
+model.visual.blocks.7.attn.proj.weight ratio 0.873641312122345 1.1500260829925537 torch.bfloat16
+model.visual.blocks.7.attn.qkv.weight ratio 0.8663003444671631 1.1656217575073242 torch.bfloat16
+model.visual.blocks.7.mlp.linear_fc1.weight ratio 0.8594396114349365 1.1458442211151123 torch.bfloat16
+model.visual.blocks.7.mlp.linear_fc2.weight ratio 0.8628597259521484 1.1606764793395996 torch.bfloat16
+model.visual.blocks.8.attn.proj.weight ratio 0.8793143630027771 1.144916296005249 torch.bfloat16
+model.visual.blocks.8.attn.qkv.weight ratio 0.8712736964225769 1.1561996936798096 torch.bfloat16
+model.visual.blocks.8.mlp.linear_fc1.weight ratio 0.8560434579849243 1.1543307304382324 torch.bfloat16
+model.visual.blocks.8.mlp.linear_fc2.weight ratio 0.8621956706047058 1.1612050533294678 torch.bfloat16
+model.visual.blocks.9.attn.proj.weight ratio 0.8765488862991333 1.1663135290145874 torch.bfloat16
+model.visual.blocks.9.attn.qkv.weight ratio 0.8722196817398071 1.1572883129119873 torch.bfloat16
+model.visual.blocks.9.mlp.linear_fc1.weight ratio 0.8663551211357117 1.1442055702209473 torch.bfloat16
+model.visual.blocks.9.mlp.linear_fc2.weight ratio 0.8691847324371338 1.1489806175231934 torch.bfloat16
+model.visual.merger.linear_fc1.weight ratio 0.8643678426742554 1.1627589464187622 torch.bfloat16
+model.visual.merger.linear_fc2.weight ratio 0.8673868179321289 1.1630492210388184 torch.bfloat16
+model.visual.patch_embed.proj.weight ratio 0.8631950616836548 1.1676599979400635 torch.bfloat16
+model.visual.pos_embed.weight ratio 0.8675799369812012 1.1669282913208008 torch.bfloat16

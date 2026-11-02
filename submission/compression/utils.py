@@ -95,6 +95,9 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "group_size": 8,
         "iterations": 15,
     },
+    "logit_sharpen": {
+        "factor": 1.0,
+    },
 }
 
 
@@ -219,6 +222,10 @@ class VectorQuantSettings:
     iterations: int
 
 @dataclass(frozen=True)
+class LogitSharpenSettings:
+    factor: float
+
+@dataclass(frozen=True)
 class ProjectSettings:
     """All configuration needed by the present compression recipe."""
 
@@ -236,6 +243,7 @@ class ProjectSettings:
     vocab_embedding: VocabEmbeddingSettings
     qat: QATSettings
     vector_quant: VectorQuantSettings
+    logit_sharpen: LogitSharpenSettings
 
     @property
     def latest_path(self) -> Path:
@@ -293,6 +301,7 @@ def _load_settings(path: Path) -> ProjectSettings:
     vocab_embedding_raw = _mapping(raw, "vocab_embedding")
     qat_raw = _mapping(raw, "qat")
     vector_quant_raw = _mapping(raw, "vector_quant")
+    logit_sharpen_raw = _mapping(raw, "logit_sharpen")
 
     if _boolean(qat_raw, "enabled") and _boolean(vector_quant_raw, "enabled"):
         raise ValueError("qat and vector_quant cannot both be enabled")
@@ -390,6 +399,9 @@ def _load_settings(path: Path) -> ProjectSettings:
             code_bits=_integer(vector_quant_raw, "code_bits"),
             group_size=_integer(vector_quant_raw, "group_size"),
             iterations=_integer(vector_quant_raw, "iterations"),
+        ),
+        logit_sharpen=LogitSharpenSettings(
+            factor=_number(logit_sharpen_raw, "factor"),
         ),
     )
 

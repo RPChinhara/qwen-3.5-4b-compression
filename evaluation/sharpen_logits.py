@@ -1,42 +1,23 @@
 #!/usr/bin/env python3
 """Copy a restored model with every output logit multiplied by a factor.
 
-The final RMSNorm feeds only the tied output head and applies ``1 + weight``,
-so ``factor * (1 + weight) - 1`` scales all logits. That acts like sampling at
-temperature ``1 / factor`` and shrinks a flat presence penalty by the same
-factor. Other weight files are symlinked, not copied.
+See ``submission/compression/logit_sharpen.py``. Other weight files are
+symlinked, not copied.
 """
 
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import sys
 
-from safetensors import safe_open
 from safetensors.torch import load_file, save_file
-import torch
 
+_REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
+if str(_REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPOSITORY_ROOT))
 
-NORM_NAMES = ("model.language_model.norm.weight", "model.norm.weight")
-
-
-def sharpened(weight: torch.Tensor, factor: float) -> torch.Tensor:
-    """The norm weight whose ``1 + weight`` is ``factor`` times the original."""
-    return (factor * (1.0 + weight.float()) - 1.0).to(weight.dtype)
-
-
-def find_norm(directory: Path) -> tuple[Path, str]:
-    """The weight file and key of the final text norm."""
-    matches = []
-
-    for path in sorted(directory.glob("*.safetensors")):
-        with safe_open(path, framework="pt") as file:
-            matches += [(path, key) for key in file.keys() if key in NORM_NAMES]
-
-    if len(matches) != 1:
-        raise ValueError(f"Expected one final norm, found {matches}")
-
-    return matches[0]
+from submission.compression.logit_sharpen import find_norm, sharpened
 
 
 def main() -> None:

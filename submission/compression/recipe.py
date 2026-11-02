@@ -31,6 +31,7 @@ from .sparse_storage import (
 )
 from .sparsegpt import SparseGPTPruningStage
 from .embedding import TENSOR_NAME, quantize_embedding_int4
+from .logit_sharpen import sharpen_checkpoint
 from .vocab_embedding import (
     CZIP_FILENAME,
     pack_low_bit_checkpoint,
@@ -586,6 +587,12 @@ class CompressionRecipe:
                         original_model_path,
                         output_path,
                     )
+
+                    if active_settings.logit_sharpen.factor != 1.0:
+                        sharpen_checkpoint(
+                            output_path,
+                            active_settings.logit_sharpen.factor,
+                        )
 
                     if active_settings.vocab_embedding.enabled:
                         pack_vocab_checkpoint(

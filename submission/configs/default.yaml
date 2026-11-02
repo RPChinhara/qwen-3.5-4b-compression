@@ -52,6 +52,11 @@ vector_quant:
   group_size: 8
   iterations: 15
 
+# Multiply all output logits by this factor, for the 40% and 20% tiers. Dense
+# GPTQ only: qat and vector_quant checkpoints ignore it. 1 turns it off.
+logit_sharpen:
+  factor: 3
+
 storage:
   root: models
   cache_directory: cache

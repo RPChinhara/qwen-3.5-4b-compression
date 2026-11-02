@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from safetensors.torch import load_file
+from safetensors.torch import load_file, save_file
 import torch
 from torch import nn
 
@@ -29,7 +29,7 @@ from submission.compression.vocab_embedding import (
     pack_vector_checkpoint,
     unpack_vocab_checkpoint,
 )
-from evaluation.sharpen_logits import sharpened
+from submission.compression.logit_sharpen import sharpen_checkpoint, sharpened
 from submission.recovery.qat import install_fake_quantization
 
 
@@ -223,3 +223,16 @@ def test_sharpened_norm_scales_one_plus_weight():
     weight = torch.tensor([-0.29, 0.0, 2.2, 3.7])
 
     assert torch.allclose(1 + sharpened(weight, 2.0), 2 * (1 + weight))
+
+
+def test_sharpen_checkpoint_changes_only_the_norm_across_shards(tmp_path):
+    norm = torch.tensor([-0.25, 0.0, 1.5], dtype=torch.bfloat16)
+    other = torch.tensor([1.0, 2.0], dtype=torch.bfloat16)
+    save_file({"model.layers.0.weight": other}, tmp_path / "model-00001-of-00002.safetensors")
+    save_file({"model.language_model.norm.weight": norm}, tmp_path / "model-00002-of-00002.safetensors")
+
+    key = sharpen_checkpoint(tmp_path, 3.0)
+
+    assert key == "model.language_model.norm.weight"
+    assert torch.equal(load_file(tmp_path / "model-00001-of-00002.safetensors")["model.layers.0.weight"], other)
+    assert torch.equal(load_file(tmp_path / "model-00002-of-00002.safetensors")[key], sharpened(norm, 3.0))

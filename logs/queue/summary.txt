@@ -20,3 +20,8 @@
 [2026-11-02 15:21:01] Repeats starting: 11 evals
 [2026-11-02 15:52:14] repeat base20_run2: accuracy=0.3917 (47/120) parse_rate=0.5083
 [2026-11-02 15:58:22] build_gptq8 exit 0
+[2026-11-02 16:26:50] repeat base40_run2: accuracy=0.4167 (50/120) parse_rate=0.5667
+[2026-11-02 16:49:38] repeat sharp40_run2: accuracy=0.4917 (59/120) parse_rate=0.6500
+[2026-11-02 17:16:24] repeat base20_run3: accuracy=0.4417 (53/120) parse_rate=0.5500
+[2026-11-02 17:40:14] repeat sharp20_run3: accuracy=0.4167 (50/120) parse_rate=0.5667
+[2026-11-02 18:06:30] repeat base40_run3: accuracy=0.4500 (54/120) parse_rate=0.5583

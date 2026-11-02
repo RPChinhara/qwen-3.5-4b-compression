@@ -1,0 +1,5 @@
+checkpoint:  /tmp/eval_submission_Du102Azj/compressed.pt
+size_frac:   0.096134
+HMMT:        0/120
+answered:    76/120
+no </think>: 54/120

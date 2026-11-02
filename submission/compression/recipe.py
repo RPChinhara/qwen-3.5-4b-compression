@@ -30,6 +30,7 @@ from .sparse_storage import (
     save_sparse_gptq_checkpoint,
 )
 from .sparsegpt import SparseGPTPruningStage
+from .code_rounding import round_checkpoint
 from .embedding import TENSOR_NAME, quantize_embedding_int4
 from .logit_sharpen import sharpen_checkpoint
 from .vocab_embedding import (
@@ -592,6 +593,12 @@ class CompressionRecipe:
                         sharpen_checkpoint(
                             output_path,
                             active_settings.logit_sharpen.factor,
+                        )
+
+                    if active_settings.code_rounding.enabled:
+                        round_checkpoint(
+                            output_path,
+                            active_settings.code_rounding.suffix,
                         )
 
                     if active_settings.vocab_embedding.enabled:

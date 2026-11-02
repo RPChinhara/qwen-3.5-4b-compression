@@ -70,7 +70,7 @@ def test_fake_quantization_trains_float32_and_shows_stored_weight():
         bits=2,
         group_size=4,
         scale_factor=1.0,
-    )["layer"]
+    )[0]["layer"]
 
     original = module.parametrizations.weight.original
     assert original.dtype == torch.float32
@@ -236,3 +236,72 @@ def test_sharpen_checkpoint_changes_only_the_norm_across_shards(tmp_path):
     assert key == "model.language_model.norm.weight"
     assert torch.equal(load_file(tmp_path / "model-00001-of-00002.safetensors")["model.layers.0.weight"], other)
     assert torch.equal(load_file(tmp_path / "model-00002-of-00002.safetensors")[key], sharpened(norm, 3.0))
+
+
+def test_init_file_sets_weights_scales_and_bits():
+    module = nn.Linear(8, 2, bias=False, dtype=torch.bfloat16)
+    weight = torch.tensor([[0.2, -0.4, 0.2, 0.0, 0.1, 0.1, -0.2, 0.0]] * 2)
+    init = {
+        "layer.weight": weight,
+        "layer.scales": torch.full((2, 2), 0.1).to(torch.float16).float(),
+        "layer.bits": torch.tensor([4]),
+    }
+
+    scales, layer_bits = install_fake_quantization(
+        {"layer": module},
+        bits=2,
+        group_size=4,
+        scale_factor=1.0,
+        init=init,
+    )
+
+    assert layer_bits == {"layer": 4}
+    assert torch.equal(scales["layer"], init["layer.scales"])
+    assert torch.equal(module.parametrizations.weight.original, weight)
+    assert (module.weight.float() - weight).abs().max() < 0.01
+
+
+def test_learned_scales_receive_gradients_from_their_codes():
+    module = nn.Linear(4, 1, bias=False, dtype=torch.bfloat16)
+    with torch.no_grad():
+        module.weight.copy_(torch.tensor([[0.1, 0.1, -0.1, -0.1]], dtype=torch.bfloat16))
+
+    scales, _ = install_fake_quantization(
+        {"layer": module},
+        bits=2,
+        group_size=4,
+        scale_factor=1.0,
+        learn_scales=True,
+    )
+
+    assert isinstance(scales["layer"], nn.Parameter)
+    module.weight.float().sum().backward()
+
+    assert scales["layer"].grad is not None
+    assert module.parametrizations.weight.original.grad is not None
+
+
+def test_mixed_bit_checkpoint_round_trip(tmp_path):
+    keep = tmp_path / "keep.json"
+    keep.write_text(json.dumps([0, 1]))
+    low = torch.randint(-2, 2, (3, 8)).to(torch.int8)
+    high = torch.randint(-8, 8, (3, 8)).to(torch.int8)
+    scales = torch.full((3, 2), 0.25, dtype=torch.float16)
+    weights = {
+        "low.weight": LowBitWeight(low, scales, bits=2),
+        "high.weight": LowBitWeight(high, scales.clone(), bits=4),
+    }
+
+    pack_low_bit_checkpoint(
+        tmp_path / "packed",
+        {TENSOR_NAME: torch.ones(4, 2, dtype=torch.bfloat16)},
+        weights,
+        keep,
+        bits=2,
+        group_size=4,
+    )
+    assert unpack_vocab_checkpoint(tmp_path / "packed", tmp_path / "out")
+
+    restored = load_file(tmp_path / "out" / WEIGHTS_FILENAME)
+    for name, weight in weights.items():
+        assert torch.equal(restored[name], dequantize_codes(weight.codes, scales, 4))

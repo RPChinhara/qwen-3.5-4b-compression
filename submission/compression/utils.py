@@ -98,6 +98,10 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
     "logit_sharpen": {
         "factor": 1.0,
     },
+    "code_rounding": {
+        "enabled": False,
+        "suffix": "mlp.gate_proj.qweight",
+    },
 }
 
 
@@ -157,6 +161,8 @@ class CalibrationSettings:
     seed: int
     # Instruction of the eval prompt; set it to calibrate GPTQ on chat text.
     chat_instruction: str | None = None
+    # Calibrate on these generated transcripts instead of dataset solutions.
+    transcripts_file: str = ""
 
 
 @dataclass(frozen=True)
@@ -195,6 +201,11 @@ class GPTQSettings:
     bits: int
     group_size: int
     backend: str
+    # JSON list of layers quantized at high_bits instead of bits.
+    high_bits: int = 4
+    high_bits_file: str = ""
+    # Off keeps groups contiguous, which QAT's scales need.
+    act_group_aware: bool = True
 
 @dataclass(frozen=True)
 class VocabEmbeddingSettings:
@@ -213,6 +224,10 @@ class QATSettings:
     max_length: int
     loss_positions: int
     output_dir: str
+    # Start from evaluation/export_gptq_init.py output, not from rounding.
+    init_file: str = ""
+    # Above 0, scales train at this rate; at 0 they stay frozen.
+    scale_learning_rate: float = 0.0
 
 @dataclass(frozen=True)
 class VectorQuantSettings:
@@ -224,6 +239,11 @@ class VectorQuantSettings:
 @dataclass(frozen=True)
 class LogitSharpenSettings:
     factor: float
+
+@dataclass(frozen=True)
+class CodeRoundingSettings:
+    enabled: bool
+    suffix: str
 
 @dataclass(frozen=True)
 class ProjectSettings:
@@ -244,6 +264,7 @@ class ProjectSettings:
     qat: QATSettings
     vector_quant: VectorQuantSettings
     logit_sharpen: LogitSharpenSettings
+    code_rounding: CodeRoundingSettings
 
     @property
     def latest_path(self) -> Path:
@@ -302,6 +323,10 @@ def _load_settings(path: Path) -> ProjectSettings:
     qat_raw = _mapping(raw, "qat")
     vector_quant_raw = _mapping(raw, "vector_quant")
     logit_sharpen_raw = _mapping(raw, "logit_sharpen")
+    code_rounding_raw = _mapping(raw, "code_rounding")
+
+    if _boolean(code_rounding_raw, "enabled") and _integer(gptq_raw, "bits") != 8:
+        raise ValueError("code_rounding requires gptq.bits to be 8")
 
     if _boolean(qat_raw, "enabled") and _boolean(vector_quant_raw, "enabled"):
         raise ValueError("qat and vector_quant cannot both be enabled")
@@ -346,6 +371,7 @@ def _load_settings(path: Path) -> ProjectSettings:
             max_length=_integer(calibration_raw, "max_length"),
             seed=_integer(calibration_raw, "seed"),
             chat_instruction=calibration_raw.get("chat_instruction"),
+            transcripts_file=str(calibration_raw.get("transcripts_file") or ""),
         ),
         logging=LoggingSettings(
             level=_string(logging_raw, "level"),
@@ -377,6 +403,9 @@ def _load_settings(path: Path) -> ProjectSettings:
             bits=_integer(gptq_raw, "bits"),
             group_size=_integer(gptq_raw, "group_size"),
             backend=_string(gptq_raw, "backend"),
+            high_bits=int(gptq_raw.get("high_bits", 4)),
+            high_bits_file=str(gptq_raw.get("high_bits_file") or ""),
+            act_group_aware=bool(gptq_raw.get("act_group_aware", True)),
         ),
         vocab_embedding=VocabEmbeddingSettings(
             enabled=_boolean(vocab_embedding_raw, "enabled"),
@@ -393,6 +422,8 @@ def _load_settings(path: Path) -> ProjectSettings:
             max_length=_integer(qat_raw, "max_length"),
             loss_positions=_integer(qat_raw, "loss_positions"),
             output_dir=_string(qat_raw, "output_dir"),
+            init_file=str(qat_raw.get("init_file") or ""),
+            scale_learning_rate=float(qat_raw.get("scale_learning_rate") or 0.0),
         ),
         vector_quant=VectorQuantSettings(
             enabled=_boolean(vector_quant_raw, "enabled"),
@@ -402,6 +433,10 @@ def _load_settings(path: Path) -> ProjectSettings:
         ),
         logit_sharpen=LogitSharpenSettings(
             factor=_number(logit_sharpen_raw, "factor"),
+        ),
+        code_rounding=CodeRoundingSettings(
+            enabled=_boolean(code_rounding_raw, "enabled"),
+            suffix=_string(code_rounding_raw, "suffix"),
         ),
     )
 

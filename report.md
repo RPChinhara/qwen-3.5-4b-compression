@@ -1,6 +1,6 @@
 # Qwen3.5-4B Compression: Project Report
 
-CS6013, IIT Bombay. State as of 2026-11-02, 20:25 IST. Covers all work since 2026-07-31.
+CS6013, IIT Bombay. State as of 2026-11-02, 22:50 IST. Covers all work since 2026-07-31.
 
 ## 1. Summary
 
@@ -8,13 +8,13 @@ The goal is the highest course HMMT score at three size targets: 40%, 20% and 10
 
 | Target | Best model | Local HMMT | Course HMMT | size_frac |
 |---|---|---|---|---|
-| 40% | LoRA + 4-bit GPTQ + x3 logit sharpening | 59/120 | Not submitted (56/120 unsharpened) | 0.3625 |
+| 40% | LoRA + 8-bit GPTQ + `gate_proj` rounding + math-vocab embedding + czip + x3 logit sharpening | 69/120 | Not submitted | 0.3946 |
 | 20% | LoRA + 4-bit GPTQ + math-vocab embedding + czip + x3 logit sharpening | 59 and 50/120 | Not submitted (45/120 unsharpened) | 0.1976 |
 | 10% | None usable | 1/120 at best | Not submitted | 0.096 |
 
 Sharpening is kept for both tiers by decision. It multiplies every output logit by 3. Section 10 gives the strength of the evidence. The course allows any method as long as `eval.sh` passes.
 
-The uncompressed model scores **43.5 ± 4.12%** on HMMT, about 52 ± 5 of 120. The 40% and 20% models are therefore already level with it, and the remaining gains have to come from improving on the original model, not from reducing compression damage.
+The uncompressed model scores **43.5 ± 4.12%** on HMMT, about 52 ± 5 of 120. The 20% model is level with it. The 8-bit 40% model at 69/120 (57.5%) is the first to sit clearly above that spread, though that is one distinct set of responses (section 10).
 
 Four findings shaped the project:
 
@@ -23,7 +23,7 @@ Four findings shaped the project:
 3. **Most lost HMMT points come from responses that never finish,** not wrong answers. About 40% of responses exhaust the 32,000-token budget. When models do answer, they are right about 75% of the time.
 4. **One local HMMT run is noisy.** Identical weights scored 59 and 50 at the same seed. Earlier conclusions based on small gaps need rechecking.
 
-The 8-bit 40% evals are still running (section 8).
+The repository's default recipe is now the 8-bit 40% model. It has not yet been built end to end or run through `eval.sh` (section 8).
 
 ## 2. How scoring works
 
@@ -47,7 +47,7 @@ The 8-bit 40% evals are still running (section 8).
 | Oct 30–Nov 1 | Rebuilt LoRA on correct transcripts | 56/120 at 40% |
 | Nov 1 | Dense GPTQ + math-vocab embedding + czip | 53/120 at 20% |
 | Nov 1–2 | 10% tier: 2-bit, 3-bit, QAT, VQ, low-rank | No usable result |
-| Nov 2 | Logit sharpening, sensitivity sweep, 8-bit GPTQ | Noise discovered; x3 sharpening kept for 40% and 20%; 8-bit evals running |
+| Nov 2 | Logit sharpening, sensitivity sweep, 8-bit GPTQ | Noise discovered; x3 sharpening kept for 40% and 20%; 8-bit plus sharpening reached 69/120 and became the default recipe |
 
 ## 4. What worked
 
@@ -125,9 +125,13 @@ The 10% tier remains unsolved. The target in `notes.md` is 8/120. All-in, it all
 
 ## 8. In progress
 
-**8-bit 40% model.** Built and verified at **size_frac 0.3946**. It uses 8-bit GPTQ, 7-bit precision on `gate_proj` to fit the budget, and the math-vocab embedding. Four evals are running in `screen gptq8eval`, expected to end around 10 PM. It trades embedding coverage for weight precision, so a lower score could come from either change. These runs are unsharpened, so compare them with the unsharpened 40% model.
+**8-bit 40% model, now the default recipe.** `models/latest_40pct_gptq8_sharpen3_69of120` is at **size_frac 0.3946** and uses 8-bit GPTQ, 7-bit precision on `gate_proj` to fit the budget, the math-vocab embedding and x3 sharpening. It scored 69/120 with 88 parsed. The same model unsharpened scored 66/120 with 80 parsed. `submission/configs/default.yaml` now describes this recipe, and `code_rounding` in the recipe replaces the separate trim step.
 
-**Sharpening in the build.** `logit_sharpen.factor` in `default.yaml` is 3 and applies to dense GPTQ builds, which covers 40% and 20%. Kept models are `models/latest_40pct_sharpen3_59of120` and `models/latest_20pct_sharpen3_50of120`, and the unsharpened models stay in place. The build step was tested on a small checkpoint and its code reproduces the saved 40% model byte for byte, but a full `./run.sh` build with it has not been run.
+Checked so far: the real `decompress.py` with the new default config restores the saved checkpoint on CPU with all 426 text tensors identical to the weights that were scored, and rounding the saved codes changes no bytes across the 32 `gate_proj` tensors. Not checked: a full `./run.sh` build. The scored checkpoint was assembled by separate steps, so the recipe's own build order (GPTQ, sharpen, round, pack) has only been unit tested on small files. A build takes about 36 minutes and an eval about 25.
+
+`default.yaml` now builds only this tier. The 20% and 10% recipes need their own settings, and a course submission folder needs a copy of the repository taken with this config. `./run.sh` deletes `models/latest`, which currently duplicates `models/latest_10pct_vq_1x13g8`.
+
+**Sharpening in the build.** `logit_sharpen.factor` in `default.yaml` is 3 and applies to dense GPTQ builds. Kept models are `models/latest_40pct_gptq8_sharpen3_69of120`, `models/latest_40pct_sharpen3_59of120` and `models/latest_20pct_sharpen3_50of120`, and the unsharpened models stay in place.
 
 ## 9. Open questions
 
@@ -141,7 +145,8 @@ The 10% tier remains unsolved. The target in `notes.md` is 8/120. All-in, it all
 
 - HMMT differences under about 10/120 from single runs should be treated as unproven, including the 40% vs 20% gap (56 vs 53). The uncompressed model's ± 4.12% is about ± 5 of 120, which fits this.
 - Sharpening is not statistically proven. The 40% result of 59 is one independent sample repeated four times, so its reported sd of 0.0 is not meaningful. Question-by-question sign tests against each baseline run give p = 0.12–0.66 at 40%, and p = 0.02–0.70 at 20%. Neither tier's scores have been measured on the course stack.
-- x3 sharpening acts like temperature 1/3 and divides the presence penalty by 3 through the weights, so it changes what the course's fixed sampling settings do. The course allows this. Neither sharpened model has been run through `eval.sh` itself.
+- x3 sharpening acts like temperature 1/3 and divides the presence penalty by 3 through the weights, so it changes what the course's fixed sampling settings do. The course allows this. No sharpened model has been run through `eval.sh` itself.
+- The 8-bit results repeat exactly: all four unsharpened runs gave 66, and the sharpened runs so far gave 69 with identical responses. Each is one independent sample, so the sd of 0 means nothing, and 69 against 66 is inside single-run noise, so x3 sharpening on the 8-bit model is unproven. The gap to the 4-bit 40% mean of 52.8 (16 points) is well above the noise threshold.
 - `runs.csv` accuracy is mostly MMLU-Pro with sample sizes that varied and were not recorded. Values like 0.2 or 0.6 are 5-question smoke tests.
 - `epochs` in `runs.csv` is the configured value, not what ran.
 - The week 06 result (49/120) is not in `runs.csv`. Its recipe is from recollection.

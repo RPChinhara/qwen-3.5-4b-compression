@@ -39,6 +39,7 @@ LOW_BIT_NAME = "low_bit.format"
 LOW_BIT_CODES = ".qcodes"
 LOW_BIT_SCALES = ".qscales"
 LOW_BIT_SHAPE = ".qshape"
+LOW_BIT_BITS = ".qbits"
 VECTOR_NAME = "vector_quant.format"
 VECTOR_CODES = ".vcodes"
 VECTOR_CODEBOOK = ".vcodebook"
@@ -156,7 +157,11 @@ def pack_low_bit_checkpoint(
     state_dict[LOW_BIT_NAME] = torch.tensor([bits, group_size], dtype=torch.int64)
 
     for name, weight in weights.items():
-        state_dict[name + LOW_BIT_CODES] = pack_codes(weight.codes, bits)
+        state_dict[name + LOW_BIT_CODES] = pack_codes(weight.codes, weight.bits or bits)
+        state_dict[name + LOW_BIT_BITS] = torch.tensor(
+            [weight.bits or bits],
+            dtype=torch.int64,
+        )
         state_dict[name + LOW_BIT_SCALES] = weight.scales
         state_dict[name + LOW_BIT_SHAPE] = torch.tensor(
             weight.codes.shape,
@@ -208,8 +213,13 @@ def expand_low_bit_weights(
     for key in [name for name in state_dict if name.endswith(LOW_BIT_CODES)]:
         name = key[:-len(LOW_BIT_CODES)]
         shape = tuple(state_dict.pop(name + LOW_BIT_SHAPE).tolist())
+        layer_bits = state_dict.pop(name + LOW_BIT_BITS, None)
         state_dict[name] = dequantize_codes(
-            unpack_codes(state_dict.pop(key), shape, bits),
+            unpack_codes(
+                state_dict.pop(key),
+                shape,
+                bits if layer_bits is None else int(layer_bits.item()),
+            ),
             state_dict.pop(name + LOW_BIT_SCALES),
             group_size,
         )

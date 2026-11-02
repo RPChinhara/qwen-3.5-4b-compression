@@ -17,6 +17,8 @@ class LowBitWeight:
 
     codes: torch.Tensor
     scales: torch.Tensor
+    # Set when layers differ; otherwise the checkpoint's bits apply.
+    bits: int | None = None
 
 
 def code_range(bits: int) -> tuple[int, int]:

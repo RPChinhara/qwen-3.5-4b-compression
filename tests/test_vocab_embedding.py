@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from safetensors.torch import load_file, save_file
 import torch
 
 from measure_checkpoint_bits import measure_bits
+from submission.compression.code_rounding import round_checkpoint
 from submission.compression.embedding import TENSOR_NAME
 from submission.compression.vocab_embedding import (
     CZIP_FILENAME,
@@ -74,3 +76,32 @@ def test_course_measure_counts_czip_bytes(tmp_path):
 
     assert result["source"] == "czip_compressed"
     assert 0 < result["total_bytes"] < (packed / CZIP_FILENAME).stat().st_size
+
+
+def test_code_rounding_touches_only_matching_tensors_in_every_shard(tmp_path):
+    codes = torch.arange(256, dtype=torch.uint8)
+    other = torch.arange(256, dtype=torch.uint8)
+    for index in (1, 2):
+        save_file(
+            {
+                f"layers.{index}.mlp.gate_proj.qweight": codes.clone(),
+                f"layers.{index}.mlp.up_proj.qweight": other.clone(),
+            },
+            tmp_path / f"model-0000{index}.safetensors",
+        )
+
+    assert round_checkpoint(tmp_path, "mlp.gate_proj.qweight") == 2
+
+    for index in (1, 2):
+        state_dict = load_file(tmp_path / f"model-0000{index}.safetensors")
+        rounded = state_dict[f"layers.{index}.mlp.gate_proj.qweight"]
+        assert torch.equal(rounded[rounded % 2 == 1], torch.empty(0, dtype=torch.uint8))
+        assert (rounded.int() - codes.int()).abs().max() == 1
+        assert torch.equal(state_dict[f"layers.{index}.mlp.up_proj.qweight"], other)
+
+
+def test_code_rounding_fails_when_nothing_matches(tmp_path):
+    save_file({"weight": torch.zeros(4, dtype=torch.uint8)}, tmp_path / "model.safetensors")
+
+    with pytest.raises(ValueError):
+        round_checkpoint(tmp_path, "mlp.gate_proj.qweight")

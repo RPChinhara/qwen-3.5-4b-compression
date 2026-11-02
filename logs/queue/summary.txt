@@ -36,3 +36,15 @@ base40: scores [56, 50, 54, 51], mean 52.8, sd 2.8, mean parsed 68.8
 sharp40: scores [59, 59, 59, 59], mean 59.0, sd 0.0, mean parsed 78.0
 [2026-11-02 20:10:11] Repeats finished
 [2026-11-02 20:34:54] repeat gptq8_run1: accuracy=0.5500 (66/120) parse_rate=0.6667
+[2026-11-02 20:58:19] repeat gptq8_run2: accuracy=0.5500 (66/120) parse_rate=0.6667
+[2026-11-02 21:22:03] repeat gptq8_run3: accuracy=0.5500 (66/120) parse_rate=0.6667
+[2026-11-02 21:45:45] repeat gptq8_run4: accuracy=0.5500 (66/120) parse_rate=0.6667
+base40: scores [56, 50, 54, 51], mean 52.8, sd 2.8, mean parsed 68.8
+sharp40: scores [59, 59, 59, 59], mean 59.0, sd 0.0, mean parsed 78.0
+gptq8: scores [66, 66, 66, 66], mean 66.0, sd 0.0, mean parsed 80.0
+[2026-11-02 21:45:45] gptq8 evals finished
+gptq8 sharpen gate: gptq8 66.0, base40 52.8, passed
+[2026-11-02 22:07:28] repeat gptq8sharp_run1: accuracy=0.5750 (69/120) parse_rate=0.7333
+[2026-11-02 22:27:36] repeat gptq8sharp_run2: accuracy=0.5750 (69/120) parse_rate=0.7333
+[2026-11-02 22:45:20] mixed10 queue: smoke test starting
+[2026-11-02 22:47:36] repeat gptq8sharp_run3: accuracy=0.5750 (69/120) parse_rate=0.7333

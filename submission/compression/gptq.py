@@ -6,6 +6,8 @@ import gc
 import json
 from pathlib import Path
 import os
+import random
+import re
 import tempfile
 import threading
 import warnings
@@ -72,6 +74,41 @@ def repair_triton_autotuners() -> int:
     return repaired
 
 
+def high_bit_overrides(settings: ProjectSettings) -> dict | None:
+    """GPTQ ``dynamic`` rules for the layers kept at ``gptq.high_bits``."""
+    if not settings.gptq.high_bits_file:
+        return None
+
+    path = settings.project_root / settings.gptq.high_bits_file
+    layers = json.loads(path.read_text(encoding="utf-8"))
+
+    return {
+        f"+:{re.escape(layer)}$": {"bits": settings.gptq.high_bits}
+        for layer in layers
+    }
+
+
+def transcript_calibration_ids(
+    settings: ProjectSettings,
+    tokenizer,
+) -> list[list[int]]:
+    """Token ids of the model's own transcripts, cut to ``max_length``."""
+    from ..recovery.transfer_learning import load_transcripts, tokenize_transcript
+
+    calibration = settings.calibration
+    rows = load_transcripts(settings.project_root / calibration.transcripts_file)
+    random.Random(calibration.seed).shuffle(rows)
+
+    return [
+        tokenize_transcript(
+            row,
+            tokenizer,
+            calibration.chat_instruction,
+        ).input_ids[:calibration.max_length].tolist()
+        for row in rows[:calibration.samples]
+    ]
+
+
 def quantize_model(
     model_path: str | Path,
     output_directory: str | Path | None,
@@ -95,29 +132,34 @@ def quantize_model(
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    if settings.calibration.chat_instruction:
-        samples = load_chat_calibration_texts(
-            settings.calibration,
-            tokenizer,
-        )
+    if settings.calibration.transcripts_file:
+        calibration = transcript_calibration_ids(settings, tokenizer)
     else:
-        samples = load_calibration_dataset(
-            settings.calibration,
-        ).samples
+        if settings.calibration.chat_instruction:
+            samples = load_chat_calibration_texts(
+                settings.calibration,
+                tokenizer,
+            )
+        else:
+            samples = load_calibration_dataset(
+                settings.calibration,
+            ).samples
 
-    calibration = [
-        tokenizer(
-            sample,
-            truncation=True,
-            max_length=settings.calibration.max_length,
-            return_tensors=None,
-        )["input_ids"]
-        for sample in samples
-    ]
+        calibration = [
+            tokenizer(
+                sample,
+                truncation=True,
+                max_length=settings.calibration.max_length,
+                return_tensors=None,
+            )["input_ids"]
+            for sample in samples
+        ]
 
     quant_config = QuantizeConfig(
         bits=settings.gptq.bits,
         group_size=settings.gptq.group_size,
+        dynamic=high_bit_overrides(settings),
+        act_group_aware=settings.gptq.act_group_aware,
         format=FORMAT.GPTQ_V2,
         sym=True,
         true_sequential=True,
@@ -183,6 +225,7 @@ def load_quantized_model(
     quant_config = QuantizeConfig(
         bits=settings.gptq.bits,
         group_size=settings.gptq.group_size,
+        dynamic=high_bit_overrides(settings),
         format=FORMAT.GPTQ_V2,
     )
 

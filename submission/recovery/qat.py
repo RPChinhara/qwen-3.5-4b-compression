@@ -20,7 +20,7 @@ from transformers import AutoTokenizer, PreTrainedModel
 
 from ..compression.base import CompressionArtifact, CompressionContext, CompressionStage
 from ..compression.gptq import repair_triton_autotuners
-from ..compression.lowbit import LowBitWeight, initial_scales, quantize_codes
+from ..compression.lowbit import MIN_SCALE, LowBitWeight, initial_scales, quantize_codes
 from ..compression.utils import ProjectSettings, get_logger
 from .transfer_learning import (
     CHECKPOINT_PREFIX,
@@ -61,19 +61,28 @@ class _FakeQuantizedWeight(nn.Module):
         *,
         bits: int,
         group_size: int,
+        learn_scales: bool = False,
     ) -> None:
         super().__init__()
-        self.register_buffer("scales", scales)
+        if learn_scales:
+            self.scales = nn.Parameter(scales)
+        else:
+            self.register_buffer("scales", scales)
         self.bits = bits
         self.group_size = group_size
 
     def forward(self, weight: torch.Tensor) -> torch.Tensor:
-        codes = quantize_codes(weight, self.scales, self.bits, self.group_size)
+        codes = quantize_codes(
+            weight.detach(),
+            self.scales.detach(),
+            self.bits,
+            self.group_size,
+        )
         rounded = codes.float() * self.scales.repeat_interleave(
             self.group_size,
             dim=1,
         )[:, :weight.shape[1]]
-        return (weight + (rounded - weight).detach()).to(torch.bfloat16)
+        return (weight - weight.detach() + rounded).to(torch.bfloat16)
 
 
 def quantized_modules(model: nn.Module) -> dict[str, nn.Linear]:
@@ -92,13 +101,35 @@ def install_fake_quantization(
     bits: int,
     group_size: int,
     scale_factor: float,
-) -> dict[str, torch.Tensor]:
-    """Fix each layer's scales and make its weight a float32 fake-quantized one."""
+    init: dict[str, torch.Tensor] | None = None,
+    learn_scales: bool = False,
+) -> tuple[dict[str, torch.Tensor], dict[str, int]]:
+    """
+    Set each layer's scales and make its weight a float32 fake-quantized one.
+
+    ``init`` holds ``evaluation/export_gptq_init.py`` output: GPTQ's weights,
+    scales and bits replace the merged weights and their rounded scales.
+    """
     scales: dict[str, torch.Tensor] = {}
+    layer_bits: dict[str, int] = {}
 
     for name, module in modules.items():
         weight = module.weight.detach().float()
-        scales[name] = initial_scales(weight, bits, group_size, scale_factor)
+
+        if init is None:
+            layer_bits[name] = bits
+            scales[name] = initial_scales(weight, bits, group_size, scale_factor)
+        else:
+            device = weight.device
+            weight = init[f"{name}.weight"].float().to(device)
+            layer_bits[name] = int(init[f"{name}.bits"].item())
+            scales[name] = (
+                init[f"{name}.scales"]
+                .clamp_min(MIN_SCALE)
+                .to(torch.float16)
+                .to(torch.float32)
+                .to(device)
+            )
 
         module.weight = nn.Parameter(weight)
         parametrize.register_parametrization(
@@ -106,13 +137,17 @@ def install_fake_quantization(
             "weight",
             _FakeQuantizedWeight(
                 scales[name],
-                bits=bits,
+                bits=layer_bits[name],
                 group_size=group_size,
+                learn_scales=learn_scales,
             ),
             unsafe=True,
         )
 
-    return scales
+        if learn_scales:
+            scales[name] = module.parametrizations.weight[0].scales
+
+    return scales, layer_bits
 
 
 def _save_checkpoint(
@@ -136,7 +171,7 @@ def _save_checkpoint(
         for name, module in modules.items()
     }
     tensors.update(
-        {f"{name}.scales": value.cpu() for name, value in scales.items()}
+        {f"{name}.scales": value.detach().cpu() for name, value in scales.items()}
     )
     save_file(tensors, temporary / WEIGHTS_FILE)
     torch.save(
@@ -201,9 +236,20 @@ def train_low_bit(
     rows = load_transcripts(settings.project_root / finetune.transcripts_file)
     samples = build_samples(rows, tokenizer, instruction, qat.max_length)
 
+    # Only recorded when set, so older checkpoints stay resumable.
+    start = (
+        {
+            "init_file": qat.init_file,
+            "scale_learning_rate": qat.scale_learning_rate,
+        }
+        if qat.init_file
+        else {}
+    )
+
     _check_training_config(
         output_dir / TRAINING_CONFIG_FILE,
         {
+            **start,
             "transcripts": len(rows),
             "bits": qat.bits,
             "group_size": qat.group_size,
@@ -231,11 +277,18 @@ def train_low_bit(
 
     model.requires_grad_(False)
     modules = quantized_modules(model)
-    scales = install_fake_quantization(
+    learn_scales = qat.scale_learning_rate > 0
+    scales, layer_bits = install_fake_quantization(
         modules,
         bits=qat.bits,
         group_size=qat.group_size,
         scale_factor=qat.scale_factor,
+        init=(
+            load_file(settings.project_root / qat.init_file)
+            if qat.init_file
+            else None
+        ),
+        learn_scales=learn_scales,
     )
 
     parameters = [
@@ -243,15 +296,21 @@ def train_low_bit(
         for module in modules.values()
     ]
     LOGGER.info(
-        "QAT on %d layers, %.3fB float32 weights, %d-bit",
+        "QAT on %d layers, %.3fB float32 weights, bits %s",
         len(modules),
         sum(parameter.numel() for parameter in parameters) / 1e9,
-        qat.bits,
+        sorted(set(layer_bits.values())),
     )
 
     repair_triton_autotuners()
 
     optimizer = _make_optimizer(parameters, qat.learning_rate, 0.0)
+    scale_parameters = list(scales.values()) if learn_scales else []
+
+    if learn_scales:
+        optimizer.add_param_group(
+            {"params": scale_parameters, "lr": qat.scale_learning_rate}
+        )
 
     model.train()
     model.config.use_cache = False
@@ -336,9 +395,19 @@ def train_low_bit(
             continue
 
         clip_grad_norm_(parameters, finetune.max_grad_norm)
+
+        # Scale gradients sum whole groups, so they must not shrink the weights'.
+        if learn_scales:
+            clip_grad_norm_(scale_parameters, finetune.max_grad_norm)
+
         optimizer.step()
         optimizer.zero_grad(set_to_none=True)
         step += 1
+
+        if learn_scales:
+            with torch.no_grad():
+                for parameter in scale_parameters:
+                    parameter.clamp_(min=MIN_SCALE)
 
         if step % LOG_EVERY_STEPS == 0:
             means = running / (LOG_EVERY_STEPS * accumulation)
@@ -370,14 +439,16 @@ def train_low_bit(
     with torch.no_grad():
         for name, module in modules.items():
             original = module.parametrizations.weight.original
+            stored = scales[name].detach().to(torch.float16)
             weights[f"{name}.weight"] = LowBitWeight(
                 codes=quantize_codes(
                     original,
-                    scales[name],
-                    qat.bits,
+                    stored.float(),
+                    layer_bits[name],
                     qat.group_size,
                 ).cpu(),
-                scales=scales[name].to(torch.float16).cpu(),
+                scales=stored.cpu(),
+                bits=layer_bits[name],
             )
 
     for module in modules.values():

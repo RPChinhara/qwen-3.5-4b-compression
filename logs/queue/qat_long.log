@@ -1,0 +1,2 @@
+Running. Follow progress with: tail -f logs/eval_submission.log
+Failed. See logs/eval_submission.log

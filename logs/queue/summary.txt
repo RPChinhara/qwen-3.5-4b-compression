@@ -1,0 +1,22 @@
+[2026-11-02 11:26:03] Waiting for the running evaluation to finish
+[2026-11-02 11:26:03] Baseline result: checkpoint:  /tmp/eval_submission_HxffaiUs/compressed.pt size_frac:   0.099196 HMMT:        0/120 answered:    0/120 no </think>: 119/120 
+[2026-11-02 11:52:03] sharpen_20pct_x2: HMMT 54/120, parsed 74
+[2026-11-02 12:15:22] sharpen_20pct_x3: HMMT 59/120, parsed 71
+[2026-11-02 12:50:59] sharpen_qat1600_x2: HMMT 1/120, parsed 31
+[2026-11-02 12:56:37] Sensitivity done: evaluation/results/queue/layer_sensitivity.json
+[2026-11-02 13:07:06] QAT 3200 FAILED, see logs/queue/qat_long.log and logs/eval_submission.log
+[2026-11-02 13:07:06] Queue finished; submission/configs/default.yaml restored
+[2026-11-02 13:21:21] sharpen3_20pct: waiting for the GPU
+[2026-11-02 13:23:18] Sharpen queue held before any eval, by request
+[2026-11-02 14:02:34] sharpen3_20pct: waiting for the GPU
+[2026-11-02 14:02:34] sharpen3_20pct: evaluating
+[2026-11-02 14:27:08] sharpen3_20pct: HMMT 50/120, parsed 68, baseline 53/120
+[2026-11-02 14:27:08] sharpen3_20pct: not better, keeping models/latest_20pct_53of120
+[2026-11-02 14:27:08] sharpen3_40pct: waiting for the GPU
+[2026-11-02 14:27:08] sharpen3_40pct: evaluating
+[2026-11-02 14:50:42] sharpen3_40pct: HMMT 59/120, parsed 78, baseline 56/120
+[2026-11-02 14:50:42] sharpen3_40pct: saved as models/latest_40pct_sharpen3_59of120
+[2026-11-02 14:50:42] Sharpen queue finished
+[2026-11-02 15:21:01] Repeats starting: 11 evals
+[2026-11-02 15:52:14] repeat base20_run2: accuracy=0.3917 (47/120) parse_rate=0.5083
+[2026-11-02 15:58:22] build_gptq8 exit 0

@@ -1,0 +1,220 @@
+W1102 12:51:03.826000 2790234 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1102 12:51:03.843000 2790234 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files: 100%|██████████| 2/2 [00:00<00:00, 636.27it/s]
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:00<01:09,  6.14it/s]Loading weights:   7%|▋         | 28/426 [00:00<00:03, 126.37it/s]Loading weights:  12%|█▏        | 53/426 [00:00<00:02, 171.72it/s]Loading weights:  19%|█▉        | 80/426 [00:00<00:01, 205.55it/s]Loading weights:  24%|██▍       | 103/426 [00:00<00:01, 212.41it/s]Loading weights:  31%|███       | 132/426 [00:00<00:01, 233.58it/s]Loading weights:  37%|███▋      | 157/426 [00:00<00:01, 225.53it/s]Loading weights:  43%|████▎     | 185/426 [00:00<00:00, 241.45it/s]Loading weights:  49%|████▉     | 210/426 [00:01<00:00, 224.74it/s]Loading weights:  56%|█████▌    | 239/426 [00:01<00:00, 234.93it/s]Loading weights:  62%|██████▏   | 265/426 [00:01<00:00, 237.43it/s]Loading weights:  68%|██████▊   | 291/426 [00:01<00:00, 242.99it/s]Loading weights:  74%|███████▍  | 316/426 [00:01<00:00, 242.07it/s]Loading weights:  81%|████████  | 345/426 [00:01<00:00, 249.52it/s]Loading weights:  87%|████████▋ | 371/426 [00:01<00:00, 241.92it/s]Loading weights:  94%|█████████▎| 399/426 [00:01<00:00, 246.36it/s]Loading weights: 100%|█████████▉| 424/426 [00:01<00:00, 244.90it/s]Loading weights: 100%|██████████| 426/426 [00:01<00:00, 225.13it/s]
+
+INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
+WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
+INFO  ENV: Auto setting PYTORCH_ALLOC_CONF='expandable_segments:True,max_split_size_mb:256,garbage_collection_threshold:0.7' for memory saving.
+INFO  ENV: Auto setting CUDA_DEVICE_ORDER=PCI_BUS_ID for correctness.          
+INFO  
+
+┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
+│ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
+└─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
+GPT-QModel   : 7.3.2+8d71985
+Transformers : 5.14.1
+Torch        : 2.13.0+cu130
+Triton       : 3.7.1
+INFO:submission.recovery.transfer_learning:Training on 31 of 200 transcripts (169 longer than 4000 tokens skipped)
+1/200 model.layers.0.linear_attn.out_proj kl 0.00877
+2/200 model.layers.0.linear_attn.in_proj_qkv kl 0.00146
+3/200 model.layers.0.linear_attn.in_proj_z kl 0.00470
+4/200 model.layers.0.mlp.gate_proj kl 0.00088
+5/200 model.layers.0.mlp.up_proj kl 0.00095
+6/200 model.layers.0.mlp.down_proj kl 0.00159
+7/200 model.layers.1.linear_attn.out_proj kl 0.00188
+8/200 model.layers.1.linear_attn.in_proj_qkv kl 0.00270
+9/200 model.layers.1.linear_attn.in_proj_z kl 0.00344
+10/200 model.layers.1.mlp.gate_proj kl 0.00113
+11/200 model.layers.1.mlp.up_proj kl 0.00138
+12/200 model.layers.1.mlp.down_proj kl 0.00195
+13/200 model.layers.2.linear_attn.out_proj kl 0.00209
+14/200 model.layers.2.linear_attn.in_proj_qkv kl 0.00297
+15/200 model.layers.2.linear_attn.in_proj_z kl 0.00528
+16/200 model.layers.2.mlp.gate_proj kl 0.00133
+17/200 model.layers.2.mlp.up_proj kl 0.00150
+18/200 model.layers.2.mlp.down_proj kl 0.00296
+19/200 model.layers.3.self_attn.q_proj kl 0.00714
+20/200 model.layers.3.self_attn.k_proj kl 0.00166
+21/200 model.layers.3.self_attn.v_proj kl 0.00404
+22/200 model.layers.3.self_attn.o_proj kl 0.00487
+23/200 model.layers.3.mlp.gate_proj kl 0.00150
+24/200 model.layers.3.mlp.up_proj kl 0.00183
+25/200 model.layers.3.mlp.down_proj kl 0.00236
+26/200 model.layers.4.linear_attn.out_proj kl 0.00198
+27/200 model.layers.4.linear_attn.in_proj_qkv kl 0.00252
+28/200 model.layers.4.linear_attn.in_proj_z kl 0.00397
+29/200 model.layers.4.mlp.gate_proj kl 0.00288
+30/200 model.layers.4.mlp.up_proj kl 0.00287
+31/200 model.layers.4.mlp.down_proj kl 0.00240
+32/200 model.layers.5.linear_attn.out_proj kl 0.00285
+33/200 model.layers.5.linear_attn.in_proj_qkv kl 0.00393
+34/200 model.layers.5.linear_attn.in_proj_z kl 0.00647
+35/200 model.layers.5.mlp.gate_proj kl 0.00338
+36/200 model.layers.5.mlp.up_proj kl 0.00297
+37/200 model.layers.5.mlp.down_proj kl 0.00327
+38/200 model.layers.6.linear_attn.out_proj kl 0.00284
+39/200 model.layers.6.linear_attn.in_proj_qkv kl 0.00456
+40/200 model.layers.6.linear_attn.in_proj_z kl 0.00802
+41/200 model.layers.6.mlp.gate_proj kl 0.00508
+42/200 model.layers.6.mlp.up_proj kl 0.00436
+43/200 model.layers.6.mlp.down_proj kl 0.00427
+44/200 model.layers.7.self_attn.q_proj kl 0.00702
+45/200 model.layers.7.self_attn.k_proj kl 0.00219
+46/200 model.layers.7.self_attn.v_proj kl 0.00611
+47/200 model.layers.7.self_attn.o_proj kl 0.00868
+48/200 model.layers.7.mlp.gate_proj kl 0.00325
+49/200 model.layers.7.mlp.up_proj kl 0.00399
+50/200 model.layers.7.mlp.down_proj kl 0.00365
+51/200 model.layers.8.linear_attn.out_proj kl 0.00250
+52/200 model.layers.8.linear_attn.in_proj_qkv kl 0.00453
+53/200 model.layers.8.linear_attn.in_proj_z kl 0.00912
+54/200 model.layers.8.mlp.gate_proj kl 0.00380
+55/200 model.layers.8.mlp.up_proj kl 0.00443
+56/200 model.layers.8.mlp.down_proj kl 0.00401
+57/200 model.layers.9.linear_attn.out_proj kl 0.00296
+58/200 model.layers.9.linear_attn.in_proj_qkv kl 0.00401
+59/200 model.layers.9.linear_attn.in_proj_z kl 0.00978
+60/200 model.layers.9.mlp.gate_proj kl 0.00421
+61/200 model.layers.9.mlp.up_proj kl 0.00471
+62/200 model.layers.9.mlp.down_proj kl 0.00427
+63/200 model.layers.10.linear_attn.out_proj kl 0.00292
+64/200 model.layers.10.linear_attn.in_proj_qkv kl 0.00446
+65/200 model.layers.10.linear_attn.in_proj_z kl 0.00792
+66/200 model.layers.10.mlp.gate_proj kl 0.00544
+67/200 model.layers.10.mlp.up_proj kl 0.00734
+68/200 model.layers.10.mlp.down_proj kl 0.00479
+69/200 model.layers.11.self_attn.q_proj kl 0.00845
+70/200 model.layers.11.self_attn.k_proj kl 0.00716
+71/200 model.layers.11.self_attn.v_proj kl 0.00926
+72/200 model.layers.11.self_attn.o_proj kl 0.01581
+73/200 model.layers.11.mlp.gate_proj kl 0.00461
+74/200 model.layers.11.mlp.up_proj kl 0.00539
+75/200 model.layers.11.mlp.down_proj kl 0.00442
+76/200 model.layers.12.linear_attn.out_proj kl 0.00397
+77/200 model.layers.12.linear_attn.in_proj_qkv kl 0.00498
+78/200 model.layers.12.linear_attn.in_proj_z kl 0.00869
+79/200 model.layers.12.mlp.gate_proj kl 0.00461
+80/200 model.layers.12.mlp.up_proj kl 0.00496
+81/200 model.layers.12.mlp.down_proj kl 0.00449
+82/200 model.layers.13.linear_attn.out_proj kl 0.00264
+83/200 model.layers.13.linear_attn.in_proj_qkv kl 0.00406
+84/200 model.layers.13.linear_attn.in_proj_z kl 0.00322
+85/200 model.layers.13.mlp.gate_proj kl 0.00445
+86/200 model.layers.13.mlp.up_proj kl 0.00413
+87/200 model.layers.13.mlp.down_proj kl 0.00404
+88/200 model.layers.14.linear_attn.out_proj kl 0.00379
+89/200 model.layers.14.linear_attn.in_proj_qkv kl 0.00615
+90/200 model.layers.14.linear_attn.in_proj_z kl 0.00728
+91/200 model.layers.14.mlp.gate_proj kl 0.00605
+92/200 model.layers.14.mlp.up_proj kl 0.00802
+93/200 model.layers.14.mlp.down_proj kl 0.00416
+94/200 model.layers.15.self_attn.q_proj kl 0.00937
+95/200 model.layers.15.self_attn.k_proj kl 0.00857
+96/200 model.layers.15.self_attn.v_proj kl 0.01025
+97/200 model.layers.15.self_attn.o_proj kl 0.01623
+98/200 model.layers.15.mlp.gate_proj kl 0.00438
+99/200 model.layers.15.mlp.up_proj kl 0.00498
+100/200 model.layers.15.mlp.down_proj kl 0.00357
+101/200 model.layers.16.linear_attn.out_proj kl 0.00352
+102/200 model.layers.16.linear_attn.in_proj_qkv kl 0.00526
+103/200 model.layers.16.linear_attn.in_proj_z kl 0.00582
+104/200 model.layers.16.mlp.gate_proj kl 0.00368
+105/200 model.layers.16.mlp.up_proj kl 0.00455
+106/200 model.layers.16.mlp.down_proj kl 0.00349
+107/200 model.layers.17.linear_attn.out_proj kl 0.00311
+108/200 model.layers.17.linear_attn.in_proj_qkv kl 0.00569
+109/200 model.layers.17.linear_attn.in_proj_z kl 0.00290
+110/200 model.layers.17.mlp.gate_proj kl 0.00387
+111/200 model.layers.17.mlp.up_proj kl 0.00433
+112/200 model.layers.17.mlp.down_proj kl 0.00401
+113/200 model.layers.18.linear_attn.out_proj kl 0.00348
+114/200 model.layers.18.linear_attn.in_proj_qkv kl 0.00449
+115/200 model.layers.18.linear_attn.in_proj_z kl 0.00362
+116/200 model.layers.18.mlp.gate_proj kl 0.00438
+117/200 model.layers.18.mlp.up_proj kl 0.00619
+118/200 model.layers.18.mlp.down_proj kl 0.00634
+119/200 model.layers.19.self_attn.q_proj kl 0.00645
+120/200 model.layers.19.self_attn.k_proj kl 0.00446
+121/200 model.layers.19.self_attn.v_proj kl 0.00938
+122/200 model.layers.19.self_attn.o_proj kl 0.01071
+123/200 model.layers.19.mlp.gate_proj kl 0.00355
+124/200 model.layers.19.mlp.up_proj kl 0.00451
+125/200 model.layers.19.mlp.down_proj kl 0.00531
+126/200 model.layers.20.linear_attn.out_proj kl 0.00254
+127/200 model.layers.20.linear_attn.in_proj_qkv kl 0.00218
+128/200 model.layers.20.linear_attn.in_proj_z kl 0.00206
+129/200 model.layers.20.mlp.gate_proj kl 0.00297
+130/200 model.layers.20.mlp.up_proj kl 0.00324
+131/200 model.layers.20.mlp.down_proj kl 0.00366
+132/200 model.layers.21.linear_attn.out_proj kl 0.00218
+133/200 model.layers.21.linear_attn.in_proj_qkv kl 0.00161
+134/200 model.layers.21.linear_attn.in_proj_z kl 0.00186
+135/200 model.layers.21.mlp.gate_proj kl 0.00293
+136/200 model.layers.21.mlp.up_proj kl 0.00293
+137/200 model.layers.21.mlp.down_proj kl 0.00345
+138/200 model.layers.22.linear_attn.out_proj kl 0.00147
+139/200 model.layers.22.linear_attn.in_proj_qkv kl 0.00165
+140/200 model.layers.22.linear_attn.in_proj_z kl 0.00125
+141/200 model.layers.22.mlp.gate_proj kl 0.00334
+142/200 model.layers.22.mlp.up_proj kl 0.00365
+143/200 model.layers.22.mlp.down_proj kl 0.00348
+144/200 model.layers.23.self_attn.q_proj kl 0.00202
+145/200 model.layers.23.self_attn.k_proj kl 0.00154
+146/200 model.layers.23.self_attn.v_proj kl 0.00199
+147/200 model.layers.23.self_attn.o_proj kl 0.00323
+148/200 model.layers.23.mlp.gate_proj kl 0.00202
+149/200 model.layers.23.mlp.up_proj kl 0.00247
+150/200 model.layers.23.mlp.down_proj kl 0.00260
+151/200 model.layers.24.linear_attn.out_proj kl 0.00146
+152/200 model.layers.24.linear_attn.in_proj_qkv kl 0.00123
+153/200 model.layers.24.linear_attn.in_proj_z kl 0.00098
+154/200 model.layers.24.mlp.gate_proj kl 0.00189
+155/200 model.layers.24.mlp.up_proj kl 0.00200
+156/200 model.layers.24.mlp.down_proj kl 0.00172
+157/200 model.layers.25.linear_attn.out_proj kl 0.00103
+158/200 model.layers.25.linear_attn.in_proj_qkv kl 0.00094
+159/200 model.layers.25.linear_attn.in_proj_z kl 0.00082
+160/200 model.layers.25.mlp.gate_proj kl 0.00176
+161/200 model.layers.25.mlp.up_proj kl 0.00182
+162/200 model.layers.25.mlp.down_proj kl 0.00145
+163/200 model.layers.26.linear_attn.out_proj kl 0.00079
+164/200 model.layers.26.linear_attn.in_proj_qkv kl 0.00080
+165/200 model.layers.26.linear_attn.in_proj_z kl 0.00064
+166/200 model.layers.26.mlp.gate_proj kl 0.00178
+167/200 model.layers.26.mlp.up_proj kl 0.00216
+168/200 model.layers.26.mlp.down_proj kl 0.00186
+169/200 model.layers.27.self_attn.q_proj kl 0.00252
+170/200 model.layers.27.self_attn.k_proj kl 0.00188
+171/200 model.layers.27.self_attn.v_proj kl 0.00155
+172/200 model.layers.27.self_attn.o_proj kl 0.00279
+173/200 model.layers.27.mlp.gate_proj kl 0.00119
+174/200 model.layers.27.mlp.up_proj kl 0.00149
+175/200 model.layers.27.mlp.down_proj kl 0.00121
+176/200 model.layers.28.linear_attn.out_proj kl 0.00104
+177/200 model.layers.28.linear_attn.in_proj_qkv kl 0.00130
+178/200 model.layers.28.linear_attn.in_proj_z kl 0.00056
+179/200 model.layers.28.mlp.gate_proj kl 0.00123
+180/200 model.layers.28.mlp.up_proj kl 0.00150
+181/200 model.layers.28.mlp.down_proj kl 0.00123
+182/200 model.layers.29.linear_attn.out_proj kl 0.00070
+183/200 model.layers.29.linear_attn.in_proj_qkv kl 0.00073
+184/200 model.layers.29.linear_attn.in_proj_z kl 0.00058
+185/200 model.layers.29.mlp.gate_proj kl 0.00140
+186/200 model.layers.29.mlp.up_proj kl 0.00149
+187/200 model.layers.29.mlp.down_proj kl 0.00151
+188/200 model.layers.30.linear_attn.out_proj kl 0.00196
+189/200 model.layers.30.linear_attn.in_proj_qkv kl 0.00161
+190/200 model.layers.30.linear_attn.in_proj_z kl 0.00091
+191/200 model.layers.30.mlp.gate_proj kl 0.00197
+192/200 model.layers.30.mlp.up_proj kl 0.00304
+193/200 model.layers.30.mlp.down_proj kl 0.00212
+194/200 model.layers.31.self_attn.q_proj kl 0.00276
+195/200 model.layers.31.self_attn.k_proj kl 0.00116
+196/200 model.layers.31.self_attn.v_proj kl 0.00153
+197/200 model.layers.31.self_attn.o_proj kl 0.00531
+198/200 model.layers.31.mlp.gate_proj kl 0.00549
+199/200 model.layers.31.mlp.up_proj kl 0.01338
+200/200 model.layers.31.mlp.down_proj kl 0.01964

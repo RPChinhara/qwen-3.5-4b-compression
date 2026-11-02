@@ -89,6 +89,12 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "loss_positions": 512,
         "output_dir": "models/temp/qat",
     },
+    "vector_quant": {
+        "enabled": False,
+        "code_bits": 13,
+        "group_size": 8,
+        "iterations": 15,
+    },
 }
 
 
@@ -206,6 +212,13 @@ class QATSettings:
     output_dir: str
 
 @dataclass(frozen=True)
+class VectorQuantSettings:
+    enabled: bool
+    code_bits: int
+    group_size: int
+    iterations: int
+
+@dataclass(frozen=True)
 class ProjectSettings:
     """All configuration needed by the present compression recipe."""
 
@@ -222,6 +235,7 @@ class ProjectSettings:
     gptq: GPTQSettings
     vocab_embedding: VocabEmbeddingSettings
     qat: QATSettings
+    vector_quant: VectorQuantSettings
 
     @property
     def latest_path(self) -> Path:
@@ -278,6 +292,11 @@ def _load_settings(path: Path) -> ProjectSettings:
     gptq_raw = _mapping(raw, "gptq")
     vocab_embedding_raw = _mapping(raw, "vocab_embedding")
     qat_raw = _mapping(raw, "qat")
+    vector_quant_raw = _mapping(raw, "vector_quant")
+
+    if _boolean(qat_raw, "enabled") and _boolean(vector_quant_raw, "enabled"):
+        raise ValueError("qat and vector_quant cannot both be enabled")
+
     storage_root = project_root / _string(storage_raw, "root")
 
     return ProjectSettings(
@@ -365,6 +384,12 @@ def _load_settings(path: Path) -> ProjectSettings:
             max_length=_integer(qat_raw, "max_length"),
             loss_positions=_integer(qat_raw, "loss_positions"),
             output_dir=_string(qat_raw, "output_dir"),
+        ),
+        vector_quant=VectorQuantSettings(
+            enabled=_boolean(vector_quant_raw, "enabled"),
+            code_bits=_integer(vector_quant_raw, "code_bits"),
+            group_size=_integer(vector_quant_raw, "group_size"),
+            iterations=_integer(vector_quant_raw, "iterations"),
         ),
     )
 

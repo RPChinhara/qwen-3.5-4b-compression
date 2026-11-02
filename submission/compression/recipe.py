@@ -20,6 +20,7 @@ from submission.compression.base import CompressionArtifact, CompressionContext
 from submission.recovery.qat import QATStage
 from submission.recovery.stage import SparseRecoveryStage
 from submission.recovery.transfer_learning import TransferLearningStage
+from submission.recovery.vq import VectorQuantStage
 
 from .gptq import dequantize_to_bf16, load_quantized_model, quantize_model
 from .magnitude import MagnitudePruningConfig, MagnitudePruningStage
@@ -33,6 +34,7 @@ from .embedding import TENSOR_NAME, quantize_embedding_int4
 from .vocab_embedding import (
     CZIP_FILENAME,
     pack_low_bit_checkpoint,
+    pack_vector_checkpoint,
     pack_vocab_checkpoint,
     unpack_vocab_checkpoint,
 )
@@ -179,6 +181,16 @@ class CompressionRecipe:
                         "quantization-aware finetuning",
                     ) as recovery_timer:
                         QATStage().apply(context)
+
+                # --------------------------------------------------------
+                # Vector quantization
+                # --------------------------------------------------------
+                if active_settings.vector_quant.enabled:
+                    with PhaseTimer(
+                        LOGGER,
+                        "vector quantization",
+                    ) as recovery_timer:
+                        VectorQuantStage().apply(context)
 
             # ============================================================
             # SPARSEGPT PRUNING PIPELINE
@@ -369,20 +381,35 @@ class CompressionRecipe:
             ) as serialization_timer:
 
                 # --------------------------------------------------------
-                # QAT low-bit codes, stored directly without GPTQ
+                # QAT or vector codes, stored directly without GPTQ
                 # --------------------------------------------------------
-                if active_settings.qat.enabled:
-                    pack_low_bit_checkpoint(
-                        output_path,
-                        model.state_dict(),
-                        context.artifacts[
-                            CompressionArtifact.LOW_BIT_WEIGHTS
-                        ],
-                        active_settings.project_root
-                        / active_settings.vocab_embedding.keep_file,
-                        bits=active_settings.qat.bits,
-                        group_size=active_settings.qat.group_size,
-                    )
+                if (
+                    active_settings.qat.enabled
+                    or active_settings.vector_quant.enabled
+                ):
+                    if active_settings.qat.enabled:
+                        pack_low_bit_checkpoint(
+                            output_path,
+                            model.state_dict(),
+                            context.artifacts[
+                                CompressionArtifact.LOW_BIT_WEIGHTS
+                            ],
+                            active_settings.project_root
+                            / active_settings.vocab_embedding.keep_file,
+                            bits=active_settings.qat.bits,
+                            group_size=active_settings.qat.group_size,
+                        )
+                    else:
+                        pack_vector_checkpoint(
+                            output_path,
+                            model.state_dict(),
+                            context.artifacts[
+                                CompressionArtifact.VECTOR_WEIGHTS
+                            ],
+                            active_settings.project_root
+                            / active_settings.vocab_embedding.keep_file,
+                            code_bits=active_settings.vector_quant.code_bits,
+                        )
 
                     AutoTokenizer.from_pretrained(
                         base_model_name,

@@ -5,7 +5,7 @@ model:
   trust_remote_code: true
 
 compression:
-  algorithm: "lora_finetune+qat_2bit+math_vocab_embedding+czip"
+  algorithm: "lora_finetune+vq_1x13g8+math_vocab_embedding+czip"
 
 pruning:
   method: magnitude
@@ -30,7 +30,7 @@ vocab_embedding:
 # Low-bit finetuning for the 10% tier. Skips GPTQ and stores trained codes in
 # model.czip. Rerunning resumes from the newest checkpoint in output_dir.
 qat:
-  enabled: True
+  enabled: False
   bits: 2
   group_size: 128
   # Below 1, fewer weights round to zero: lower error, larger checkpoint.
@@ -42,6 +42,15 @@ qat:
   max_length: 8000
   loss_positions: 512
   output_dir: models/temp/qat
+
+# Per-layer k-means vector quantization for the 10% tier, at 13/8 bits per
+# weight. Skips GPTQ and stores indices directly in model.czip. Cannot be
+# enabled together with qat.
+vector_quant:
+  enabled: True
+  code_bits: 13
+  group_size: 8
+  iterations: 15
 
 storage:
   root: models

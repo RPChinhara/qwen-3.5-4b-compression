@@ -17,20 +17,13 @@ from submission.compression.lowbit import (
     quantize_codes,
     unpack_codes,
 )
-from submission.compression.vector_quant import (
-    dequantize_vectors,
-    fit_vector_weight,
-    pack_vector_codes,
-    unpack_vector_codes,
-)
 from submission.compression.vocab_embedding import (
     WEIGHTS_FILENAME,
     pack_low_bit_checkpoint,
-    pack_vector_checkpoint,
     unpack_vocab_checkpoint,
 )
 from submission.compression.logit_sharpen import sharpen_checkpoint, sharpened
-from submission.recovery.qat import install_fake_quantization
+from submission.recovery.qat import install_fake_quantization, scheduled_bits, set_low_bits
 
 
 @pytest.mark.parametrize("bits", [2, 4])
@@ -130,95 +123,6 @@ def test_low_bit_checkpoint_restores_the_trained_weights(tmp_path):
     assert restored[TENSOR_NAME][[0, 2]].count_nonzero() == 0
 
 
-@pytest.mark.parametrize("bits", [7, 13])
-@pytest.mark.parametrize("count", [1, 8, 9, 1001])
-def test_vector_codes_round_trip(bits, count):
-    codes = torch.randint(0, 1 << bits, (count,), dtype=torch.int32)
-
-    packed = pack_vector_codes(codes, bits)
-
-    assert packed.numel() == (count * bits + 7) // 8
-    assert torch.equal(unpack_vector_codes(packed, count, bits), codes)
-
-
-def test_vector_fit_beats_scalar_and_handles_partial_vectors():
-    weight = torch.randn(64, 37)
-    weight[3] = 0.0
-
-    stored = fit_vector_weight(
-        weight,
-        code_bits=6,
-        group_size=4,
-        iterations=10,
-        seed=0,
-    )
-
-    assert stored.codes.numel() == 64 * 10
-    assert stored.codebook.shape == (64, 4)
-
-    decoded = dequantize_vectors(stored).float()
-
-    assert decoded.shape == weight.shape
-    assert decoded[3].abs().max() < 1e-4
-    assert (weight - decoded).pow(2).mean() < 0.6 * weight.pow(2).mean()
-
-
-def test_vector_fit_with_fewer_vectors_than_entries_is_near_exact():
-    weight = torch.randn(2, 8)
-
-    stored = fit_vector_weight(
-        weight,
-        code_bits=8,
-        group_size=4,
-        iterations=3,
-        seed=0,
-    )
-
-    assert stored.codebook.shape == (4, 4)
-    assert (dequantize_vectors(stored).float() - weight).abs().max() < 0.01
-
-
-def test_vector_checkpoint_restores_the_fitted_weights(tmp_path):
-    keep_file = tmp_path / "keep.json"
-    keep_file.write_text(json.dumps([1, 3]), encoding="utf-8")
-
-    stored = fit_vector_weight(
-        torch.randn(16, 19),
-        code_bits=5,
-        group_size=4,
-        iterations=4,
-        seed=0,
-    )
-    embedding = torch.randn(10, 8).to(torch.bfloat16)
-    norm = torch.randn(4).to(torch.bfloat16)
-
-    pack_vector_checkpoint(
-        tmp_path / "packed",
-        {
-            TENSOR_NAME: embedding,
-            "lm_head.weight": embedding,
-            "model.layers.0.proj.weight": torch.zeros(16, 19, dtype=torch.bfloat16),
-            "model.norm.weight": norm,
-        },
-        {"model.layers.0.proj.weight": stored},
-        keep_file,
-        code_bits=5,
-    )
-
-    assert unpack_vocab_checkpoint(tmp_path / "packed", tmp_path / "plain")
-
-    restored = load_file(tmp_path / "plain" / WEIGHTS_FILENAME)
-
-    assert set(restored) == {
-        TENSOR_NAME,
-        "model.layers.0.proj.weight",
-        "model.norm.weight",
-    }
-    assert torch.equal(restored["model.layers.0.proj.weight"], dequantize_vectors(stored))
-    assert torch.equal(restored["model.norm.weight"], norm)
-    assert restored[TENSOR_NAME][[0, 2]].count_nonzero() == 0
-
-
 def test_sharpened_norm_scales_one_plus_weight():
     weight = torch.tensor([-0.29, 0.0, 2.2, 3.7])
 
@@ -259,6 +163,55 @@ def test_init_file_sets_weights_scales_and_bits():
     assert torch.equal(scales["layer"], init["layer.scales"])
     assert torch.equal(module.parametrizations.weight.original, weight)
     assert (module.weight.float() - weight).abs().max() < 0.01
+
+
+def test_scheduled_bits_uses_the_last_started_stage():
+    schedule = ((0, 4), (300, 3), (600, 2))
+
+    assert [scheduled_bits(schedule, step) for step in (0, 299, 300, 599, 600, 1500)] == [4, 4, 3, 3, 2, 2]
+
+
+def test_set_low_bits_steps_down_only_scheduled_layers():
+    torch.manual_seed(0)
+    modules = {
+        name: nn.Linear(8, 4, bias=False, dtype=torch.bfloat16)
+        for name in ("kept", "scheduled")
+    }
+    scales, layer_bits = install_fake_quantization(
+        modules,
+        bits=4,
+        group_size=4,
+        scale_factor=1.0,
+        learn_scales=True,
+        high_bit_layers=frozenset({"kept"}),
+        high_bits=4,
+    )
+    optimizer = torch.optim.AdamW(list(scales.values()), lr=1e-3)
+    sum(module.weight.float().sum() for module in modules.values()).backward()
+    optimizer.step()
+    kept = scales["kept"].detach().clone()
+
+    set_low_bits(
+        modules,
+        scales,
+        layer_bits,
+        names=["scheduled"],
+        to_bits=2,
+        group_size=4,
+        scale_factor=1.0,
+        optimizer=optimizer,
+    )
+
+    assert layer_bits == {"kept": 4, "scheduled": 2}
+    assert torch.equal(scales["kept"], kept)
+    assert scales["scheduled"] not in optimizer.state
+    assert scales["kept"] in optimizer.state
+
+    weight = modules["scheduled"].parametrizations.weight.original
+    expanded = scales["scheduled"].detach().repeat_interleave(4, dim=1)
+    codes = (modules["scheduled"].weight.float() / expanded).round()
+    assert torch.equal(scales["scheduled"], initial_scales(weight.detach(), 2, 4, 1.0))
+    assert codes.min() >= -2 and codes.max() <= 1
 
 
 def test_learned_scales_receive_gradients_from_their_codes():

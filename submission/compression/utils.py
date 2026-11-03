@@ -20,9 +20,9 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "trust_remote_code": True,
     },
     "compression": {
-        "algorithm": "sparsegpt_2_4"
+        "algorithm": "magnitude"
     },
-    "pruning": {"method": "sparsegpt", "pattern": "2:4"},
+    "pruning": {"method": "magnitude", "pattern": "unstructured"},
     "magnitude_pruning": {"sparsity": 0.5, "min_tensor_ndim": 2},
     "storage": {
         "root": "models",
@@ -88,12 +88,6 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "max_length": 8000,
         "loss_positions": 512,
         "output_dir": "models/temp/qat",
-    },
-    "vector_quant": {
-        "enabled": False,
-        "code_bits": 13,
-        "group_size": 8,
-        "iterations": 15,
     },
     "logit_sharpen": {
         "factor": 1.0,
@@ -228,13 +222,12 @@ class QATSettings:
     init_file: str = ""
     # Above 0, scales train at this rate; at 0 they stay frozen.
     scale_learning_rate: float = 0.0
-
-@dataclass(frozen=True)
-class VectorQuantSettings:
-    enabled: bool
-    code_bits: int
-    group_size: int
-    iterations: int
+    # (first step, bits) stages for the layers at qat.bits, which step down to
+    # it; the last stage must use qat.bits. Empty trains at qat.bits throughout.
+    bit_schedule: tuple[tuple[int, int], ...] = ()
+    # Above 0, the learning rates warm up linearly over this many steps, then
+    # follow a cosine to 0 at max_steps. At 0 they stay constant.
+    warmup_steps: int = 0
 
 @dataclass(frozen=True)
 class LogitSharpenSettings:
@@ -262,7 +255,6 @@ class ProjectSettings:
     gptq: GPTQSettings
     vocab_embedding: VocabEmbeddingSettings
     qat: QATSettings
-    vector_quant: VectorQuantSettings
     logit_sharpen: LogitSharpenSettings
     code_rounding: CodeRoundingSettings
 
@@ -321,15 +313,11 @@ def _load_settings(path: Path) -> ProjectSettings:
     gptq_raw = _mapping(raw, "gptq")
     vocab_embedding_raw = _mapping(raw, "vocab_embedding")
     qat_raw = _mapping(raw, "qat")
-    vector_quant_raw = _mapping(raw, "vector_quant")
     logit_sharpen_raw = _mapping(raw, "logit_sharpen")
     code_rounding_raw = _mapping(raw, "code_rounding")
 
     if _boolean(code_rounding_raw, "enabled") and _integer(gptq_raw, "bits") != 8:
         raise ValueError("code_rounding requires gptq.bits to be 8")
-
-    if _boolean(qat_raw, "enabled") and _boolean(vector_quant_raw, "enabled"):
-        raise ValueError("qat and vector_quant cannot both be enabled")
 
     storage_root = project_root / _string(storage_raw, "root")
 
@@ -424,12 +412,11 @@ def _load_settings(path: Path) -> ProjectSettings:
             output_dir=_string(qat_raw, "output_dir"),
             init_file=str(qat_raw.get("init_file") or ""),
             scale_learning_rate=float(qat_raw.get("scale_learning_rate") or 0.0),
-        ),
-        vector_quant=VectorQuantSettings(
-            enabled=_boolean(vector_quant_raw, "enabled"),
-            code_bits=_integer(vector_quant_raw, "code_bits"),
-            group_size=_integer(vector_quant_raw, "group_size"),
-            iterations=_integer(vector_quant_raw, "iterations"),
+            bit_schedule=tuple(
+                (int(start), int(bits))
+                for start, bits in qat_raw.get("bit_schedule") or ()
+            ),
+            warmup_steps=int(qat_raw.get("warmup_steps") or 0),
         ),
         logit_sharpen=LogitSharpenSettings(
             factor=_number(logit_sharpen_raw, "factor"),

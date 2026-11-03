@@ -11,8 +11,6 @@ from transformers import PreTrainedModel
 
 from submission.compression.utils import ProjectSettings
 
-from ..calibration.hooks import CalibrationStatistics
-
 
 # ---------------------------------------------------------------------
 # Compression context
@@ -31,10 +29,6 @@ class CompressionContext:
     model: PreTrainedModel
 
     settings: ProjectSettings
-
-    calibration: CalibrationStatistics | None = None
-
-    calibration_dataset: Any | None = None
 
     artifacts: dict[CompressionArtifact, Any] = field(default_factory=dict)
 
@@ -84,9 +78,8 @@ class CompressionStage(ABC):
         Parameters
         ----------
         context
-            CompressionContext containing the model, state_dict,
-            calibration statistics, and any future metadata required by
-            the compression algorithm.
+            CompressionContext containing the model, settings, and any
+            artifacts required by the compression algorithm.
 
         Returns
         -------
@@ -103,10 +96,4 @@ class CompressionArtifact(Enum):
 
     PRUNING_STATISTICS = auto()
 
-    HESSIAN = auto()
-
-    ACTIVATIONS = auto()
-
-    QUANTIZED_MODEL = auto()
     LOW_BIT_WEIGHTS = auto()
-    VECTOR_WEIGHTS = auto()

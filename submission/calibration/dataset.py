@@ -1,21 +1,15 @@
-"""Calibration sample loading and durable activation-statistic caching."""
+"""Calibration sample loading."""
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
-import hashlib
-import json
-from pathlib import Path
+from dataclasses import dataclass
 import re
-import sys
 from typing import Any
 
 from tqdm.auto import tqdm
-import torch
 
 
 from ..compression.utils import CalibrationSettings, get_logger
-from .hooks import CalibrationStatistics
 
 
 LOGGER = get_logger("calibration.dataset")
@@ -30,32 +24,6 @@ class CalibrationDataset:
 
     samples: tuple[str, ...]
     source_size: int | None
-
-
-@dataclass(frozen=True)
-class CalibrationCacheKey:
-    """All configuration values that determine cached activation statistics."""
-
-    model_name: str
-    dataset: str
-    split: str
-    samples: int
-    max_length: int
-    seed: int
-
-    @property
-    def digest(self) -> str:
-        """Return a stable digest for cache validation."""
-        encoded = json.dumps(asdict(self), sort_keys=True).encode("utf-8")
-        return hashlib.sha256(encoded).hexdigest()
-
-    def filename(self) -> str:
-        """Return a descriptive, collision-resistant cache filename."""
-        return (
-            f"{_slug(self.model_name)}__{_slug(self.dataset)}__{_slug(self.split)}"
-            f"__samples-{self.samples}__max-length-{self.max_length}"
-            f"__seed-{self.seed}__{self.digest}.pt"
-        )
 
 
 def load_calibration_dataset(settings: CalibrationSettings) -> CalibrationDataset:
@@ -171,79 +139,6 @@ def _has_chat_fields(row: dict[str, Any]) -> bool:
         return False
 
     return row["answer"].strip().lower() not in NON_ANSWERS
-
-
-def cache_path(cache_directory: Path, key: CalibrationCacheKey) -> Path:
-    """Return the cache location for a calibration configuration."""
-    return cache_directory / key.filename()
-
-
-def load_cached_statistics(
-    cache_directory: Path,
-    key: CalibrationCacheKey,
-) -> CalibrationStatistics | None:
-    """Load cached calibration statistics."""
-
-    path = cache_path(cache_directory, key)
-
-    if not path.exists():
-        LOGGER.info("Calibration cache miss: %s", path.name)
-        return None
-
-    try:
-        payload = torch.load(path, weights_only=False, map_location="cpu")
-
-        if payload["cache_key"] != asdict(key):
-            LOGGER.warning(
-                "Calibration cache configuration mismatch: %s",
-                path.name,
-            )
-            return None
-
-        statistics = payload["statistics"]
-
-        LOGGER.info(
-            "Loaded calibration cache: %s",
-            path.name,
-        )
-
-        return statistics
-
-    except Exception as error:
-
-        LOGGER.warning(
-            "Ignoring invalid calibration cache %s: %s",
-            path.name,
-            error,
-        )
-
-        return None
-
-
-def save_cached_statistics(
-    cache_directory: Path,
-    key: CalibrationCacheKey,
-    statistics: CalibrationStatistics,
-) -> Path:
-    """Persist calibration statistics."""
-
-    cache_directory.mkdir(parents=True, exist_ok=True)
-
-    path = cache_path(cache_directory, key)
-
-    payload = {
-        "cache_key": asdict(key),
-        "statistics": statistics,
-    }
-
-    torch.save(payload, path)
-
-    LOGGER.info(
-        "Saved calibration cache: %s",
-        path.name,
-    )
-
-    return path
 
 
 def _extract_text(row: Any) -> str | None:

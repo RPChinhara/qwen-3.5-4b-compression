@@ -43,17 +43,8 @@ qat:
   loss_positions: 512
   output_dir: models/temp/qat
 
-# Per-layer k-means vector quantization for the 10% tier, at 13/8 bits per
-# weight. Skips GPTQ and stores indices directly in model.czip. Cannot be
-# enabled together with qat.
-vector_quant:
-  enabled: False
-  code_bits: 13
-  group_size: 8
-  iterations: 15
-
 # Multiply all output logits by this factor, for the 40% and 20% tiers. Dense
-# GPTQ only: qat and vector_quant checkpoints ignore it. 1 turns it off.
+# GPTQ only: qat checkpoints ignore it. 1 turns it off.
 logit_sharpen:
   factor: 3
 

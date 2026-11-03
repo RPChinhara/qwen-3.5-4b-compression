@@ -9,6 +9,8 @@ are stored directly (see ``compression/lowbit.py``).
 from __future__ import annotations
 
 import copy
+import json
+import math
 from pathlib import Path
 import shutil
 
@@ -103,12 +105,15 @@ def install_fake_quantization(
     scale_factor: float,
     init: dict[str, torch.Tensor] | None = None,
     learn_scales: bool = False,
+    high_bit_layers: frozenset[str] = frozenset(),
+    high_bits: int = 4,
 ) -> tuple[dict[str, torch.Tensor], dict[str, int]]:
     """
     Set each layer's scales and make its weight a float32 fake-quantized one.
 
     ``init`` holds ``evaluation/export_gptq_init.py`` output: GPTQ's weights,
     scales and bits replace the merged weights and their rounded scales.
+    Without it, ``high_bit_layers`` use ``high_bits`` and the rest ``bits``.
     """
     scales: dict[str, torch.Tensor] = {}
     layer_bits: dict[str, int] = {}
@@ -117,8 +122,13 @@ def install_fake_quantization(
         weight = module.weight.detach().float()
 
         if init is None:
-            layer_bits[name] = bits
-            scales[name] = initial_scales(weight, bits, group_size, scale_factor)
+            layer_bits[name] = high_bits if name in high_bit_layers else bits
+            scales[name] = initial_scales(
+                weight,
+                layer_bits[name],
+                group_size,
+                scale_factor,
+            )
         else:
             device = weight.device
             weight = init[f"{name}.weight"].float().to(device)
@@ -148,6 +158,59 @@ def install_fake_quantization(
             scales[name] = module.parametrizations.weight[0].scales
 
     return scales, layer_bits
+
+
+def learning_rate_factor(step: int, warmup_steps: int, max_steps: int) -> float:
+    """Linear warmup to 1, then a cosine to 0 at ``max_steps``; ``step`` counts from 0."""
+    if step < warmup_steps:
+        return (step + 1) / warmup_steps
+
+    progress = (step - warmup_steps) / max(1, max_steps - warmup_steps)
+
+    return 0.5 * (1.0 + math.cos(math.pi * min(1.0, progress)))
+
+
+def scheduled_bits(schedule: tuple[tuple[int, int], ...], step: int) -> int:
+    """Bits of the last stage of ``schedule`` that has started by ``step``."""
+    return [bits for start, bits in schedule if start <= step][-1]
+
+
+def set_low_bits(
+    modules: dict[str, nn.Linear],
+    scales: dict[str, torch.Tensor],
+    layer_bits: dict[str, int],
+    *,
+    names: list[str],
+    to_bits: int,
+    group_size: int,
+    scale_factor: float,
+    optimizer: torch.optim.Optimizer | None,
+) -> None:
+    """
+    Move the layers in ``names`` to ``to_bits``, with scales recomputed
+    from their current weights. The scales' Adam state is cleared, since it
+    tracked the old grid. Without an optimizer, only the bits change: a resumed
+    checkpoint already holds the new scales.
+    """
+    for name in names:
+        module = modules[name]
+        layer_bits[name] = to_bits
+        module.parametrizations.weight[0].bits = to_bits
+
+        if optimizer is None:
+            continue
+
+        with torch.no_grad():
+            scales[name].copy_(
+                initial_scales(
+                    module.parametrizations.weight.original,
+                    to_bits,
+                    group_size,
+                    scale_factor,
+                )
+            )
+
+        optimizer.state.pop(scales[name], None)
 
 
 def _save_checkpoint(
@@ -246,6 +309,19 @@ def train_low_bit(
         else {}
     )
 
+    if qat.bit_schedule:
+        if qat.init_file or qat.bit_schedule[0][0] != 0:
+            raise ValueError("qat.bit_schedule needs no init_file and a stage at step 0")
+
+        if qat.bit_schedule[-1][1] != qat.bits:
+            raise ValueError("The last qat.bit_schedule stage must use qat.bits")
+
+        start["bit_schedule"] = [list(stage) for stage in qat.bit_schedule]
+        start["high_bits_file"] = settings.gptq.high_bits_file
+
+    if qat.warmup_steps > 0:
+        start["warmup_steps"] = qat.warmup_steps
+
     _check_training_config(
         output_dir / TRAINING_CONFIG_FILE,
         {
@@ -278,9 +354,21 @@ def train_low_bit(
     model.requires_grad_(False)
     modules = quantized_modules(model)
     learn_scales = qat.scale_learning_rate > 0
+    schedule = qat.bit_schedule or ((0, qat.bits),)
+    high_bit_layers = (
+        frozenset(
+            json.loads(
+                (settings.project_root / settings.gptq.high_bits_file).read_text(
+                    encoding="utf-8"
+                )
+            )
+        )
+        if settings.gptq.high_bits_file and not qat.init_file
+        else frozenset()
+    )
     scales, layer_bits = install_fake_quantization(
         modules,
-        bits=qat.bits,
+        bits=schedule[0][1],
         group_size=qat.group_size,
         scale_factor=qat.scale_factor,
         init=(
@@ -289,7 +377,15 @@ def train_low_bit(
             else None
         ),
         learn_scales=learn_scales,
+        high_bit_layers=high_bit_layers,
+        high_bits=settings.gptq.high_bits,
     )
+
+    if len(high_bit_layers & modules.keys()) != len(high_bit_layers):
+        raise ValueError("gptq.high_bits_file names layers QAT does not train")
+
+    # Layers that follow qat.bit_schedule.
+    scheduled = [name for name in modules if name not in high_bit_layers]
 
     parameters = [
         module.parametrizations.weight.original
@@ -312,6 +408,8 @@ def train_low_bit(
             {"params": scale_parameters, "lr": qat.scale_learning_rate}
         )
 
+    base_learning_rates = [group["lr"] for group in optimizer.param_groups]
+
     model.train()
     model.config.use_cache = False
     _configure_gradient_checkpointing(model, finetune.checkpoint_layers)
@@ -327,6 +425,18 @@ def train_low_bit(
             checkpoint=checkpoints[-1],
         )
         LOGGER.info("Resuming QAT from step %d: %s", step, checkpoints[-1])
+
+        if scheduled_bits(schedule, step) != schedule[0][1]:
+            set_low_bits(
+                modules,
+                scales,
+                layer_bits,
+                names=scheduled,
+                to_bits=scheduled_bits(schedule, step),
+                group_size=qat.group_size,
+                scale_factor=qat.scale_factor,
+                optimizer=None,
+            )
 
     stop_token_ids = [
         tokenizer.convert_tokens_to_ids("</think>"),
@@ -396,6 +506,11 @@ def train_low_bit(
 
         clip_grad_norm_(parameters, finetune.max_grad_norm)
 
+        if qat.warmup_steps > 0:
+            factor = learning_rate_factor(step, qat.warmup_steps, qat.max_steps)
+            for group, base in zip(optimizer.param_groups, base_learning_rates):
+                group["lr"] = base * factor
+
         # Scale gradients sum whole groups, so they must not shrink the weights'.
         if learn_scales:
             clip_grad_norm_(scale_parameters, finetune.max_grad_norm)
@@ -403,6 +518,23 @@ def train_low_bit(
         optimizer.step()
         optimizer.zero_grad(set_to_none=True)
         step += 1
+
+        if scheduled_bits(schedule, step) != scheduled_bits(schedule, step - 1):
+            set_low_bits(
+                modules,
+                scales,
+                layer_bits,
+                names=scheduled,
+                to_bits=scheduled_bits(schedule, step),
+                group_size=qat.group_size,
+                scale_factor=qat.scale_factor,
+                optimizer=optimizer,
+            )
+            LOGGER.info(
+                "QAT step %d: low-bit layers now at %d bits",
+                step,
+                scheduled_bits(schedule, step),
+            )
 
         if learn_scales:
             with torch.no_grad():
@@ -414,10 +546,11 @@ def train_low_bit(
             running.zero_()
 
             LOGGER.info(
-                "QAT step %d/%d | epoch %.2f | ce %.4f | kl %.4f | gpu peak %.1f GB",
+                "QAT step %d/%d | epoch %.2f | lr %.2e | ce %.4f | kl %.4f | gpu peak %.1f GB",
                 step,
                 qat.max_steps,
                 seen / len(samples),
+                optimizer.param_groups[0]["lr"],
                 float(means[0]),
                 float(means[1]),
                 torch.cuda.max_memory_allocated() / 1e9,

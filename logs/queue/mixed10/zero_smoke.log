@@ -1,0 +1,110 @@
+W1103 15:52:38.346000 3240570 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1103 15:52:38.363000 3240570 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+[2026-11-03 15:52:40,395] | INFO | submission.compression.recipe | Starting compression recipe
+[2026-11-03 15:52:40,396] | INFO | submission.compression.recipe | Memory before compression recipe: cpu_rss=894.7 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
+[2026-11-03 15:52:40,397] | INFO | submission.compression.recipe | Starting model loading
+[2026-11-03 15:52:40,397] | INFO | submission.compression.recipe | Memory before model loading: cpu_rss=894.8 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
+[2026-11-03 15:52:40,397] | INFO | submission.io.hf | Loading source model: Qwen/Qwen3.5-4B
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files: 100%|██████████| 2/2 [00:00<00:00, 652.10it/s]
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:00<00:53,  7.94it/s]Loading weights:   8%|▊         | 34/426 [00:00<00:02, 178.51it/s]Loading weights:  15%|█▌        | 65/426 [00:00<00:01, 227.28it/s]Loading weights:  22%|██▏       | 94/426 [00:00<00:01, 234.57it/s]Loading weights:  30%|██▉       | 126/426 [00:00<00:01, 259.92it/s]Loading weights:  36%|███▌      | 153/426 [00:00<00:01, 250.27it/s]Loading weights:  44%|████▎     | 186/426 [00:00<00:00, 272.21it/s]Loading weights:  50%|█████     | 214/426 [00:00<00:00, 272.15it/s]Loading weights:  58%|█████▊    | 248/426 [00:00<00:00, 286.69it/s]Loading weights:  65%|██████▌   | 277/426 [00:01<00:00, 278.57it/s]Loading weights:  72%|███████▏  | 306/426 [00:01<00:00, 276.10it/s]Loading weights:  78%|███████▊  | 334/426 [00:01<00:00, 275.04it/s]Loading weights:  85%|████████▌ | 363/426 [00:01<00:00, 274.05it/s]Loading weights:  92%|█████████▏| 394/426 [00:01<00:00, 282.03it/s]Loading weights:  99%|█████████▉| 423/426 [00:01<00:00, 267.88it/s]Loading weights: 100%|██████████| 426/426 [00:01<00:00, 260.07it/s]
+[2026-11-03 15:52:44,549] | INFO | submission.compression.recipe | Memory after model loading: cpu_rss=1024.9 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-11-03 15:52:44,550] | INFO | submission.compression.recipe | Finished model loading in 4.15s
+[2026-11-03 15:52:44,550] | INFO | submission.compression.recipe | Starting magnitude pruning
+[2026-11-03 15:52:44,550] | INFO | submission.compression.recipe | Memory before magnitude pruning: cpu_rss=1024.9 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-11-03 15:52:44,552] | INFO | submission.compression.magnitude | Magnitude pruning 0.0% sparsity on 426 parameters
+[2026-11-03 15:52:44,692] | INFO | submission.compression.recipe | Memory after magnitude pruning: cpu_rss=1112.0 MiB gpu_allocated=8021.9 MiB gpu_reserved=13492.0 MiB
+[2026-11-03 15:52:44,692] | INFO | submission.compression.recipe | Finished magnitude pruning in 0.14s
+[2026-11-03 15:52:44,692] | INFO | submission.compression.recipe | Starting magnitude transfer learning
+[2026-11-03 15:52:44,692] | INFO | submission.compression.recipe | Memory before magnitude transfer learning: cpu_rss=1112.0 MiB gpu_allocated=8021.9 MiB gpu_reserved=13492.0 MiB
+[2026-11-03 15:52:44,692] | INFO | submission.recovery.transfer_learning | Merging LoRA adapter: /home/rudrac/qwen-3.5-4b-compression/models/temp/transfer_learning/step-001000
+
+INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
+WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
+INFO  ENV: Auto setting PYTORCH_ALLOC_CONF='expandable_segments:True,max_split_size_mb:256,garbage_collection_threshold:0.7' for memory saving.
+INFO  ENV: Auto setting CUDA_DEVICE_ORDER=PCI_BUS_ID for correctness.          
+INFO  
+
+┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
+│ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
+└─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
+GPT-QModel   : 7.3.2+5097104
+Transformers : 5.14.1
+Torch        : 2.13.0+cu130
+Triton       : 3.7.1
+[2026-11-03 15:52:47,336] | INFO | submission.compression.recipe | Memory after magnitude transfer learning: cpu_rss=1641.7 MiB gpu_allocated=8055.5 MiB gpu_reserved=8094.0 MiB
+[2026-11-03 15:52:47,336] | INFO | submission.compression.recipe | Finished magnitude transfer learning in 2.64s
+[2026-11-03 15:52:47,336] | INFO | submission.compression.recipe | Starting quantization-aware finetuning
+[2026-11-03 15:52:47,337] | INFO | submission.compression.recipe | Memory before quantization-aware finetuning: cpu_rss=1641.7 MiB gpu_allocated=8055.5 MiB gpu_reserved=8094.0 MiB
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Fconfig.json=&etag=%22557d961b205319c6a7da5f757f565b69b3967b7d%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/tokenizer_config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Ftokenizer_config.json=&etag=%22eda48d3e75a8e59a8479ee4ec8b37f76e711d9c1%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/tokenizer_config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Ftokenizer_config.json=&etag=%22eda48d3e75a8e59a8479ee4ec8b37f76e711d9c1%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B "HTTP/1.1 200 OK"
+[2026-11-03 15:53:34,679] | INFO | submission.recovery.transfer_learning | Training on 1273 of 2991 transcripts (1718 longer than 8000 tokens skipped)
+[2026-11-03 15:53:37,351] | INFO | submission.recovery.qat | QAT on 200 layers, 3.565B float32 weights, bits [2, 4]
+[2026-11-03 15:54:01,235] | INFO | submission.recovery.qat | Resuming QAT from step 1000: /home/rudrac/qwen-3.5-4b-compression/models/temp/qat_zero_smoke/step-001000
+[2026-11-03 15:55:02,036] | INFO | submission.recovery.qat | QAT step 1010/1040 | epoch 3.17 | ce 0.4452 | kl 0.1966 | gpu peak 72.7 GB
+[2026-11-03 15:55:02,036] | INFO | submission.recovery.qat | QAT step 1010 | zeros 0.6608 | target 0.7800 | penalty weight 73.89
+[2026-11-03 15:56:02,805] | INFO | submission.recovery.qat | QAT step 1020/1040 | epoch 3.21 | ce 0.4370 | kl 0.1961 | gpu peak 72.7 GB
+[2026-11-03 15:56:02,805] | INFO | submission.recovery.qat | QAT step 1020 | zeros 0.6608 | target 0.7800 | penalty weight 546
+[2026-11-03 15:57:03,833] | INFO | submission.recovery.qat | QAT step 1030/1040 | epoch 3.24 | ce 0.4924 | kl 0.2149 | gpu peak 72.7 GB
+[2026-11-03 15:57:03,834] | INFO | submission.recovery.qat | QAT step 1030 | zeros 0.6609 | target 0.7800 | penalty weight 4034
+[2026-11-03 15:58:04,193] | INFO | submission.recovery.qat | QAT step 1040/1040 | epoch 3.27 | ce 0.4774 | kl 0.2092 | gpu peak 72.7 GB
+[2026-11-03 15:58:04,193] | INFO | submission.recovery.qat | QAT step 1040 | zeros 0.6610 | target 0.7800 | penalty weight 2.981e+04
+[2026-11-03 15:59:04,179] | INFO | submission.recovery.qat | Saved QAT checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/temp/qat_zero_smoke/step-001040
+[2026-11-03 15:59:07,800] | INFO | submission.compression.recipe | Memory after quantization-aware finetuning: cpu_rss=6290.5 MiB gpu_allocated=14887.5 MiB gpu_reserved=15334.0 MiB
+[2026-11-03 15:59:07,800] | INFO | submission.compression.recipe | Finished quantization-aware finetuning in 380.46s
+[2026-11-03 15:59:07,808] | INFO | submission.compression.recipe | Starting checkpoint serialization
+[2026-11-03 15:59:07,808] | INFO | submission.compression.recipe | Memory before checkpoint serialization: cpu_rss=6290.5 MiB gpu_allocated=14887.5 MiB gpu_reserved=15334.0 MiB
+[2026-11-03 16:01:03,868] | INFO | submission.compression.recipe | Memory after checkpoint serialization: cpu_rss=8349.6 MiB gpu_allocated=14887.5 MiB gpu_reserved=15334.0 MiB
+[2026-11-03 16:01:03,868] | ERROR | submission.compression.recipe | Failed checkpoint serialization after 116.06s: [Errno 2] No such file or directory: 'models/temp/mixed10/zero_smoke/model.czip.tmp'
+Traceback (most recent call last):
+  File "/home/rudrac/qwen-3.5-4b-compression/evaluation/build_with_config.py", line 39, in <module>
+    main()
+    ~~~~^^
+  File "/home/rudrac/qwen-3.5-4b-compression/evaluation/build_with_config.py", line 28, in main
+    recipe.compress(
+    ~~~~~~~~~~~~~~~^
+        model_name=args.model,
+        ^^^^^^^^^^^^^^^^^^^^^^
+        checkpoint_path=args.model,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        output_path=args.output,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/rudrac/qwen-3.5-4b-compression/submission/compression/recipe.py", line 393, in compress
+    pack_low_bit_checkpoint(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        output_path,
+        ^^^^^^^^^^^^
+    ...<7 lines>...
+        group_size=active_settings.qat.group_size,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/rudrac/qwen-3.5-4b-compression/submission/compression/vocab_embedding.py", line 171, in pack_low_bit_checkpoint
+    _write_compact(directory, state_dict)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rudrac/qwen-3.5-4b-compression/submission/compression/vocab_embedding.py", line 100, in _write_compact
+    write_czip(compact, directory / CZIP_FILENAME)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rudrac/qwen-3.5-4b-compression/submission/io/czip.py", line 76, in write_czip
+    verify_czip(temp_file, expected_size=raw_size)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rudrac/qwen-3.5-4b-compression/submission/io/czip.py", line 159, in verify_czip
+    header = read_czip_header(czip_file)
+  File "/home/rudrac/qwen-3.5-4b-compression/submission/io/czip.py", line 81, in read_czip_header
+    with czip_file.open("rb") as fh:
+         ~~~~~~~~~~~~~~^^^^^^
+  File "/home/rudrac/anaconda3/lib/python3.13/pathlib/_local.py", line 537, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'models/temp/mixed10/zero_smoke/model.czip.tmp'
+DONE

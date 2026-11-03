@@ -1,0 +1,110 @@
+model:
+  base_model: Qwen/Qwen3.5-4B
+  dtype: bfloat16
+  device_map: auto
+  trust_remote_code: true
+
+compression:
+  algorithm: "lora_finetune+gptq_2and4bit_self_trace_init+qat_cosine+math_vocab_embedding+czip"
+
+pruning:
+  method: magnitude
+  pattern: "unstructured"
+
+magnitude_pruning:
+  sparsity: 0.0
+  min_tensor_ndim: 2
+
+gptq:
+  enabled: True
+  bits: 2
+  group_size: 128
+  backend: gptq_torch
+  high_bits: 4
+  high_bits_file: submission/configs/high_bit_layers_10pct.json
+  act_group_aware: False
+
+# Math-vocabulary embedding + model.czip, for the 20% tier. Dense GPTQ only:
+# set pruning.method to magnitude. Build keep_file with evaluation/build_math_vocab.py.
+vocab_embedding:
+  enabled: True
+  keep_file: submission/configs/math_vocab.json
+
+# Low-bit finetuning for the 10% tier. Skips GPTQ and stores trained codes in
+# model.czip. Rerunning resumes from the newest checkpoint in output_dir.
+qat:
+  enabled: True
+  bits: 2
+  group_size: 128
+  # Below 1, fewer weights round to zero: lower error, larger checkpoint.
+  scale_factor: 0.85
+  learning_rate: 0.00005
+  max_steps: 1000
+  save_every_steps: 100
+  # Longer transcripts are skipped, never truncated.
+  max_length: 8000
+  loss_positions: 512
+  output_dir: models/temp/qat_mixed_cosine
+  init_file: models/temp/gptq_mixed_init.safetensors
+  scale_learning_rate: 0.00001
+  # Linear warmup, then a cosine to 0 at max_steps. A constant 5e-5 left KL
+  # stuck at about 0.2 to 0.4 whatever the bits.
+  warmup_steps: 20
+
+# Multiply all output logits by this factor, for the 40% and 20% tiers. Dense
+# GPTQ only: qat checkpoints ignore it. 1 turns it off.
+logit_sharpen:
+  factor: 1
+
+storage:
+  root: models
+  cache_directory: cache
+  latest_directory: latest_10pct_qat_mixed_cosine_build
+  archive_directory: archive
+  compressed_directory: compressed
+  restored_directory: restored
+  metadata_filename: metadata.json
+  config_filename: config.yaml
+  checkpoint_filename: checkpoint.pt
+
+calibration:
+  dataset: AI-MO/NuminaMath-1.5
+  split: train
+  samples: 512
+  max_length: 4096
+  seed: 42
+  # The model's own traces, truncated rather than skipped.
+  transcripts_file: datasets/math_transcripts/train.jsonl
+  # GPTQ calibrates on the eval prompt plus a full assistant turn. Must match
+  # math_instruction in the course eval config (see evaluation/evaluate_hmmt.py).
+  chat_instruction: "Answer the following mathematics problem. \nPlease reason step by step, but keep the reasoning concise. \nAfter reasoning, output the final answer on its own last line using exactly this format: \\boxed{X}, \nwhere X is the final mathematical answer. Generate \\boxed{X} exactly once. \nDo not write anything after that line.\n"
+
+logging:
+  level: INFO
+  format: "[%(asctime)s] | %(levelname)s | %(name)s | %(message)s"
+
+finetune:
+  enabled: True
+  epochs: 50
+  batch_size: 4
+  temperature: 1.0
+  quant_group_size: 128
+  quant_bits: 4
+  learning_rate: 0.00002
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  # LoRA math finetune: train_lora.py, then evaluation/select_adapter.py.
+  transcripts_file: datasets/math_transcripts/train.jsonl
+  adapters_dir: models/temp/transfer_learning
+  # Set to the selected checkpoint before turning enabled on.
+  adapter_path: "/home/rudrac/qwen-3.5-4b-compression/models/temp/transfer_learning/step-001000"
+  # Longer transcripts are skipped, never truncated.
+  max_length: 16000
+  # Tokens scored per transcript, stop tokens included. Bounds logit memory.
+  loss_positions: 2048
+  gradient_accumulation: 4
+  max_steps: 1500
+  save_every_steps: 250
+  kd_weight: 1.0
+  # Decoder layers that use gradient checkpointing: -1 all, 0 none.
+  checkpoint_layers: -1

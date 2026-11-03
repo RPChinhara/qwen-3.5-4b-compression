@@ -76,3 +76,26 @@ gptq8sharp: scores [69, 69, 69, 69], mean 69.0, sd 0.0, mean parsed 88.0
 [2026-11-03 03:16:25] qat_mixed: accuracy=0.0167 (2/120) parse_rate=0.6667
 [2026-11-03 03:16:25] mixed10 queue finished
 [2026-11-03 10:16:45] qat_mixed_kd: warm restart from models/temp/qat_mixed/step-001000, ce_weight 0.2, to step 2000
+[2026-11-03 12:14:31] qat_mixed_kd: built, [size] {'checkpoint': '/home/rudrac/qwen-3.5-4b-compression/models/temp/mixed10/qat_mixed_kd', 'source': 'czip_compressed', 'total_bits': 6864428472, 'total_bytes': 858053559.0, 'visual_bytes': 0.0, 'text_bytes': 858053559.0, 'visual': {'bits': 0, 'bytes': 0.0, 'num_parameters': 0, 'num_tensors': 0}, 'other': {'bits': 6864428472, 'bytes': 858053559.0, 'num_parameters': 1143987404, 'num_tensors': 1}, 'by_dtype': {'czip_compressed': {'visual_bits': 0, 'other_bits': 6864428472, 'visual_tensors': 0, 'other_tensors': 1}}}
+[2026-11-03 12:47:05] qat_mixed_kd: accuracy=0.0000 (0/120) parse_rate=0.5083
+[2026-11-03 12:47:05] qat_mixed_kd queue finished
+[2026-11-03 12:47:52] qat_mixed_long: warm restart from models/temp/qat_mixed/step-001000, ce_weight 1.0, to step 2000
+[2026-11-03 14:48:06] qat_mixed_long: built, [size] {'checkpoint': '/home/rudrac/qwen-3.5-4b-compression/models/temp/mixed10/qat_mixed_long', 'source': 'czip_compressed', 'total_bits': 6864623080, 'total_bytes': 858077885.0, 'visual_bytes': 0.0, 'text_bytes': 858077885.0, 'visual': {'bits': 0, 'bytes': 0.0, 'num_parameters': 0, 'num_tensors': 0}, 'other': {'bits': 6864623080, 'bytes': 858077885.0, 'num_parameters': 1143987404, 'num_tensors': 1}, 'by_dtype': {'czip_compressed': {'visual_bits': 0, 'other_bits': 6864623080, 'visual_tensors': 0, 'other_tensors': 1}}}
+[2026-11-03 15:18:18] qat_mixed_long: accuracy=0.0000 (0/120) parse_rate=0.6250
+[2026-11-03 15:18:18] qat_mixed_long queue finished
+[2026-11-03 16:02:47] zero10 queue: GPTQ with dead zone 0.67 starting
+[2026-11-03 16:30:55] gptq_zero: built, 'total_bytes': 839458537.0
+[2026-11-03 16:33:30] gptq_zero: [init] 200 layers, bits [2, 4]: models/temp/gptq_zero_init.safetensors
+[2026-11-03 16:33:41] gptq_zero: 2-bit zero code fraction 0.7932
+[2026-11-03 18:36:09] qat_zero: built, 'total_bytes': 842400759.0
+[2026-11-03 19:06:13] qat_zero: accuracy=0.0000 (0/120) parse_rate=0.7417
+[2026-11-03 19:06:13] zero10 queue finished
+[2026-11-03 19:09:38] prog10 queue: smoke test starting
+[2026-11-03 19:18:03] smoke_prog: built, 852919118 bytes
+[2026-11-03 19:18:03] smoke_prog: QAT step 2: low-bit layers now at 3 bits
+[2026-11-03 19:18:03] smoke_prog: QAT step 4: low-bit layers now at 2 bits
+[2026-11-03 19:18:12] prog10 queue: smoke test passed
+[2026-11-03 19:34:09] qat_prog: stopped at about step 110; QAT weights drift to KL 0.4 at 4 bits from a 0.05 start, learning rate too high
+[2026-11-03 19:47:32] cosine10 queue: starting
+[2026-11-03 22:42:46] qat_prog_cosine: built, 853174444 bytes, final kl 0.2248
+[2026-11-03 23:13:09] qat_prog_cosine: accuracy=0.0083 (1/120) parse_rate=0.7167

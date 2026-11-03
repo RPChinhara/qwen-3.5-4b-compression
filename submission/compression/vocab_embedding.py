@@ -19,12 +19,6 @@ from ..io.czip import decompress_czip, write_czip
 from .embedding import QuantizedEmbedding, TENSOR_NAME, dequantize_embedding, quantize_embedding
 from .lowbit import LowBitWeight, dequantize_codes, pack_codes, unpack_codes
 from .utils import get_logger
-from .vector_quant import (
-    VectorWeight,
-    dequantize_vectors,
-    pack_vector_codes,
-    unpack_vector_codes,
-)
 
 
 LOGGER = get_logger("compression.vocab_embedding")
@@ -40,11 +34,6 @@ LOW_BIT_CODES = ".qcodes"
 LOW_BIT_SCALES = ".qscales"
 LOW_BIT_SHAPE = ".qshape"
 LOW_BIT_BITS = ".qbits"
-VECTOR_NAME = "vector_quant.format"
-VECTOR_CODES = ".vcodes"
-VECTOR_CODEBOOK = ".vcodebook"
-VECTOR_SCALES = ".vscales"
-VECTOR_SHAPE = ".vshape"
 
 
 def load_keep_ids(keep_file: str | Path) -> torch.Tensor:
@@ -171,39 +160,6 @@ def pack_low_bit_checkpoint(
     _write_compact(directory, state_dict)
 
 
-def pack_vector_checkpoint(
-    checkpoint_dir: str | Path,
-    state_dict: dict[str, torch.Tensor],
-    weights: dict[str, VectorWeight],
-    keep_file: str | Path,
-    *,
-    code_bits: int,
-) -> None:
-    """Write vector-quantized weights and the other tensors to ``model.czip``."""
-    directory = Path(checkpoint_dir)
-    directory.mkdir(parents=True, exist_ok=True)
-
-    state_dict = {
-        name: tensor.detach().cpu().contiguous()
-        for name, tensor in state_dict.items()
-        if name not in weights and name != "lm_head.weight"
-    }
-    compact_embedding(state_dict, load_keep_ids(keep_file))
-
-    state_dict[VECTOR_NAME] = torch.tensor([code_bits], dtype=torch.int64)
-
-    for name, weight in weights.items():
-        state_dict[name + VECTOR_CODES] = pack_vector_codes(weight.codes, code_bits)
-        state_dict[name + VECTOR_CODEBOOK] = weight.codebook
-        state_dict[name + VECTOR_SCALES] = weight.scales
-        state_dict[name + VECTOR_SHAPE] = torch.tensor(
-            [*weight.shape, weight.codes.numel()],
-            dtype=torch.int64,
-        )
-
-    _write_compact(directory, state_dict)
-
-
 def expand_low_bit_weights(
     state_dict: dict[str, torch.Tensor],
 ) -> None:
@@ -222,25 +178,6 @@ def expand_low_bit_weights(
             ),
             state_dict.pop(name + LOW_BIT_SCALES),
             group_size,
-        )
-
-
-def expand_vector_weights(
-    state_dict: dict[str, torch.Tensor],
-) -> None:
-    """Rebuild dense BF16 weights from vector codes."""
-    code_bits = int(state_dict.pop(VECTOR_NAME).item())
-
-    for key in [name for name in state_dict if name.endswith(VECTOR_CODES)]:
-        name = key[:-len(VECTOR_CODES)]
-        rows, columns, count = state_dict.pop(name + VECTOR_SHAPE).tolist()
-        state_dict[name] = dequantize_vectors(
-            VectorWeight(
-                codes=unpack_vector_codes(state_dict.pop(key), count, code_bits),
-                codebook=state_dict.pop(name + VECTOR_CODEBOOK),
-                scales=state_dict.pop(name + VECTOR_SCALES),
-                shape=(rows, columns),
-            )
         )
 
 
@@ -272,15 +209,11 @@ def unpack_vocab_checkpoint(
     expand_embedding(state_dict)
 
     low_bit = LOW_BIT_NAME in state_dict
-    vector = VECTOR_NAME in state_dict
 
     if low_bit:
         expand_low_bit_weights(state_dict)
 
-    if vector:
-        expand_vector_weights(state_dict)
-
     save_file(state_dict, weights, metadata={"format": "pt"})
     compact.unlink()
 
-    return low_bit or vector
+    return low_bit

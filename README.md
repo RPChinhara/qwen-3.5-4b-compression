@@ -45,10 +45,10 @@ To balance development ergonomics with submission requirements, this repository 
 - **Submission**: Changes are mirrored to the `submission/` directory to ensure the submission-facing interface remains byte-for-byte compatible and isolated.
 
 ### Key Features Implemented
-- **Algorithms**: SparseGPT (structured pruning), GPTQ, and Magnitude pruning.
-- **Calibration**: Custom activation hooks and dataset handling for weight importance estimation.
-- **Recovery**: `TransferLearningStage` and `SparseFinetuning` to recover accuracy after pruning.
-- **Storage**: Custom sparse checkpoint formats to minimize disk footprint.
+- **Algorithms**: GPTQ (8-bit, and mixed 2/4-bit for the 10% tier), quantization-aware training, and magnitude pruning.
+- **Calibration**: Calibration on the model's own math transcripts or NuminaMath samples.
+- **Recovery**: `TransferLearningStage` (LoRA) and `QATStage` to recover accuracy after quantization.
+- **Storage**: `model.czip` with a math-vocabulary embedding, logit sharpening and code rounding.
 
 ## 📈 Progress Tracking
 

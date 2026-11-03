@@ -1,6 +1,6 @@
 # Qwen3.5-4B Compression: Project Report
 
-CS6013, IIT Bombay. State as of 2026-11-02, 23:10 IST. Covers all work since 2026-07-31.
+CS6013, IIT Bombay. State as of 2026-11-04, 00:30 IST. Covers all work since 2026-07-31.
 
 ## 1. Summary
 
@@ -8,9 +8,9 @@ The goal is the highest course HMMT score at three size targets: 40%, 20% and 10
 
 | Target | Best model | Local HMMT | Course HMMT | size_frac |
 |---|---|---|---|---|
-| 40% | LoRA + 8-bit GPTQ + `gate_proj` rounding + math-vocab embedding + czip + x3 logit sharpening | 69/120 | Not submitted | 0.3946 |
-| 20% | LoRA + 4-bit GPTQ + math-vocab embedding + czip + x3 logit sharpening | 59 and 50/120 | Not submitted (45/120 unsharpened) | 0.1976 |
-| 10% | None usable | 1/120 at best | Not submitted | 0.096 |
+| 40% | LoRA + 8-bit GPTQ + `gate_proj` rounding + math-vocab embedding + czip + x3 logit sharpening | 69/120 | Week09 Submission01 passed `eval.sh`: 22/50 on `sample_math` (a different 50-problem set) | 0.3946 |
+| 20% | LoRA + 4-bit GPTQ + math-vocab embedding + czip + x3 logit sharpening | 59 and 50/120 | Week09 Submission02 synced, `eval.sh` not run (45/120 unsharpened earlier) | 0.1976 |
+| 10% | Mixed 2/4-bit GPTQ + 1000-step QAT | 2/120 at best | Not submitted | 0.0990 |
 
 Sharpening is kept for both tiers by decision. It multiplies every output logit by 3. Section 10 gives the strength of the evidence. The course allows any method as long as `eval.sh` passes.
 
@@ -23,7 +23,9 @@ Four findings shaped the project:
 3. **Most lost HMMT points come from responses that never finish,** not wrong answers. About 40% of responses exhaust the 32,000-token budget. When models do answer, they are right about 75% of the time.
 4. **One local HMMT run is noisy.** Identical weights scored 59 and 50 at the same seed. Earlier conclusions based on small gaps need rechecking.
 
-The repository's default recipe is now the 8-bit 40% model. It has not yet been built end to end or run through `eval.sh` (section 8).
+The repository's default recipe is now the 8-bit 40% model. Its submission passed the course `eval.sh`, but the recipe has not yet been rebuilt end to end from `default.yaml` (section 8).
+
+The 10% tier is still short of its 8/120 target. Seven 10% QAT variants since Nov 2 scored 0–2/120 (section 5). The main new lesson is that QAT's learning rate set a damage floor that hid every other change (section 6).
 
 ## 2. How scoring works
 
@@ -48,6 +50,11 @@ The repository's default recipe is now the 8-bit 40% model. It has not yet been 
 | Nov 1 | Dense GPTQ + math-vocab embedding + czip | 53/120 at 20% |
 | Nov 1–2 | 10% tier: 2-bit, 3-bit, QAT, VQ, low-rank | No usable result |
 | Nov 2 | Logit sharpening, sensitivity sweep, 8-bit GPTQ | Noise discovered; x3 sharpening kept for 40% and 20%; 8-bit plus sharpening reached 69/120 and became the default recipe |
+| Nov 2–3 | 10%: mixed 2/4-bit GPTQ, then QAT with CE+KD, KD-heavy, longer, dead-zone | Best 2/120; the rest 0/120 |
+| Nov 3 | 40% submitted; 20% submission synced | 40% passed `eval.sh` at 22/50 on `sample_math` |
+| Nov 3 | QAT learning-rate diagnosis; progressive 4→3→2-bit QAT with warmup and cosine | lr 5e-5 found to damage weights; progressive scored 1/120 |
+| Nov 3–4 | Removed failed-idea code (about 5,000 lines) and committed | 85 tests pass |
+| Nov 4 | Mixed 2/4-bit QAT rerun with warmup and cosine lr | Running |
 
 ## 4. What worked
 
@@ -85,7 +92,18 @@ The repository's default recipe is now the 8-bit 40% model. It has not yet been 
 | 3200-step QAT | Stopped at about step 1680 | KL fell only 0.02 per 200 steps, and the score gap was large |
 | Plain 8-bit GPTQ for 40% | size_frac 0.4068 | 59 MB over budget |
 
-The 10% tier remains unsolved. The target in `notes.md` is 8/120. All-in, it allows about 1.71 bits per weight, and the best model so far is below 3-bit quality.
+10% attempts since Nov 2. All use 2-bit GPTQ codes with the 37 most sensitive layers at 4 bits (from the sensitivity sweep), the math-vocab embedding and czip, unless stated. Each full rebuild takes about 3 hours.
+
+| Attempt | Local HMMT | Parsed | size | Final KL | Note |
+|---|---|---|---|---|---|
+| Mixed 2/4-bit GPTQ, no training | 0/120 | 14 | 855.4 MB (0.0989) | – | Incoherent, as papers predict before QAT |
+| + QAT 1000 steps, CE+KD 1:1, lr 5e-5 | **2/120** | 80 | 856.5 MB (0.0990) | about 0.2 | Coherent; 94/120 close `</think>`; the math is wrong |
+| + 1000 more steps, CE weight 0.2 | 0/120 | 61 | 858.1 MB | 0.18 | Unfinished rose from 26 to 62/120 |
+| + 1000 more steps, CE weight 1.0 | 0/120 | 75 | 858.1 MB | 0.20–0.21 | KL flat; more steps do not help |
+| Dead zone 0.67 (79% zero codes) to free bytes for 60 4-bit layers, + QAT | 0/120 | 89 | 842.4 MB (0.0974) | 0.31 | Extra zeros cost more than extra 4-bit layers gained |
+| Progressive QAT 4→3→2 bits from float, peak lr 1e-5, cosine | 1/120 | 86 | 853.2 MB (0.0986) | 0.225 | KL 0.11 at 4 bits, 0.15 at 3, jumped to 0.41 at the 2-bit switch |
+
+The 10% tier remains unsolved. The target in `notes.md` is 8/120. All-in, it allows about 1.71 bits per weight. A QAT-time rate penalty toward code 0 was also built and dropped before a full run: at lr 5e-5 the codes barely move (zeros 0.6608 to 0.6610 in 40 steps), since QAT keeps GPTQ's codes almost exactly.
 
 ## 6. Surprises
 
@@ -98,6 +116,10 @@ The 10% tier remains unsolved. The target in `notes.md` is 8/120. All-in, it all
 **The same seed sometimes repeats exactly and sometimes does not.** The sharpened 20% model scored 59 and then 50 with identical text tensors, with only 1 of 120 responses matching. Baseline 20% has also scored 53 and 47. Yet all four sharpened 40% runs produced the same 120 responses, as did the last three sharpened 20% runs and the last two baseline 20% runs. All four baseline 40% runs differed. We do not know why, and it means repeat counts overstate the evidence.
 
 **Sharpening helped most clearly at 40%.** Multiplying logits by 3 scored 59 on the 40% model, above all four baseline runs (56, 50, 54, 51), and parsed answers rose from about 69 to 78. On the 20% model the distinct results were 59 and 50, against 53, 47 and 53 for baseline, so the means are close (52.2 against 51.5 over all four runs).
+
+**QAT's learning rate was the floor, not the bit width.** Every 10% QAT run used a constant lr of 5e-5 and settled near KL 0.2, which is why more steps never helped. Measured on 6,000-token transcripts: 4-bit RTN alone gives KL 0.05, but after 100 QAT steps at 4 bits the trained weights give 0.39–0.51 with any scales, while the original weights with the trained scales stay at 0.05. Weights had drifted about 4% rms. In a 40-step sweep, lr 1e-5 floored at about 0.10 and 2e-6 fell to 0.041, below the starting point. Warmup and cosine decay are now in the QAT code. With them, progressive QAT held 0.11 at 4 bits, so the remaining gap is the 2-bit stage itself.
+
+**Less CE made the model stop finishing.** Lowering the CE weight to 0.2, as the reasoning-QAT papers recommend, raised unfinished responses from 26 to 62 of 120. CE on the model's own transcripts seems to be what teaches it to commit to an answer.
 
 **A sensible-sounding model can still be useless.** 2-bit QAT writes coherent text and gets 0/120. Coherence is not a proxy for quality here.
 
@@ -121,15 +143,22 @@ The 10% tier remains unsolved. The target in `notes.md` is 8/120. All-in, it all
 - Vision tensors are absent because `AutoModelForCausalLM` loads the text-only class. The course's vision prefix check is also stale for this model. Neither affects the score, since eval is text-only.
 - `run.sh` overwrites `logs/eval_submission.log`, which lost one validation curve.
 - Backups `models_20_backup` and `models_40_backup` were deleted, and the week 06 checkpoint (49/120) no longer exists.
+- QAT peaks at 72.7 GB, so a 45 GB vLLM eval cannot run beside it. QAT checkpoints every 100 steps allow resuming.
+- Copying the root `default.yaml` (8-bit) into a 20% submission breaks it, because the loader reads bits from settings. The 20% submission keeps its own config.
+- Code for failed ideas was removed on Nov 3: k-means VQ, SparseGPT 2:4 and sparse storage, sparse recovery and QAD, INT4 embedding, activation calibration, the CE-weight option, the dead zone, and their configs and queues. 85 tests pass; 4 transfer-learning tests fail as before (a Triton CPU-tensor issue).
 - Lessons: judge on the real benchmark, change one thing at a time, and run anything close more than once.
 
 ## 8. In progress
 
 **8-bit 40% model, now the default recipe.** `models/latest_40pct_gptq8_sharpen3_69of120` is at **size_frac 0.3946** and uses 8-bit GPTQ, 7-bit precision on `gate_proj` to fit the budget, the math-vocab embedding and x3 sharpening. It scored 69/120 in all four runs, with 88 parsed. The same model unsharpened scored 66/120 with 80 parsed. `submission/configs/default.yaml` now describes this recipe, and `code_rounding` in the recipe replaces the separate trim step.
 
-Checked so far: the real `decompress.py` with the new default config restores the saved checkpoint on CPU with all 426 text tensors identical to the weights that were scored, and rounding the saved codes changes no bytes across the 32 `gate_proj` tensors. Not checked: a full `./run.sh` build. The scored checkpoint was assembled by separate steps, so the recipe's own build order (GPTQ, sharpen, round, pack) has only been unit tested on small files. A build takes about 36 minutes and an eval about 25.
+Checked so far: the real `decompress.py` with the new default config restores the saved checkpoint on CPU with all 426 text tensors identical to the weights that were scored, and rounding the saved codes changes no bytes across the 32 `gate_proj` tensors. Week09 Compression_40 Submission01 passed the course `eval.sh` with 22/50 (accuracy 0.44, parse 0.66) on `sample_math`, a 50-problem set, so it is not comparable to the 120-problem HMMT scores. Not checked: a full `./run.sh` build after the code cleanup, and whether its model.czip size matches the earlier build. The recipe's own build order (GPTQ, sharpen, round, pack) has only been unit tested on small files. A build takes about 36 minutes and an eval about 25.
 
-`default.yaml` now builds only this tier. The 20% and 10% recipes need their own settings, and a course submission folder needs a copy of the repository taken with this config. `./run.sh` deletes `models/latest`, which currently duplicates `models/latest_10pct_vq_1x13g8`.
+`default.yaml` now builds only this tier. The 20% and 10% recipes need their own settings. Week09 Compression_20 Submission02 uses a hand-kept 20% config (4-bit, no code rounding, x3 sharpening); its model.czip matches `models/latest_20pct_sharpen3_50of120` by sha256 and restores on CPU, but `eval.sh` has not been run on it.
+
+**10% tier, mixed QAT with warmup and cosine lr.** `qat_mixed_cosine_10pct.yaml` reruns the 2/120 recipe (GPTQ start, CE+KD 1:1, 1000 steps) with 20 warmup steps and cosine decay from 5e-5. At step 630 on Nov 4, 00:24, KL is about 0.20, the same as the constant-lr run, so a large gain is unlikely. Its score will appear as `qat_mixed_cosine:` in `logs/queue/summary.txt`, due about 02:00.
+
+**Paper reviewed for 10%: Squeeze10-LLM (arXiv 2507.18073).** Post-training only, 80% of weights binarized and 20% kept at 4 bits, chosen per weight, evaluated on LLaMA perplexity and zero-shot classification. Its "1.6 bits" leaves out a 1-bit mask for which weights are 4-bit (its appendix A.3), so it really costs up to 2.6 bits per weight; even entropy-coded, the mask adds about 0.72 bits, about 2.3 in all, over our 1.71 budget. Its gains (LLaMA2-7B WikiText2 perplexity 9.96 against 5.47 at FP16) are far below what long-form math needs, given that our own 3-bit model scored only 20/120. Its staged 4-bit-then-lower idea is what progressive QAT already tested. Not adopted.
 
 **Sharpening in the build.** `logit_sharpen.factor` in `default.yaml` is 3 and applies to dense GPTQ builds. Kept models are `models/latest_40pct_gptq8_sharpen3_69of120`, `models/latest_40pct_sharpen3_59of120` and `models/latest_20pct_sharpen3_50of120`, and the unsharpened models stay in place.
 
@@ -137,8 +166,8 @@ Checked so far: the real `decompress.py` with the new default config restores th
 
 1. **Can anything beat the uncompressed model?** At 43.5 ± 4.12% (about 52/120), it is not a hard ceiling, but no model has clearly passed it. 56/120 is 46.7%, inside that spread.
 2. **Does the LoRA gain hold up?** 45 to 56 is two single runs. The adapter was also picked as the best of six on 300 dev problems, and scores were not monotonic (186, 178, 185 for the last three), so some of that gain may be selection noise.
-3. **What KL does a working model have?** Measuring 3-bit (20/120) and 4-bit (53/120) on QAT's metric would show whether 0.41 is close or far. This is the cheapest useful test for the 10% tier.
-4. **Can finetuned VQ help at 10%?** It is the one quantizer with no fair test yet. AQLM itself was never evaluated.
+3. **What KL does a working model have?** 4-bit RTN gives 0.05 on the 6,000-token measure, and 10% models sit at 0.2 or above. Measuring 3-bit (20/120) on the same measure would show where a usable model starts. KL has not predicted HMMT here, so only HMMT counts.
+4. **How can the 2-bit stage be made less damaging?** Progressive QAT shows 4 and 3 bits train well with a low lr, and the jump to 2 bits does not recover. Untested options: a slower or partial 2-bit switch, GRPO-style RL after KD (arXiv 2601.14888), or finetuned VQ (PV-Tuning style). The k-means VQ code was removed in the cleanup, so VQ would need rebuilding.
 5. **Can responses finish sooner?** This is the largest available gain, at every tier.
 
 ## 10. Reliability of the evidence
@@ -151,4 +180,5 @@ Checked so far: the real `decompress.py` with the new default config restores th
 - `epochs` in `runs.csv` is the configured value, not what ran.
 - The week 06 result (49/120) is not in `runs.csv`. Its recipe is from recollection.
 - Reasons in section 5 for the SparseGPT, QAD and pruning failures are interpretations. The diagnosis of the old LoRA and the 10% checks were measured directly.
-- The 10%, sharpening and 8-bit code is uncommitted.
+- The 10% scores of 0, 1 and 2/120 are all inside single-run noise of each other. No 10% variant is proven better than another.
+- The 10%, sharpening, 8-bit and cleanup code was committed on Nov 3–4.

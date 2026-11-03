@@ -82,3 +82,113 @@ INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B "
 [2026-11-03 01:22:51,075] | INFO | submission.recovery.qat | QAT step 300/1000 | epoch 0.94 | ce 0.5842 | kl 0.2609 | gpu peak 72.8 GB
 [2026-11-03 01:24:04,481] | INFO | submission.recovery.qat | Saved QAT checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/temp/qat_mixed/step-000300
 [2026-11-03 01:25:02,407] | INFO | submission.recovery.qat | QAT step 310/1000 | epoch 0.97 | ce 0.5437 | kl 0.2373 | gpu peak 72.8 GB
+[2026-11-03 01:26:07,981] | INFO | submission.recovery.qat | QAT step 320/1000 | epoch 1.01 | ce 0.6026 | kl 0.2575 | gpu peak 72.8 GB
+[2026-11-03 01:27:09,606] | INFO | submission.recovery.qat | QAT step 330/1000 | epoch 1.04 | ce 0.5392 | kl 0.2331 | gpu peak 72.8 GB
+[2026-11-03 01:28:05,967] | INFO | submission.recovery.qat | QAT step 340/1000 | epoch 1.07 | ce 0.4867 | kl 0.2131 | gpu peak 72.8 GB
+[2026-11-03 01:29:03,688] | INFO | submission.recovery.qat | QAT step 350/1000 | epoch 1.10 | ce 0.5151 | kl 0.2274 | gpu peak 72.8 GB
+[2026-11-03 01:30:00,457] | INFO | submission.recovery.qat | QAT step 360/1000 | epoch 1.13 | ce 0.5171 | kl 0.2282 | gpu peak 72.8 GB
+[2026-11-03 01:30:56,134] | INFO | submission.recovery.qat | QAT step 370/1000 | epoch 1.16 | ce 0.5156 | kl 0.2224 | gpu peak 72.8 GB
+[2026-11-03 01:31:59,132] | INFO | submission.recovery.qat | QAT step 380/1000 | epoch 1.19 | ce 0.5083 | kl 0.2217 | gpu peak 72.8 GB
+[2026-11-03 01:32:59,949] | INFO | submission.recovery.qat | QAT step 390/1000 | epoch 1.23 | ce 0.5797 | kl 0.2508 | gpu peak 72.8 GB
+[2026-11-03 01:33:58,629] | INFO | submission.recovery.qat | QAT step 400/1000 | epoch 1.26 | ce 0.5697 | kl 0.2491 | gpu peak 72.8 GB
+[2026-11-03 01:35:13,754] | INFO | submission.recovery.qat | Saved QAT checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/temp/qat_mixed/step-000400
+[2026-11-03 01:36:13,917] | INFO | submission.recovery.qat | QAT step 410/1000 | epoch 1.29 | ce 0.5063 | kl 0.2284 | gpu peak 72.8 GB
+[2026-11-03 01:37:18,833] | INFO | submission.recovery.qat | QAT step 420/1000 | epoch 1.32 | ce 0.5397 | kl 0.2392 | gpu peak 72.8 GB
+[2026-11-03 01:38:19,888] | INFO | submission.recovery.qat | QAT step 430/1000 | epoch 1.35 | ce 0.5697 | kl 0.2499 | gpu peak 72.8 GB
+[2026-11-03 01:39:16,746] | INFO | submission.recovery.qat | QAT step 440/1000 | epoch 1.38 | ce 0.5068 | kl 0.2232 | gpu peak 72.8 GB
+[2026-11-03 01:40:21,551] | INFO | submission.recovery.qat | QAT step 450/1000 | epoch 1.41 | ce 0.6255 | kl 0.2709 | gpu peak 72.8 GB
+[2026-11-03 01:41:20,807] | INFO | submission.recovery.qat | QAT step 460/1000 | epoch 1.45 | ce 0.5191 | kl 0.2272 | gpu peak 72.8 GB
+[2026-11-03 01:42:24,007] | INFO | submission.recovery.qat | QAT step 470/1000 | epoch 1.48 | ce 0.5810 | kl 0.2532 | gpu peak 72.8 GB
+[2026-11-03 01:43:25,854] | INFO | submission.recovery.qat | QAT step 480/1000 | epoch 1.51 | ce 0.5779 | kl 0.2491 | gpu peak 72.8 GB
+[2026-11-03 01:44:25,986] | INFO | submission.recovery.qat | QAT step 490/1000 | epoch 1.54 | ce 0.5437 | kl 0.2379 | gpu peak 72.8 GB
+[2026-11-03 01:45:17,416] | INFO | submission.recovery.qat | QAT step 500/1000 | epoch 1.57 | ce 0.5078 | kl 0.2282 | gpu peak 72.8 GB
+[2026-11-03 01:46:30,643] | INFO | submission.recovery.qat | Saved QAT checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/temp/qat_mixed/step-000500
+[2026-11-03 01:47:30,318] | INFO | submission.recovery.qat | QAT step 510/1000 | epoch 1.60 | ce 0.4973 | kl 0.2116 | gpu peak 72.8 GB
+[2026-11-03 01:48:30,694] | INFO | submission.recovery.qat | QAT step 520/1000 | epoch 1.63 | ce 0.5433 | kl 0.2326 | gpu peak 72.8 GB
+[2026-11-03 01:49:25,881] | INFO | submission.recovery.qat | QAT step 530/1000 | epoch 1.67 | ce 0.5390 | kl 0.2364 | gpu peak 72.8 GB
+[2026-11-03 01:50:28,995] | INFO | submission.recovery.qat | QAT step 540/1000 | epoch 1.70 | ce 0.5473 | kl 0.2391 | gpu peak 72.8 GB
+[2026-11-03 01:51:31,244] | INFO | submission.recovery.qat | QAT step 550/1000 | epoch 1.73 | ce 0.5552 | kl 0.2399 | gpu peak 72.8 GB
+[2026-11-03 01:52:30,014] | INFO | submission.recovery.qat | QAT step 560/1000 | epoch 1.76 | ce 0.5494 | kl 0.2352 | gpu peak 72.8 GB
+[2026-11-03 01:53:29,941] | INFO | submission.recovery.qat | QAT step 570/1000 | epoch 1.79 | ce 0.5804 | kl 0.2527 | gpu peak 72.8 GB
+[2026-11-03 01:54:28,640] | INFO | submission.recovery.qat | QAT step 580/1000 | epoch 1.82 | ce 0.5469 | kl 0.2419 | gpu peak 72.8 GB
+[2026-11-03 01:55:31,722] | INFO | submission.recovery.qat | QAT step 590/1000 | epoch 1.85 | ce 0.5621 | kl 0.2416 | gpu peak 72.8 GB
+[2026-11-03 01:56:35,706] | INFO | submission.recovery.qat | QAT step 600/1000 | epoch 1.89 | ce 0.5990 | kl 0.2628 | gpu peak 72.8 GB
+[2026-11-03 01:57:50,725] | INFO | submission.recovery.qat | Saved QAT checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/temp/qat_mixed/step-000600
+[2026-11-03 01:58:51,837] | INFO | submission.recovery.qat | QAT step 610/1000 | epoch 1.92 | ce 0.5409 | kl 0.2314 | gpu peak 72.8 GB
+[2026-11-03 01:59:48,641] | INFO | submission.recovery.qat | QAT step 620/1000 | epoch 1.95 | ce 0.5092 | kl 0.2273 | gpu peak 72.8 GB
+[2026-11-03 02:00:51,616] | INFO | submission.recovery.qat | QAT step 630/1000 | epoch 1.98 | ce 0.5325 | kl 0.2300 | gpu peak 72.8 GB
+[2026-11-03 02:01:49,621] | INFO | submission.recovery.qat | QAT step 640/1000 | epoch 2.01 | ce 0.5461 | kl 0.2364 | gpu peak 72.8 GB
+[2026-11-03 02:02:46,298] | INFO | submission.recovery.qat | QAT step 650/1000 | epoch 2.04 | ce 0.4762 | kl 0.2154 | gpu peak 72.8 GB
+[2026-11-03 02:03:48,339] | INFO | submission.recovery.qat | QAT step 660/1000 | epoch 2.07 | ce 0.5369 | kl 0.2345 | gpu peak 72.8 GB
+[2026-11-03 02:04:51,857] | INFO | submission.recovery.qat | QAT step 670/1000 | epoch 2.11 | ce 0.5408 | kl 0.2356 | gpu peak 72.8 GB
+[2026-11-03 02:05:44,257] | INFO | submission.recovery.qat | QAT step 680/1000 | epoch 2.14 | ce 0.4834 | kl 0.2110 | gpu peak 72.8 GB
+[2026-11-03 02:06:44,145] | INFO | submission.recovery.qat | QAT step 690/1000 | epoch 2.17 | ce 0.5120 | kl 0.2236 | gpu peak 72.8 GB
+[2026-11-03 02:07:42,915] | INFO | submission.recovery.qat | QAT step 700/1000 | epoch 2.20 | ce 0.5081 | kl 0.2185 | gpu peak 72.8 GB
+[2026-11-03 02:08:55,605] | INFO | submission.recovery.qat | Saved QAT checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/temp/qat_mixed/step-000700
+[2026-11-03 02:09:54,685] | INFO | submission.recovery.qat | QAT step 710/1000 | epoch 2.23 | ce 0.4767 | kl 0.2131 | gpu peak 72.8 GB
+[2026-11-03 02:10:55,270] | INFO | submission.recovery.qat | QAT step 720/1000 | epoch 2.26 | ce 0.5670 | kl 0.2395 | gpu peak 72.8 GB
+[2026-11-03 02:11:56,666] | INFO | submission.recovery.qat | QAT step 730/1000 | epoch 2.29 | ce 0.5318 | kl 0.2350 | gpu peak 72.8 GB
+[2026-11-03 02:12:59,247] | INFO | submission.recovery.qat | QAT step 740/1000 | epoch 2.33 | ce 0.5447 | kl 0.2442 | gpu peak 72.8 GB
+[2026-11-03 02:13:56,984] | INFO | submission.recovery.qat | QAT step 750/1000 | epoch 2.36 | ce 0.4853 | kl 0.2179 | gpu peak 72.8 GB
+[2026-11-03 02:14:55,478] | INFO | submission.recovery.qat | QAT step 760/1000 | epoch 2.39 | ce 0.5285 | kl 0.2314 | gpu peak 72.8 GB
+[2026-11-03 02:15:55,317] | INFO | submission.recovery.qat | QAT step 770/1000 | epoch 2.42 | ce 0.5423 | kl 0.2374 | gpu peak 72.8 GB
+[2026-11-03 02:16:52,572] | INFO | submission.recovery.qat | QAT step 780/1000 | epoch 2.45 | ce 0.5236 | kl 0.2192 | gpu peak 72.8 GB
+[2026-11-03 02:17:51,946] | INFO | submission.recovery.qat | QAT step 790/1000 | epoch 2.48 | ce 0.5077 | kl 0.2175 | gpu peak 72.8 GB
+[2026-11-03 02:18:52,443] | INFO | submission.recovery.qat | QAT step 800/1000 | epoch 2.51 | ce 0.5158 | kl 0.2332 | gpu peak 72.8 GB
+[2026-11-03 02:20:07,545] | INFO | submission.recovery.qat | Saved QAT checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/temp/qat_mixed/step-000800
+[2026-11-03 02:21:04,184] | INFO | submission.recovery.qat | QAT step 810/1000 | epoch 2.55 | ce 0.4849 | kl 0.2137 | gpu peak 72.8 GB
+[2026-11-03 02:22:09,326] | INFO | submission.recovery.qat | QAT step 820/1000 | epoch 2.58 | ce 0.5097 | kl 0.2226 | gpu peak 72.8 GB
+[2026-11-03 02:23:04,582] | INFO | submission.recovery.qat | QAT step 830/1000 | epoch 2.61 | ce 0.4986 | kl 0.2147 | gpu peak 72.8 GB
+[2026-11-03 02:24:07,973] | INFO | submission.recovery.qat | QAT step 840/1000 | epoch 2.64 | ce 0.5188 | kl 0.2289 | gpu peak 72.8 GB
+[2026-11-03 02:25:10,095] | INFO | submission.recovery.qat | QAT step 850/1000 | epoch 2.67 | ce 0.5346 | kl 0.2355 | gpu peak 72.8 GB
+[2026-11-03 02:26:10,974] | INFO | submission.recovery.qat | QAT step 860/1000 | epoch 2.70 | ce 0.4761 | kl 0.2130 | gpu peak 72.8 GB
+[2026-11-03 02:27:11,120] | INFO | submission.recovery.qat | QAT step 870/1000 | epoch 2.73 | ce 0.5093 | kl 0.2194 | gpu peak 72.8 GB
+[2026-11-03 02:28:06,691] | INFO | submission.recovery.qat | QAT step 880/1000 | epoch 2.77 | ce 0.4921 | kl 0.2051 | gpu peak 72.8 GB
+[2026-11-03 02:29:10,075] | INFO | submission.recovery.qat | QAT step 890/1000 | epoch 2.80 | ce 0.5168 | kl 0.2208 | gpu peak 72.8 GB
+[2026-11-03 02:30:11,634] | INFO | submission.recovery.qat | QAT step 900/1000 | epoch 2.83 | ce 0.5340 | kl 0.2339 | gpu peak 72.8 GB
+[2026-11-03 02:31:24,543] | INFO | submission.recovery.qat | Saved QAT checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/temp/qat_mixed/step-000900
+[2026-11-03 02:32:28,278] | INFO | submission.recovery.qat | QAT step 910/1000 | epoch 2.86 | ce 0.5544 | kl 0.2354 | gpu peak 72.8 GB
+[2026-11-03 02:33:33,639] | INFO | submission.recovery.qat | QAT step 920/1000 | epoch 2.89 | ce 0.5465 | kl 0.2315 | gpu peak 72.8 GB
+[2026-11-03 02:34:29,855] | INFO | submission.recovery.qat | QAT step 930/1000 | epoch 2.92 | ce 0.5344 | kl 0.2371 | gpu peak 72.8 GB
+[2026-11-03 02:35:38,450] | INFO | submission.recovery.qat | QAT step 940/1000 | epoch 2.95 | ce 0.5470 | kl 0.2319 | gpu peak 72.8 GB
+[2026-11-03 02:36:39,050] | INFO | submission.recovery.qat | QAT step 950/1000 | epoch 2.99 | ce 0.4883 | kl 0.2125 | gpu peak 72.8 GB
+[2026-11-03 02:37:31,033] | INFO | submission.recovery.qat | QAT step 960/1000 | epoch 3.02 | ce 0.4163 | kl 0.1874 | gpu peak 72.8 GB
+[2026-11-03 02:38:30,826] | INFO | submission.recovery.qat | QAT step 970/1000 | epoch 3.05 | ce 0.4873 | kl 0.2160 | gpu peak 72.8 GB
+[2026-11-03 02:39:37,588] | INFO | submission.recovery.qat | QAT step 980/1000 | epoch 3.08 | ce 0.4916 | kl 0.2163 | gpu peak 72.8 GB
+[2026-11-03 02:40:38,977] | INFO | submission.recovery.qat | QAT step 990/1000 | epoch 3.11 | ce 0.5003 | kl 0.2235 | gpu peak 72.8 GB
+[2026-11-03 02:41:39,350] | INFO | submission.recovery.qat | QAT step 1000/1000 | epoch 3.14 | ce 0.5022 | kl 0.2158 | gpu peak 72.8 GB
+[2026-11-03 02:42:54,496] | INFO | submission.recovery.qat | Saved QAT checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/temp/qat_mixed/step-001000
+[2026-11-03 02:42:57,881] | INFO | submission.compression.recipe | Memory after quantization-aware finetuning: cpu_rss=6273.7 MiB gpu_allocated=14887.5 MiB gpu_reserved=15234.0 MiB
+[2026-11-03 02:42:57,882] | INFO | submission.compression.recipe | Finished quantization-aware finetuning in 6794.05s
+[2026-11-03 02:42:58,078] | INFO | submission.compression.recipe | Starting checkpoint serialization
+[2026-11-03 02:42:58,079] | INFO | submission.compression.recipe | Memory before checkpoint serialization: cpu_rss=6273.7 MiB gpu_allocated=14887.5 MiB gpu_reserved=15234.0 MiB
+[2026-11-03 02:44:59,158] | INFO | submission.compression.vocab_embedding | Wrote models/temp/mixed10/qat_mixed/model.czip: 856504137 bytes
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Fconfig.json=&etag=%22557d961b205319c6a7da5f757f565b69b3967b7d%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/tokenizer_config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Ftokenizer_config.json=&etag=%22eda48d3e75a8e59a8479ee4ec8b37f76e711d9c1%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/tokenizer_config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Ftokenizer_config.json=&etag=%22eda48d3e75a8e59a8479ee4ec8b37f76e711d9c1%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B "HTTP/1.1 200 OK"
+[2026-11-03 02:45:01,292] | INFO | submission.compression.recipe | Copied original model config: /home/rudrac/.cache/huggingface/hub/models--Qwen--Qwen3.5-4B/snapshots/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json -> models/temp/mixed10/qat_mixed/original_config.json
+[2026-11-03 02:45:01,297] | INFO | submission.compression.recipe | Copied processor assets: preprocessor_config.json, chat_template.jinja
+[2026-11-03 02:45:01,297] | INFO | submission.compression.recipe | Memory after checkpoint serialization: cpu_rss=6280.9 MiB gpu_allocated=14887.5 MiB gpu_reserved=15234.0 MiB
+[2026-11-03 02:45:01,297] | INFO | submission.compression.recipe | Finished checkpoint serialization in 123.22s
+[2026-11-03 02:45:01,297] | INFO | submission.compression.recipe | Starting saving experiment metadata
+[2026-11-03 02:45:01,298] | INFO | submission.compression.recipe | Memory before saving experiment metadata: cpu_rss=6280.9 MiB gpu_allocated=14887.5 MiB gpu_reserved=15234.0 MiB
+[2026-11-03 02:45:01,892] | INFO | submission.io.checkpoint | Saved permanent compressed checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/latest_10pct_qat_mixed_build/compressed/qat_mixed
+[2026-11-03 02:45:01,892] | INFO | submission.compression.recipe | Memory after saving experiment metadata: cpu_rss=6280.9 MiB gpu_allocated=14887.5 MiB gpu_reserved=15234.0 MiB
+[2026-11-03 02:45:01,892] | INFO | submission.compression.recipe | Finished saving experiment metadata in 0.59s
+[2026-11-03 02:45:01,892] | INFO | submission.compression.recipe | Memory after compression recipe: cpu_rss=6280.9 MiB gpu_allocated=14887.5 MiB gpu_reserved=15234.0 MiB
+[2026-11-03 02:45:01,892] | INFO | submission.compression.recipe | Finished compression recipe in 6951.32s
+[2026-11-03 02:45:01,934] | INFO | submission.compression.recipe | Compression pipeline complete: requested=0.0000 achieved=0.0000
+[2026-11-03 02:45:23,548] | INFO | submission.io.hf | Restoring multimodal architecture from local config: /tmp/tmpz5yzeus0/original_config.json
+[2026-11-03 02:46:10,776] | INFO | submission.io.hf | Restored multimodal architecture without loading base-model weights. Missing vision tensors: 297
+[2026-11-03 02:46:10,777] | INFO | submission.io.hf | Writing restored Hugging Face checkpoint: models/temp/mixed10/qat_mixed_restored
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:06<00:00,  6.42s/it]Writing model shards: 100%|██████████| 1/1 [00:06<00:00,  6.42s/it]
+[2026-11-03 02:46:17,239] | INFO | submission.compression.recipe | Copied tokenizer assets: chat_template.jinja, tokenizer.json, tokenizer_config.json
+[2026-11-03 02:46:17,240] | INFO | submission.compression.recipe | Copied processor assets: preprocessor_config.json, chat_template.jinja
+[2026-11-03 02:46:17,932] | INFO | submission.compression.recipe | Low-bit restoration complete: models/temp/mixed10/qat_mixed_restored
+[size] {'checkpoint': '/home/rudrac/qwen-3.5-4b-compression/models/temp/mixed10/qat_mixed', 'source': 'czip_compressed', 'total_bits': 6852030400, 'total_bytes': 856503800.0, 'visual_bytes': 0.0, 'text_bytes': 856503800.0, 'visual': {'bits': 0, 'bytes': 0.0, 'num_parameters': 0, 'num_tensors': 0}, 'other': {'bits': 6852030400, 'bytes': 856503800.0, 'num_parameters': 1143987404, 'num_tensors': 1}, 'by_dtype': {'czip_compressed': {'visual_bits': 0, 'other_bits': 6852030400, 'visual_tensors': 0, 'other_tensors': 1}}}

@@ -97,3 +97,6 @@ class CompressionArtifact(Enum):
     PRUNING_STATISTICS = auto()
 
     LOW_BIT_WEIGHTS = auto()
+
+    # Signs and permutations of the rotations QAT trained in, if any.
+    ROTATIONS = auto()

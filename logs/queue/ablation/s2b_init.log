@@ -1,0 +1,19 @@
+W1104 22:51:18.647000 3759188 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1104 22:51:18.664000 3759188 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files: 100%|██████████| 2/2 [00:00<00:00, 589.21it/s]
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:00<00:56,  7.58it/s]Loading weights:   9%|▊         | 37/426 [00:00<00:02, 190.36it/s]Loading weights:  15%|█▌        | 65/426 [00:00<00:01, 220.22it/s]Loading weights:  22%|██▏       | 94/426 [00:00<00:01, 238.35it/s]Loading weights:  28%|██▊       | 119/426 [00:00<00:01, 238.98it/s]Loading weights:  35%|███▍      | 148/426 [00:00<00:01, 254.54it/s]Loading weights:  42%|████▏     | 181/426 [00:00<00:00, 269.70it/s]Loading weights:  49%|████▉     | 209/426 [00:00<00:00, 257.99it/s]Loading weights:  56%|█████▌    | 239/426 [00:00<00:00, 262.28it/s]Loading weights:  64%|██████▎   | 271/426 [00:01<00:00, 274.52it/s]Loading weights:  71%|███████   | 301/426 [00:01<00:00, 275.95it/s]Loading weights:  77%|███████▋  | 329/426 [00:01<00:00, 274.28it/s]Loading weights:  84%|████████▍ | 357/426 [00:01<00:00, 275.89it/s]Loading weights:  90%|█████████ | 385/426 [00:01<00:00, 257.51it/s]Loading weights:  97%|█████████▋| 412/426 [00:01<00:00, 260.80it/s]Loading weights: 100%|██████████| 426/426 [00:01<00:00, 253.05it/s]
+
+INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
+WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
+INFO  ENV: Auto setting PYTORCH_ALLOC_CONF='expandable_segments:True,max_split_size_mb:256,garbage_collection_threshold:0.7' for memory saving.
+INFO  ENV: Auto setting CUDA_DEVICE_ORDER=PCI_BUS_ID for correctness.          
+INFO  
+
+┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
+│ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
+└─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
+GPT-QModel   : 7.3.2+6bc7eca
+Transformers : 5.14.1
+Torch        : 2.13.0+cu130
+Triton       : 3.7.1

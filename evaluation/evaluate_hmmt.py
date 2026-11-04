@@ -77,6 +77,28 @@ def build_hmmt_examples(
     ]
 
 
+MATH500_DATASET = Path(__file__).resolve().parent.parent / "datasets" / "math500"
+
+
+def build_math500_examples(
+    dataset_path: str | Path = MATH500_DATASET,
+    limit: int | None = None,
+) -> list[EvalExample]:
+    """MATH-500 (HuggingFaceH4/MATH-500 test split, saved with save_to_disk)."""
+    dataset = load_from_disk(str(dataset_path))
+    if limit is not None:
+        dataset = dataset.select(range(min(limit, len(dataset))))
+    return [
+        EvalExample(
+            example_id=row["unique_id"],
+            prompt=build_math_prompt(row["problem"]),
+            gold=row["answer"],
+            metadata={"subject": row["subject"], "level": row["level"]},
+        )
+        for row in dataset
+    ]
+
+
 def build_dev_examples(
     dev_file: str | Path,
     limit: int | None = None,

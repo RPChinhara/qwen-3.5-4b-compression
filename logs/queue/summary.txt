@@ -99,3 +99,32 @@ gptq8sharp: scores [69, 69, 69, 69], mean 69.0, sd 0.0, mean parsed 88.0
 [2026-11-03 19:47:32] cosine10 queue: starting
 [2026-11-03 22:42:46] qat_prog_cosine: built, 853174444 bytes, final kl 0.2248
 [2026-11-03 23:13:09] qat_prog_cosine: accuracy=0.0083 (1/120) parse_rate=0.7167
+[2026-11-04 01:09:15] qat_mixed_cosine: built, 855709468 bytes, final kl 0.1846
+[2026-11-04 01:42:21] qat_mixed_cosine: accuracy=0.0083 (1/120) parse_rate=0.5583
+[2026-11-04 01:42:21] cosine10 queue finished
+[2026-11-04 01:58:38] default rebuild exit 0
+[2026-11-04 10:34:32] e4 queue: smoke test starting
+[2026-11-04 10:40:58] smoke_gptq: built, 855486908 bytes, final 
+[2026-11-04 10:42:52] smoke_gptq: [init] 200 layers, bits [2, 4]: models/temp/smoke_init.safetensors
+[2026-11-04 10:48:56] smoke_qat: built, 852774202 bytes, final 
+[2026-11-04 10:49:09] e4 queue: smoke test passed
+[2026-11-04 11:10:52] gptq_mixed_e4: built, 855661238 bytes, final 
+[2026-11-04 11:12:58] gptq_mixed_e4: [init] 200 layers, bits [2, 4]: models/temp/gptq_mixed_e4_init.safetensors
+[2026-11-04 12:39:59] qat_mixed_e4: stopped by user at step ~740; KL matched qat_mixed (0.227 vs 0.228 over steps 601-800), no eval
+[2026-11-04 14:43:32] s0: built, 855851926 bytes, final kl 0.1766
+[2026-11-04 14:43:50] s0: probe FAILED, see logs/queue/ablation/s0_probe.log
+[2026-11-04 15:13:16] s1: [init] 200 layers, rotate True, input only False, ecq False, pruned 0, scale factor 1.0, codes+scales 767.0 MB: models/temp/abl_s1_init.safetensors
+[2026-11-04 15:14:00] s1: [kl_probe] {"label": "s1_init", "kl": 1.4618498459458351, "per_sample": [2.2316, 0.9794, 1.5535, 1.7038, 1.096, 1.5929, 1.139, 1.3986]}
+[2026-11-04 15:37:59] s0: accuracy=0.0083 (1/120) parse_rate=0.4083
+[2026-11-04 17:21:09] s1: QAT stopped at step ~70 (25 s/step from the Hadamard transform); restarting with a faster transform
+[2026-11-04 21:33:54] s1: built, 827356910 bytes, final kl 0.1662
+[2026-11-04 21:34:49] s1: [kl_probe] {"label": "s1", "kl": 0.267604723572731, "per_sample": [0.4204, 0.1626, 0.2017, 0.3433, 0.2403, 0.2922, 0.2085, 0.2717]}
+[2026-11-04 22:13:18] s2: [init] 200 layers, rotate True, input only True, ecq True, pruned 0, act order True, sequential True, scale factor 1.0, codes+scales 814.7 MB: models/temp/abl_s2_init.safetensors
+[2026-11-04 22:14:14] s2: [kl_probe] {"label": "s2_init", "kl": 0.24824372492730618, "per_sample": [0.3508, 0.1413, 0.2481, 0.3016, 0.2058, 0.281, 0.2138, 0.2435]}
+[2026-11-04 22:41:28] s1: accuracy=0.0083 (1/120) parse_rate=0.5000
+[2026-11-04 22:50:10] s2b: [init] 200 layers, rotate True, input only False, ecq True, pruned 0, act order True, sequential True, scale factor 1.0, codes+scales 840.8 MB: models/temp/abl_s2b_init.safetensors
+[2026-11-04 22:50:45] s2b: [kl_probe] {"label": "s2b_init", "kl": 0.24482405371963978, "per_sample": [0.3247, 0.1375, 0.2336, 0.3014, 0.218, 0.265, 0.2245, 0.254]}
+[2026-11-04 22:51:15] s2: input-only kl 0.24824372492730618, two-sided kl 0.24482405371963978; using s2b at target 776 MB
+[2026-11-04 22:51:45] s2: restarted chain; two-sided at 776 would overshoot (6.4% vs 3.1%), and input-only is better per byte (0.248 at 814.7 MB vs 0.245 at 840.8 MB), so forcing input-only
+[2026-11-04 22:51:45] s2: input-only kl 0.24824372492730618, two-sided kl 0.24482405371963978; using s2 at target 776 MB
+[2026-11-04 22:53:58] master: S2 chain replaced by queue_10pct_master.sh (multibench of qat_mixed, qat_mixed_cosine, s0, s1 beside S2/S3 inits; then S2, S3 QAT + HMMT + multibench)

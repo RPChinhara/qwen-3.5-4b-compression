@@ -151,7 +151,7 @@ def test_init_file_sets_weights_scales_and_bits():
         "layer.bits": torch.tensor([4]),
     }
 
-    scales, layer_bits = install_fake_quantization(
+    scales, layer_bits, _ = install_fake_quantization(
         {"layer": module},
         bits=2,
         group_size=4,
@@ -177,7 +177,7 @@ def test_set_low_bits_steps_down_only_scheduled_layers():
         name: nn.Linear(8, 4, bias=False, dtype=torch.bfloat16)
         for name in ("kept", "scheduled")
     }
-    scales, layer_bits = install_fake_quantization(
+    scales, layer_bits, _ = install_fake_quantization(
         modules,
         bits=4,
         group_size=4,
@@ -219,7 +219,7 @@ def test_learned_scales_receive_gradients_from_their_codes():
     with torch.no_grad():
         module.weight.copy_(torch.tensor([[0.1, 0.1, -0.1, -0.1]], dtype=torch.bfloat16))
 
-    scales, _ = install_fake_quantization(
+    scales, _, _ = install_fake_quantization(
         {"layer": module},
         bits=2,
         group_size=4,

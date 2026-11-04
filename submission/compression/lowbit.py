@@ -19,6 +19,13 @@ class LowBitWeight:
     scales: torch.Tensor
     # Set when layers differ; otherwise the checkpoint's bits apply.
     bits: int | None = None
+    # Set when the layer has one step per row; otherwise the checkpoint's group.
+    group_size: int | None = None
+    # Set for pruned MLP layers: kept rows (dim 0) or columns (dim 1) of the
+    # full weight, which restores with zeros elsewhere.
+    keep: torch.Tensor | None = None
+    keep_dim: int = 0
+    full_shape: tuple[int, int] | None = None
 
 
 def code_range(bits: int) -> tuple[int, int]:
@@ -114,3 +121,60 @@ def dequantize_codes(
     """Dense BF16 weight, identical to what training saw."""
     expanded = scales.float().repeat_interleave(group_size, dim=1)[:, :codes.shape[1]]
     return (codes.float() * expanded).to(torch.bfloat16)
+
+
+# Codes as planes: a zero bitmap, then for nonzero codes a sign bit, |code| - 1
+# capped at 3 in 2 bits, and a byte for each |code| - 4 beyond the cap. At low
+# entropy DEFLATE stores these near or below the codes' entropy, where packed
+# nibbles cost 10-15% more: level 9 spends bits on short spurious matches.
+PLANES = ("zero", "sign", "magnitude", "overflow")
+_MAGNITUDE_CAP = 3
+
+
+def _pack_bits(values: torch.Tensor, width: int) -> torch.Tensor:
+    per_byte = 8 // width
+    values = values.reshape(-1).to(torch.int16)
+    pad = -values.numel() % per_byte
+    values = torch.cat([values, values.new_zeros(pad)]).reshape(-1, per_byte)
+    packed = values.new_zeros(values.shape[0])
+    for index in range(per_byte):
+        packed |= values[:, index] << (width * index)
+    return packed.to(torch.uint8)
+
+
+def _unpack_bits(packed: torch.Tensor, width: int, count: int) -> torch.Tensor:
+    per_byte = 8 // width
+    wide = packed.to(torch.int16)
+    return torch.stack(
+        [(wide >> (width * index)) & ((1 << width) - 1) for index in range(per_byte)],
+        dim=1,
+    ).reshape(-1)[:count]
+
+
+def pack_planes(codes: torch.Tensor) -> dict[str, torch.Tensor]:
+    """Signed codes as the four uint8 planes of :data:`PLANES`."""
+    flat = codes.reshape(-1)
+    nonzero = flat != 0
+    values = flat[nonzero].to(torch.int16)
+    magnitude = values.abs() - 1
+    return {
+        "zero": _pack_bits(nonzero, 1),
+        "sign": _pack_bits(values < 0, 1),
+        "magnitude": _pack_bits(magnitude.clamp(max=_MAGNITUDE_CAP), 2),
+        "overflow": (magnitude[magnitude >= _MAGNITUDE_CAP] - _MAGNITUDE_CAP).to(torch.uint8),
+    }
+
+
+def unpack_planes(planes: dict[str, torch.Tensor], shape: tuple[int, int]) -> torch.Tensor:
+    """Inverse of :func:`pack_planes`."""
+    count = shape[0] * shape[1]
+    nonzero = _unpack_bits(planes["zero"], 1, count).bool()
+    total = int(nonzero.sum())
+    magnitude = _unpack_bits(planes["magnitude"], 2, total)
+    capped = magnitude == _MAGNITUDE_CAP
+    magnitude[capped] += planes["overflow"].to(torch.int16)
+    values = magnitude + 1
+    values[_unpack_bits(planes["sign"], 1, total).bool()] *= -1
+    codes = torch.zeros(count, dtype=torch.int8)
+    codes[nonzero] = values.to(torch.int8)
+    return codes.reshape(shape)

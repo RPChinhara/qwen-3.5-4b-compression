@@ -1,0 +1,35 @@
+W1104 22:50:13.985000 3758332 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1104 22:50:14.002000 3758332 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files: 100%|██████████| 2/2 [00:00<00:00, 635.50it/s]
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:00<01:12,  5.83it/s]Loading weights:   7%|▋         | 28/426 [00:00<00:03, 125.02it/s]Loading weights:  12%|█▏        | 52/426 [00:00<00:02, 165.56it/s]Loading weights:  19%|█▉        | 80/426 [00:00<00:01, 195.97it/s]Loading weights:  24%|██▍       | 104/426 [00:00<00:01, 204.74it/s]Loading weights:  31%|███       | 133/426 [00:00<00:01, 221.49it/s]Loading weights:  37%|███▋      | 159/426 [00:00<00:01, 227.32it/s]Loading weights:  44%|████▎     | 186/426 [00:00<00:01, 238.93it/s]Loading weights:  50%|████▉     | 211/426 [00:01<00:00, 230.02it/s]Loading weights:  56%|█████▌    | 238/426 [00:01<00:00, 231.58it/s]Loading weights:  62%|██████▏   | 265/426 [00:01<00:00, 237.82it/s]Loading weights:  68%|██████▊   | 291/426 [00:01<00:00, 241.10it/s]Loading weights:  74%|███████▍  | 316/426 [00:01<00:00, 238.50it/s]Loading weights:  81%|████████  | 344/426 [00:01<00:00, 250.10it/s]Loading weights:  87%|████████▋ | 370/426 [00:01<00:00, 238.33it/s]Loading weights:  93%|█████████▎| 397/426 [00:01<00:00, 244.98it/s]Loading weights:  99%|█████████▉| 422/426 [00:01<00:00, 233.62it/s]Loading weights: 100%|██████████| 426/426 [00:01<00:00, 220.24it/s]
+
+INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
+WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
+INFO  ENV: Auto setting PYTORCH_ALLOC_CONF='expandable_segments:True,max_split_size_mb:256,garbage_collection_threshold:0.7' for memory saving.
+INFO  ENV: Auto setting CUDA_DEVICE_ORDER=PCI_BUS_ID for correctness.          
+INFO  
+
+┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
+│ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
+└─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
+GPT-QModel   : 7.3.2+6bc7eca
+Transformers : 5.14.1
+Torch        : 2.13.0+cu130
+Triton       : 3.7.1
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Fconfig.json=&etag=%22557d961b205319c6a7da5f757f565b69b3967b7d%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Fconfig.json=&etag=%22557d961b205319c6a7da5f757f565b69b3967b7d%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/model.safetensors "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/model.safetensors.index.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/model.safetensors.index.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Fmodel.safetensors.index.json=&etag=%22fddda6039f7c1d17260c9e923b8a72fd025d9a86%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B/revision/main "HTTP/1.1 200 OK"
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files: 100%|██████████| 2/2 [00:00<00:00, 740.78it/s]
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:00<01:14,  5.71it/s]Loading weights:   7%|▋         | 28/426 [00:00<00:03, 121.04it/s]Loading weights:  12%|█▏        | 53/426 [00:00<00:02, 166.64it/s]Loading weights:  19%|█▉        | 80/426 [00:00<00:01, 200.08it/s]Loading weights:  24%|██▍       | 102/426 [00:00<00:01, 204.53it/s]Loading weights:  31%|███       | 132/426 [00:00<00:01, 222.07it/s]Loading weights:  36%|███▋      | 155/426 [00:00<00:01, 222.28it/s]Loading weights:  43%|████▎     | 185/426 [00:00<00:01, 240.49it/s]Loading weights:  49%|████▉     | 210/426 [00:01<00:00, 223.75it/s]Loading weights:  56%|█████▌    | 239/426 [00:01<00:00, 240.58it/s]Loading weights:  62%|██████▏   | 264/426 [00:01<00:00, 237.55it/s]Loading weights:  68%|██████▊   | 290/426 [00:01<00:00, 242.08it/s]Loading weights:  74%|███████▍  | 315/426 [00:01<00:00, 234.30it/s]Loading weights:  81%|████████  | 344/426 [00:01<00:00, 246.04it/s]Loading weights:  87%|████████▋ | 369/426 [00:01<00:00, 233.17it/s]Loading weights:  93%|█████████▎| 397/426 [00:01<00:00, 244.81it/s]Loading weights:  99%|█████████▉| 422/426 [00:01<00:00, 233.53it/s]Loading weights: 100%|██████████| 426/426 [00:01<00:00, 219.43it/s]
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/generation_config.json "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Fconfig.json=&etag=%22557d961b205319c6a7da5f757f565b69b3967b7d%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/custom_generate/generate.py "HTTP/1.1 404 Not Found"
+[kl_probe] loaded 200 tensors from models/temp/ablation/s2b_init_probe.safetensors
+[kl_probe] {"label": "s2b_init", "kl": 0.24482405371963978, "per_sample": [0.3247, 0.1375, 0.2336, 0.3014, 0.218, 0.265, 0.2245, 0.254]}

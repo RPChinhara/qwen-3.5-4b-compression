@@ -1,0 +1,40 @@
+W1104 14:52:12.431000 3641142 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1104 14:52:12.448000 3641142 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files: 100%|██████████| 2/2 [00:00<00:00, 607.17it/s]
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:00<00:55,  7.70it/s]Loading weights:   8%|▊         | 33/426 [00:00<00:02, 167.97it/s]Loading weights:  15%|█▍        | 62/426 [00:00<00:01, 217.15it/s]Loading weights:  20%|██        | 86/426 [00:00<00:01, 225.18it/s]Loading weights:  27%|██▋       | 115/426 [00:00<00:01, 246.20it/s]Loading weights:  33%|███▎      | 142/426 [00:00<00:01, 251.07it/s]Loading weights:  39%|███▉      | 168/426 [00:00<00:01, 248.30it/s]Loading weights:  46%|████▌     | 194/426 [00:00<00:00, 247.05it/s]Loading weights:  52%|█████▏    | 221/426 [00:00<00:00, 251.17it/s]Loading weights:  58%|█████▊    | 248/426 [00:01<00:00, 254.84it/s]Loading weights:  64%|██████▍   | 274/426 [00:01<00:00, 246.64it/s]Loading weights:  71%|███████   | 301/426 [00:01<00:00, 252.25it/s]Loading weights:  77%|███████▋  | 327/426 [00:01<00:00, 253.11it/s]Loading weights:  83%|████████▎ | 354/426 [00:01<00:00, 256.91it/s]Loading weights:  89%|████████▉ | 380/426 [00:01<00:00, 251.19it/s]Loading weights:  96%|█████████▌| 410/426 [00:01<00:00, 264.25it/s]Loading weights: 100%|██████████| 426/426 [00:01<00:00, 240.71it/s]
+
+INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
+WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
+INFO  ENV: Auto setting PYTORCH_ALLOC_CONF='expandable_segments:True,max_split_size_mb:256,garbage_collection_threshold:0.7' for memory saving.
+INFO  ENV: Auto setting CUDA_DEVICE_ORDER=PCI_BUS_ID for correctness.          
+INFO  
+
+┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
+│ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
+└─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
+GPT-QModel   : 7.3.2+6bc7eca
+Transformers : 5.14.1
+Torch        : 2.13.0+cu130
+Triton       : 3.7.1
+[init] 512 calibration samples, 1973217 tokens
+[2026-11-04 14:54:12,676] | INFO | submission.compression.hessian_gptq | Hessians: 64 calibration samples
+[2026-11-04 14:55:50,651] | INFO | submission.compression.hessian_gptq | Hessians: 128 calibration samples
+[2026-11-04 14:57:28,307] | INFO | submission.compression.hessian_gptq | Hessians: 192 calibration samples
+[2026-11-04 14:59:08,750] | INFO | submission.compression.hessian_gptq | Hessians: 256 calibration samples
+[2026-11-04 15:00:46,371] | INFO | submission.compression.hessian_gptq | Hessians: 320 calibration samples
+[2026-11-04 15:02:28,852] | INFO | submission.compression.hessian_gptq | Hessians: 384 calibration samples
+[2026-11-04 15:04:12,311] | INFO | submission.compression.hessian_gptq | Hessians: 448 calibration samples
+[2026-11-04 15:05:55,016] | INFO | submission.compression.hessian_gptq | Hessians: 512 calibration samples
+[2026-11-04 15:06:04,397] | INFO | submission.compression.hessian_gptq | GPTQ: 20 of 200 layers
+[2026-11-04 15:06:12,849] | INFO | submission.compression.hessian_gptq | GPTQ: 40 of 200 layers
+[2026-11-04 15:06:21,179] | INFO | submission.compression.hessian_gptq | GPTQ: 60 of 200 layers
+[2026-11-04 15:06:29,508] | INFO | submission.compression.hessian_gptq | GPTQ: 80 of 200 layers
+[2026-11-04 15:06:38,585] | INFO | submission.compression.hessian_gptq | GPTQ: 100 of 200 layers
+[2026-11-04 15:06:46,926] | INFO | submission.compression.hessian_gptq | GPTQ: 120 of 200 layers
+[2026-11-04 15:06:55,396] | INFO | submission.compression.hessian_gptq | GPTQ: 140 of 200 layers
+[2026-11-04 15:07:03,744] | INFO | submission.compression.hessian_gptq | GPTQ: 160 of 200 layers
+[2026-11-04 15:07:12,078] | INFO | submission.compression.hessian_gptq | GPTQ: 180 of 200 layers
+[2026-11-04 15:07:21,178] | INFO | submission.compression.hessian_gptq | GPTQ: 200 of 200 layers
+[init] 200 layers, rotate True, input only False, ecq False, pruned 0, scale factor 1.0, codes+scales 767.0 MB: models/temp/abl_s1_init.safetensors
+[init] probe weights: models/temp/ablation/s1_init_probe.safetensors

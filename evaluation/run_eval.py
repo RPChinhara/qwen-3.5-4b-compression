@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run HMMT, GPQA Diamond and/or MMLU-Pro evaluations with a shared HF model."""
+"""Run HMMT, MATH-500, GPQA Diamond and/or MMLU-Pro evaluations with a shared HF model."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from evaluate_hmmt import (
     HMMT_DATASET,
     HMMT_SAMPLING,
     build_dev_examples,
+    build_math500_examples,
     build_hmmt_examples,
     response_stats,
     run_hmmt_eval,
@@ -42,7 +43,7 @@ def parse_args() -> argparse.Namespace:
         "--benchmarks",
         nargs="+",
         default=["hmmt"],
-        choices=["hmmt", "math_dev", "gpqa", "mmlu_pro"],
+        choices=["hmmt", "math500", "math_dev", "gpqa", "mmlu_pro"],
         help="Which benchmarks to run",
     )
     parser.add_argument(
@@ -117,6 +118,35 @@ def main() -> None:
             save_results(
                 args.output_dir / "hmmt.json",
                 benchmark="hmmt",
+                model_name=args.model,
+                summary=summary,
+                predictions=predictions,
+                extra={
+                    "limit": args.limit,
+                    "max_new_tokens": args.max_new_tokens,
+                    "sampling": HMMT_SAMPLING,
+                    "response_stats": response_stats(predictions),
+                },
+            )
+
+        if "math500" in args.benchmarks:
+            examples = build_math500_examples(limit=args.limit)
+            print(f"[math500] Evaluating {len(examples)} examples")
+            predictions = run_hmmt_eval(
+                examples,
+                generator,
+                max_new_tokens=args.max_new_tokens,
+                desc="MATH-500",
+            )
+            summary = summarize_predictions(predictions)
+            print(
+                f"[math500] accuracy={summary['accuracy']:.4f} "
+                f"({summary['num_correct']}/{summary['num_examples']}) "
+                f"parse_rate={summary['parse_rate']:.4f}"
+            )
+            save_results(
+                args.output_dir / "math500.json",
+                benchmark="math500",
                 model_name=args.model,
                 summary=summary,
                 predictions=predictions,

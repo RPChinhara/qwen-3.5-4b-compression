@@ -8,13 +8,13 @@ The goal is the highest course HMMT score at three size targets: 40%, 20% and 10
 
 | Target | Best model | Local HMMT | Course HMMT | size_frac |
 |---|---|---|---|---|
-| 40% | LoRA + 8-bit GPTQ + `gate_proj` rounding + math-vocab embedding + czip + x3 logit sharpening | 69/120 | Week09 Submission01 passed `eval.sh`: 22/50 on `sample_math` (a different 50-problem set) | 0.3946 |
+| 40% | LoRA + 8-bit GPTQ + `gate_proj` rounding + math-vocab embedding + czip + x3 logit sharpening | 69/120 (four identical runs), 67/120 in a later run | Week09 Submission01 passed `eval.sh`: 22/50 on `sample_math` (a different 50-problem set) | 0.3946 |
 | 20% | LoRA + 4-bit GPTQ + math-vocab embedding + czip + x3 logit sharpening | 59 and 50/120 | Week09 Submission02 synced, `eval.sh` not run (45/120 unsharpened earlier) | 0.1976 |
 | 10% | Mixed 2/4-bit GPTQ + 1000-step QAT | 2/120 at best | Not submitted | 0.0990 |
 
 Sharpening is kept for both tiers by decision. It multiplies every output logit by 3. Section 10 gives the strength of the evidence. The course allows any method as long as `eval.sh` passes.
 
-The uncompressed model scores **43.5 ± 4.12%** on HMMT, about 52 ± 5 of 120. The 20% model is level with it. The 8-bit 40% model at 69/120 (57.5%) is the first to sit clearly above that spread, though that is one distinct set of responses (section 10).
+The uncompressed model baseline scores is **43.5 ± 4.12%** on HMMT, about 52 ± 5 of 120. The 20% model is level with it. The 8-bit 40% model is the first to sit clearly above that spread: 69/120 (57.5%) in four identical runs and 67/120 (55.8%) in a later, different run, against an upper edge of 47.6% for the uncompressed model.
 
 Four findings shaped the project:
 
@@ -164,7 +164,7 @@ Checked so far: the real `decompress.py` with the new default config restores th
 
 ## 9. Open questions
 
-1. **Can anything beat the uncompressed model?** At 43.5 ± 4.12% (about 52/120), it is not a hard ceiling, but no model has clearly passed it. 56/120 is 46.7%, inside that spread.
+1. **Can anything beat the uncompressed model?** Probably yes. The uncompressed model is 43.5 ± 4.12% (about 52/120). The 4-bit 40% model's 56/120 (46.7%) is inside that spread, but the sharpened 8-bit model scored 69/120 (57.5%), well above it. The gain likely comes from the LoRA and sharpening rather than compression itself.
 2. **Does the LoRA gain hold up?** 45 to 56 is two single runs. The adapter was also picked as the best of six on 300 dev problems, and scores were not monotonic (186, 178, 185 for the last three), so some of that gain may be selection noise.
 3. **What KL does a working model have?** 4-bit RTN gives 0.05 on the 6,000-token measure, and 10% models sit at 0.2 or above. Measuring 3-bit (20/120) on the same measure would show where a usable model starts. KL has not predicted HMMT here, so only HMMT counts.
 4. **How can the 2-bit stage be made less damaging?** Progressive QAT shows 4 and 3 bits train well with a low lr, and the jump to 2 bits does not recover. Untested options: a slower or partial 2-bit switch, GRPO-style RL after KD (arXiv 2601.14888), or finetuned VQ (PV-Tuning style). The k-means VQ code was removed in the cleanup, so VQ would need rebuilding.

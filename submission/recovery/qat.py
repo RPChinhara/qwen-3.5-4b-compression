@@ -23,6 +23,7 @@ from transformers import AutoTokenizer, PreTrainedModel
 from ..compression.base import CompressionArtifact, CompressionContext, CompressionStage
 from ..compression.gptq import repair_triton_autotuners
 from ..compression.lowbit import MIN_SCALE, LowBitWeight, initial_scales, quantize_codes
+from ..compression.rotation import Rotations
 from ..compression.utils import ProjectSettings, get_logger
 from .transfer_learning import (
     CHECKPOINT_PREFIX,
@@ -55,7 +56,13 @@ GPU_MEMORY_FRACTION = 0.95
 
 
 class _FakeQuantizedWeight(nn.Module):
-    """Show the BF16 quantized weight; gradients reach the float32 original."""
+    """
+    Show the BF16 quantized weight; gradients reach the float32 original.
+
+    With ``rotations``, the original lives in the rotated basis and the layer
+    sees ``R_out.T @ Q(W') @ R_in``. With ``keep``, the original holds only
+    the kept rows or columns of a pruned layer, the rest showing as zero.
+    """
 
     def __init__(
         self,
@@ -64,6 +71,10 @@ class _FakeQuantizedWeight(nn.Module):
         bits: int,
         group_size: int,
         learn_scales: bool = False,
+        rotations: Rotations | None = None,
+        keep: torch.Tensor | None = None,
+        keep_dim: int = 0,
+        full_shape: tuple[int, int] | None = None,
     ) -> None:
         super().__init__()
         if learn_scales:
@@ -72,6 +83,13 @@ class _FakeQuantizedWeight(nn.Module):
             self.register_buffer("scales", scales)
         self.bits = bits
         self.group_size = group_size
+        self.rotations = rotations
+        self.keep_dim = keep_dim
+        self.full_shape = full_shape
+        if keep is None:
+            self.keep = None
+        else:
+            self.register_buffer("keep", keep)
 
     def forward(self, weight: torch.Tensor) -> torch.Tensor:
         codes = quantize_codes(
@@ -84,7 +102,19 @@ class _FakeQuantizedWeight(nn.Module):
             self.group_size,
             dim=1,
         )[:, :weight.shape[1]]
-        return (weight - weight.detach() + rounded).to(torch.bfloat16)
+        shown = weight - weight.detach() + rounded
+
+        if self.rotations is not None:
+            shown = self.rotations.unrotate_weight(shown)
+
+        if self.keep is not None:
+            shown = shown.new_zeros(self.full_shape).index_copy(
+                self.keep_dim,
+                self.keep,
+                shown,
+            )
+
+        return shown.to(torch.bfloat16)
 
 
 def quantized_modules(model: nn.Module) -> dict[str, nn.Linear]:
@@ -107,16 +137,20 @@ def install_fake_quantization(
     learn_scales: bool = False,
     high_bit_layers: frozenset[str] = frozenset(),
     high_bits: int = 4,
-) -> tuple[dict[str, torch.Tensor], dict[str, int]]:
+    rotations: Rotations | None = None,
+) -> tuple[dict[str, torch.Tensor], dict[str, int], dict[str, int]]:
     """
     Set each layer's scales and make its weight a float32 fake-quantized one.
 
     ``init`` holds ``evaluation/export_gptq_init.py`` output: GPTQ's weights,
     scales and bits replace the merged weights and their rounded scales.
     Without it, ``high_bit_layers`` use ``high_bits`` and the rest ``bits``.
+    With ``rotations``, init weights are already in the rotated basis.
     """
     scales: dict[str, torch.Tensor] = {}
     layer_bits: dict[str, int] = {}
+    layer_groups: dict[str, int] = {}
+    pruned: dict[str, tuple[torch.Tensor, int, tuple[int, int]]] = {}
 
     for name, module in modules.items():
         weight = module.weight.detach().float()
@@ -140,7 +174,17 @@ def install_fake_quantization(
                 .to(torch.float32)
                 .to(device)
             )
+            if f"{name}.keep" in init:
+                pruned[name] = (
+                    init[f"{name}.keep"].long().to(device),
+                    int(init[f"{name}.keep_dim"].item()),
+                    tuple(module.weight.shape),
+                )
 
+        # One scale column means one step per row (ECQ init).
+        layer_groups[name] = (
+            weight.shape[1] if scales[name].shape[1] == 1 else group_size
+        )
         module.weight = nn.Parameter(weight)
         parametrize.register_parametrization(
             module,
@@ -148,8 +192,14 @@ def install_fake_quantization(
             _FakeQuantizedWeight(
                 scales[name],
                 bits=layer_bits[name],
-                group_size=group_size,
+                group_size=layer_groups[name],
                 learn_scales=learn_scales,
+                rotations=rotations,
+                **(
+                    dict(zip(("keep", "keep_dim", "full_shape"), pruned[name]))
+                    if name in pruned
+                    else {}
+                ),
             ),
             unsafe=True,
         )
@@ -157,7 +207,19 @@ def install_fake_quantization(
         if learn_scales:
             scales[name] = module.parametrizations.weight[0].scales
 
-    return scales, layer_bits
+    return scales, layer_bits, layer_groups
+
+
+def _pruning(module: nn.Linear) -> dict:
+    """LowBitWeight fields for a pruned layer's parametrization, else none."""
+    quantizer = module.parametrizations.weight[0]
+    if quantizer.keep is None:
+        return {}
+    return {
+        "keep": quantizer.keep.cpu(),
+        "keep_dim": quantizer.keep_dim,
+        "full_shape": quantizer.full_shape,
+    }
 
 
 def learning_rate_factor(step: int, warmup_steps: int, max_steps: int) -> float:
@@ -284,8 +346,8 @@ def train_low_bit(
     model: PreTrainedModel,
     tokenizer,
     settings: ProjectSettings,
-) -> dict[str, LowBitWeight]:
-    """Finetune ``model`` under fake quantization and return its final codes."""
+) -> tuple[dict[str, LowBitWeight], Rotations | None]:
+    """Finetune ``model`` under fake quantization; return its final codes and rotations."""
     qat = settings.qat
     finetune = settings.finetune
     instruction = settings.calibration.chat_instruction
@@ -366,20 +428,25 @@ def train_low_bit(
         if settings.gptq.high_bits_file and not qat.init_file
         else frozenset()
     )
-    scales, layer_bits = install_fake_quantization(
+    init = load_file(settings.project_root / qat.init_file) if qat.init_file else None
+    # evaluation/build_quant_init.py --rotate stores the rotations in the init.
+    rotations = (
+        Rotations(init).to(device)
+        if init is not None and any(key.startswith("rotation.") for key in init)
+        else None
+    )
+    scales, layer_bits, layer_groups = install_fake_quantization(
         modules,
         bits=schedule[0][1],
         group_size=qat.group_size,
         scale_factor=qat.scale_factor,
-        init=(
-            load_file(settings.project_root / qat.init_file)
-            if qat.init_file
-            else None
-        ),
+        init=init,
         learn_scales=learn_scales,
         high_bit_layers=high_bit_layers,
         high_bits=settings.gptq.high_bits,
+        rotations=rotations,
     )
+    del init
 
     if len(high_bit_layers & modules.keys()) != len(high_bit_layers):
         raise ValueError("gptq.high_bits_file names layers QAT does not train")
@@ -392,10 +459,11 @@ def train_low_bit(
         for module in modules.values()
     ]
     LOGGER.info(
-        "QAT on %d layers, %.3fB float32 weights, bits %s",
+        "QAT on %d layers, %.3fB float32 weights, bits %s, rotated %s",
         len(modules),
         sum(parameter.numel() for parameter in parameters) / 1e9,
         sorted(set(layer_bits.values())),
+        rotations is not None,
     )
 
     repair_triton_autotuners()
@@ -578,10 +646,16 @@ def train_low_bit(
                     original,
                     stored.float(),
                     layer_bits[name],
-                    qat.group_size,
+                    layer_groups[name],
                 ).cpu(),
                 scales=stored.cpu(),
                 bits=layer_bits[name],
+                group_size=(
+                    layer_groups[name]
+                    if layer_groups[name] != qat.group_size
+                    else None
+                ),
+                **_pruning(module),
             )
 
     for module in modules.values():
@@ -594,7 +668,7 @@ def train_low_bit(
     model.gradient_checkpointing_disable()
     model.config.use_cache = True
 
-    return weights
+    return weights, rotations
 
 
 class QATStage(CompressionStage):
@@ -608,11 +682,13 @@ class QATStage(CompressionStage):
             trust_remote_code=settings.model.trust_remote_code,
         )
 
-        context.artifacts[CompressionArtifact.LOW_BIT_WEIGHTS] = train_low_bit(
+        weights, rotations = train_low_bit(
             context.model,
             tokenizer,
             settings,
         )
+        context.artifacts[CompressionArtifact.LOW_BIT_WEIGHTS] = weights
+        context.artifacts[CompressionArtifact.ROTATIONS] = rotations
 
         if torch.cuda.is_available():
             torch.cuda.empty_cache()

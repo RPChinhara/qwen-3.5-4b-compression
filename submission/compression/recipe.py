@@ -206,6 +206,14 @@ class CompressionRecipe:
                         / active_settings.vocab_embedding.keep_file,
                         bits=active_settings.qat.bits,
                         group_size=active_settings.qat.group_size,
+                        embedding_bits=active_settings.vocab_embedding.bits,
+                        embedding_group_size=(
+                            active_settings.vocab_embedding.group_size
+                        ),
+                        rotations=context.artifacts.get(
+                            CompressionArtifact.ROTATIONS
+                        ),
+                        code_layout=active_settings.qat.code_layout,
                     )
 
                     AutoTokenizer.from_pretrained(
@@ -293,6 +301,10 @@ class CompressionRecipe:
                             output_path,
                             active_settings.project_root
                             / active_settings.vocab_embedding.keep_file,
+                            bits=active_settings.vocab_embedding.bits,
+                            group_size=(
+                                active_settings.vocab_embedding.group_size
+                            ),
                         )
 
                     checkpoint_size = _directory_size(

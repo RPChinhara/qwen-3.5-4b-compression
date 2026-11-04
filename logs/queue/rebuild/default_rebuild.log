@@ -1,0 +1,1644 @@
+W1104 01:44:56.514000 3422209 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1104 01:44:56.530000 3422209 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+[2026-11-04 01:44:58,530] | INFO | submission.compression.recipe | Starting compression recipe
+[2026-11-04 01:44:58,531] | INFO | submission.compression.recipe | Memory before compression recipe: cpu_rss=894.3 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
+[2026-11-04 01:44:58,531] | INFO | submission.compression.recipe | Starting model loading
+[2026-11-04 01:44:58,532] | INFO | submission.compression.recipe | Memory before model loading: cpu_rss=894.4 MiB gpu_allocated=0.0 MiB gpu_reserved=0.0 MiB
+[2026-11-04 01:44:58,532] | INFO | submission.io.hf | Loading source model: Qwen/Qwen3.5-4B
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files: 100%|██████████| 2/2 [00:00<00:00, 677.43it/s]
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:00<00:55,  7.64it/s]Loading weights:   8%|▊         | 36/426 [00:00<00:02, 185.13it/s]Loading weights:  15%|█▍        | 62/426 [00:00<00:01, 213.32it/s]Loading weights:  22%|██▏       | 93/426 [00:00<00:01, 240.75it/s]Loading weights:  28%|██▊       | 119/426 [00:00<00:01, 243.50it/s]Loading weights:  34%|███▍      | 146/426 [00:00<00:01, 251.63it/s]Loading weights:  40%|████      | 172/426 [00:00<00:01, 250.04it/s]Loading weights:  47%|████▋     | 202/426 [00:00<00:00, 265.39it/s]Loading weights:  55%|█████▍    | 234/426 [00:00<00:00, 274.01it/s]Loading weights:  62%|██████▏   | 262/426 [00:01<00:00, 263.94it/s]Loading weights:  69%|██████▊   | 292/426 [00:01<00:00, 270.54it/s]Loading weights:  75%|███████▌  | 320/426 [00:01<00:00, 269.16it/s]Loading weights:  82%|████████▏ | 351/426 [00:01<00:00, 280.65it/s]Loading weights:  89%|████████▉ | 380/426 [00:01<00:00, 275.37it/s]Loading weights:  96%|█████████▌| 408/426 [00:01<00:00, 275.71it/s]Loading weights: 100%|██████████| 426/426 [00:01<00:00, 253.15it/s]
+[2026-11-04 01:45:09,362] | INFO | submission.compression.recipe | Memory after model loading: cpu_rss=1024.6 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-11-04 01:45:09,363] | INFO | submission.compression.recipe | Finished model loading in 10.83s
+[2026-11-04 01:45:09,363] | INFO | submission.compression.recipe | Starting magnitude pruning
+[2026-11-04 01:45:09,363] | INFO | submission.compression.recipe | Memory before magnitude pruning: cpu_rss=1024.6 MiB gpu_allocated=8021.9 MiB gpu_reserved=8030.0 MiB
+[2026-11-04 01:45:09,365] | INFO | submission.compression.magnitude | Magnitude pruning 0.0% sparsity on 426 parameters
+[2026-11-04 01:45:09,510] | INFO | submission.compression.recipe | Memory after magnitude pruning: cpu_rss=1111.7 MiB gpu_allocated=8021.9 MiB gpu_reserved=13492.0 MiB
+[2026-11-04 01:45:09,511] | INFO | submission.compression.recipe | Finished magnitude pruning in 0.15s
+[2026-11-04 01:45:09,511] | INFO | submission.compression.recipe | Starting magnitude transfer learning
+[2026-11-04 01:45:09,511] | INFO | submission.compression.recipe | Memory before magnitude transfer learning: cpu_rss=1111.7 MiB gpu_allocated=8021.9 MiB gpu_reserved=13492.0 MiB
+[2026-11-04 01:45:09,511] | INFO | submission.recovery.transfer_learning | Merging LoRA adapter: /home/rudrac/qwen-3.5-4b-compression/models/temp/transfer_learning/step-001000
+
+INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
+WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
+INFO  ENV: Auto setting PYTORCH_ALLOC_CONF='expandable_segments:True,max_split_size_mb:256,garbage_collection_threshold:0.7' for memory saving.
+INFO  ENV: Auto setting CUDA_DEVICE_ORDER=PCI_BUS_ID for correctness.          
+INFO  
+
+┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
+│ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
+└─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
+GPT-QModel   : 7.3.2+6bc7eca
+Transformers : 5.14.1
+Torch        : 2.13.0+cu130
+Triton       : 3.7.1
+[2026-11-04 01:45:12,068] | INFO | submission.compression.recipe | Memory after magnitude transfer learning: cpu_rss=1642.6 MiB gpu_allocated=8055.5 MiB gpu_reserved=8094.0 MiB
+[2026-11-04 01:45:12,068] | INFO | submission.compression.recipe | Finished magnitude transfer learning in 2.56s
+[2026-11-04 01:45:12,231] | INFO | submission.compression.recipe | Starting checkpoint serialization
+[2026-11-04 01:45:12,232] | INFO | submission.compression.recipe | Memory before checkpoint serialization: cpu_rss=1642.6 MiB gpu_allocated=8055.5 MiB gpu_reserved=8094.0 MiB
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Fconfig.json=&etag=%22557d961b205319c6a7da5f757f565b69b3967b7d%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/tokenizer_config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Ftokenizer_config.json=&etag=%22eda48d3e75a8e59a8479ee4ec8b37f76e711d9c1%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/Qwen/Qwen3.5-4B/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen3.5-4B/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/tokenizer_config.json?%2FQwen%2FQwen3.5-4B%2Fresolve%2Fmain%2Ftokenizer_config.json=&etag=%22eda48d3e75a8e59a8479ee4ec8b37f76e711d9c1%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3.5-4B "HTTP/1.1 200 OK"
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:11<00:00, 11.27s/it]Writing model shards: 100%|██████████| 1/1 [00:11<00:00, 11.27s/it]
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/datasets/AI-MO/NuminaMath-1.5/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/datasets/project-numina/NuminaMath-1.5/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/api/resolve-cache/datasets/project-numina/NuminaMath-1.5/1b05109f9e5c1ad06c0663519502416c30b300f8/README.md?%2Fdatasets%2Fproject-numina%2FNuminaMath-1.5%2Fresolve%2Fmain%2FREADME.md=&etag=%228c24c58ca70fb4b8c71146723507524282b2a5c3%22 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/datasets/AI-MO/NuminaMath-1.5/resolve/1b05109f9e5c1ad06c0663519502416c30b300f8/NuminaMath-1.5.py "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/datasets/project-numina/NuminaMath-1.5/resolve/1b05109f9e5c1ad06c0663519502416c30b300f8/NuminaMath-1.5.py "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: HEAD https://s3.amazonaws.com/datasets.huggingface.co/datasets/datasets/AI-MO/NuminaMath-1.5/AI-MO/NuminaMath-1.5.py "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/datasets/AI-MO/NuminaMath-1.5/revision/1b05109f9e5c1ad06c0663519502416c30b300f8 "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/datasets/project-numina/NuminaMath-1.5/revision/1b05109f9e5c1ad06c0663519502416c30b300f8 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/datasets/AI-MO/NuminaMath-1.5/resolve/1b05109f9e5c1ad06c0663519502416c30b300f8/.huggingface.yaml "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/datasets/project-numina/NuminaMath-1.5/resolve/1b05109f9e5c1ad06c0663519502416c30b300f8/.huggingface.yaml "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: GET https://datasets-server.huggingface.co/info?dataset=AI-MO/NuminaMath-1.5 "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/datasets/AI-MO/NuminaMath-1.5/tree/1b05109f9e5c1ad06c0663519502416c30b300f8/data?recursive=true&expand=false "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/datasets/project-numina/NuminaMath-1.5/tree/1b05109f9e5c1ad06c0663519502416c30b300f8/data?recursive=true&expand=false "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/datasets/AI-MO/NuminaMath-1.5/tree/1b05109f9e5c1ad06c0663519502416c30b300f8?recursive=false&expand=false "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: GET https://huggingface.co/api/datasets/project-numina/NuminaMath-1.5/tree/1b05109f9e5c1ad06c0663519502416c30b300f8?recursive=false&expand=false "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/datasets/AI-MO/NuminaMath-1.5/resolve/1b05109f9e5c1ad06c0663519502416c30b300f8/dataset_infos.json "HTTP/1.1 307 Temporary Redirect"
+INFO:httpx:HTTP Request: HEAD https://huggingface.co/datasets/project-numina/NuminaMath-1.5/resolve/1b05109f9e5c1ad06c0663519502416c30b300f8/dataset_infos.json "HTTP/1.1 404 Not Found"
+[2026-11-04 01:45:36,886] | INFO | submission.calibration.dataset | Rendered 1024 chat-format calibration samples
+HF: overriding trust_remote_code=True to False for `/tmp/tmpdf2xdjjs` because model_type `qwen3_5_text` is integrated in installed transformers as `Qwen3_5ForCausalLM`.
+INFO  Loader: overriding attn_implementation in config to `eager`              
+INFO  Loader: Auto dtype (native bfloat16): `torch.bfloat16`                   
+INFO:tokenicer.tokenicer:Tokenicer: Auto fixed pad_token_id=248044 (token='<|endoftext|>').
+INFO  Estimated Quantization BPW (bits per weight): 8.31875 bpw, based on [bits: 8, group_size: 128]
+INFO  Loader: loading model directly to CPU (not using meta device or turtle_model)
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights: 100%|██████████| 426/426 [00:00<00:00, 5278.43it/s]
+INFO:tokenicer.tokenicer:Tokenicer: Auto fixed pad_token_id=248044 (token='<|endoftext|>').
+INFO  Model: Loaded `generation_config`: GenerationConfig {
+  "eos_token_id": 248044,
+  "use_cache": true
+}
+
+INFO  Model: Auto-fixed `generation_config` mismatch between model and `generation_config.json`.
+INFO  Model: Updated `generation_config`: GenerationConfig {
+  "do_sample": true,
+  "eos_token_id": 248044,
+  "use_cache": true
+}
+
+INFO  Kernel: loaded -> `[]`                                                   
+INFO  Packing Kernel: selected: `TorchLinear`                                  
+INFO:tokenicer.tokenicer:Tokenicer: Auto fixed pad_token_id=248044 (token='<|endoftext|>').
+INFO  Packing Kernel: selected: `TorchLinear`                                  
+INFO  Calibration: Sort in descending order by length                          
+INFO  Calibration: Total padded tokens: 0                                      
+INFO  Calibration: Total non-padded tokens: 532539                             
+INFO  Calibration: Total tokens: 532539                                        
+INFO  Disk subsystem write throughput detected at 474.4 MB/s.                  
+INFO  ModuleLooper: capturing layer inputs from 1024 calibration batches       
+INFO  +------------+-------+--------+-------+---------+--------+---------+     
+INFO  | region     | count | last_s | avg_s | total_s | pct    | source  |     
+INFO  +------------+-------+--------+-------+---------+--------+---------+     
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 100.0% | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 0 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 0 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 0 | ... | 40... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 0 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 0 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 0 | ... | 92... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 5     | 4.143  | 2.080 | 10.399  | 43.2%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 6     | 1.577  | 0.934 | 5.606   | 23.3%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 1     | 3.406  | 3.406 | 3.406   | 14.2%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 6144  | 0.001  | 0.001 | 3.348   | 13.9%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 5.4%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  Extension load requested for `pack_block_cpu`: pack_block_cpu            
+INFO  Extension load requested for `pack_block_cpu`: pack_block_cpu            
+INFO  Extension load finished successfully: pack_block_cpu                     
+INFO  Extension load finished successfully: pack_block_cpu                     
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 1 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 1 | ... | 40... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 1 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 1 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 1 | ... | 92... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 10    | 4.181  | 2.026 | 20.260  | 40.4%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 12    | 1.566  | 0.911 | 10.937  | 21.8%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 12288 | 0.001  | 0.001 | 6.718   | 13.4%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 2     | 2.521  | 2.964 | 5.927   | 11.8%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 6     | 0.735  | 0.466 | 2.794   | 5.6%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 6     | 0.465  | 0.235 | 1.411   | 2.8%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 2.6%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 6     | 0.117  | 0.142 | 0.852   | 1.7%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 2 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 2 | ... | 40... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 2 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 2 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 2 | ... | 92... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 15    | 4.259  | 2.023 | 30.350  | 39.9%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 18    | 1.576  | 0.903 | 16.251  | 21.4%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 18432 | 0.001  | 0.001 | 10.094  | 13.3%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 3     | 2.363  | 2.763 | 8.290   | 10.9%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 12    | 0.786  | 0.438 | 5.258   | 6.9%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 12    | 0.527  | 0.244 | 2.929   | 3.9%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 12    | 0.239  | 0.130 | 1.566   | 2.1%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 1.7%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 3 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 1. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 3 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 3 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 3 | ... | 40... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 3 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 3 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 3 | ... | 92... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 3. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 19    | 3.851  | 2.070 | 39.331  | 37.5%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 25    | 1.566  | 1.037 | 25.924  | 24.7%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 25600 | 0.001  | 0.001 | 13.696  | 13.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 4     | 1.897  | 2.547 | 10.188  | 9.7%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 18    | 0.715  | 0.435 | 7.838   | 7.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 18    | 0.451  | 0.246 | 4.427   | 4.2%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 18    | 0.229  | 0.127 | 2.279   | 2.2%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 1.2%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 4 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 4 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 4 | ... | 40... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 4 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 4 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 4 | ... | 92... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 24    | 4.202  | 2.049 | 49.186  | 37.4%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 31    | 1.569  | 1.006 | 31.178  | 23.7%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 31744 | 0.001  | 0.001 | 17.098  | 13.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 5     | 2.430  | 2.524 | 12.618  | 9.6%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 25    | 0.725  | 0.426 | 10.656  | 8.1%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 25    | 0.455  | 0.247 | 6.172   | 4.7%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 25    | 0.225  | 0.126 | 3.158   | 2.4%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 1.0%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 5 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 5 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 5 | ... | 40... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 5 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 5 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 5 | ... | 92... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 29    | 4.205  | 2.036 | 59.036  | 37.6%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 37    | 1.574  | 0.986 | 36.500  | 23.3%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 37888 | 0.001  | 0.001 | 20.499  | 13.1%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 6     | 2.119  | 2.456 | 14.737  | 9.4%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 31    | 0.727  | 0.428 | 13.261  | 8.4%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 31    | 0.449  | 0.250 | 7.753   | 4.9%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 31    | 0.262  | 0.126 | 3.896   | 2.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 0.8%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 6 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 6 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 6 | ... | 40... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 6 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 6 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 6 | ... | 92... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 34    | 4.206  | 2.025 | 68.860  | 37.6%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 43    | 1.582  | 0.973 | 41.833  | 22.9%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 44032 | 0.001  | 0.001 | 23.905  | 13.1%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 7     | 2.113  | 2.407 | 16.850  | 9.2%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 37    | 0.743  | 0.443 | 16.373  | 8.9%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 37    | 0.455  | 0.251 | 9.277   | 5.1%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 37    | 0.243  | 0.125 | 4.627   | 2.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 0.7%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 7 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 1. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 7 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 7 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 7 | ... | 40... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 7 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 7 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 7 | ... | 92... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 3. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 38    | 3.870  | 2.041 | 77.567  | 36.7%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 50    | 1.581  | 1.033 | 51.635  | 24.4%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 51200 | 0.001  | 0.001 | 27.534  | 13.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 43    | 0.716  | 0.435 | 18.695  | 8.8%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 8     | 1.743  | 2.324 | 18.593  | 8.8%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 43    | 0.458  | 0.250 | 10.743  | 5.1%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 43    | 0.217  | 0.123 | 5.291   | 2.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 0.6%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 8 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 8 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 8 | ... | 40... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 8 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 8 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 8 | ... | 92... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 43    | 4.232  | 2.034 | 87.447  | 36.9%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 56    | 1.575  | 1.017 | 56.939  | 24.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 57344 | 0.001  | 0.001 | 30.952  | 13.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 50    | 0.752  | 0.431 | 21.560  | 9.1%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 9     | 2.152  | 2.305 | 20.745  | 8.7%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 50    | 0.467  | 0.250 | 12.522  | 5.3%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 50    | 0.237  | 0.116 | 5.801   | 2.4%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 0.6%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 9 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 9 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 9 | ... | 40... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 9 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 9 | ... | 25... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | ... | 9 | ... | 92... | bf16... | [32m...[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+---+-----+-------+---------+-----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 48    | 4.226  | 2.027 | 97.312  | 37.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 62    | 1.581  | 1.004 | 62.255  | 23.7%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 63488 | 0.001  | 0.001 | 34.370  | 13.1%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 56    | 0.707  | 0.428 | 23.963  | 9.1%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 10    | 2.168  | 2.291 | 22.913  | 8.7%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 56    | 0.441  | 0.251 | 14.052  | 5.3%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 56    | 0.230  | 0.116 | 6.480   | 2.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 0.5%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 10 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 10 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 10 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 10 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 10 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 53    | 4.301  | 2.028 | 107.475 | 37.2%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 68    | 1.580  | 0.994 | 67.594  | 23.4%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 69632 | 0.001  | 0.001 | 37.787  | 13.1%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 62    | 0.785  | 0.435 | 26.961  | 9.3%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 11    | 2.440  | 2.305 | 25.353  | 8.8%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 62    | 0.499  | 0.252 | 15.625  | 5.4%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 62    | 0.230  | 0.116 | 7.195   | 2.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 0.5%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 1. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 11 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 11 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 11 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 11 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 11 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 11 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 3. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 57    | 3.919  | 2.040 | 116.279 | 36.5%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 75    | 1.580  | 1.032 | 77.368  | 24.3%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 76800 | 0.001  | 0.001 | 41.427  | 13.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 68    | 0.834  | 0.438 | 29.753  | 9.3%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 12    | 2.181  | 2.294 | 27.533  | 8.6%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 68    | 0.568  | 0.253 | 17.238  | 5.4%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 68    | 0.226  | 0.116 | 7.879   | 2.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 0.4%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 12 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 12 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 12 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 12 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 12 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 62    | 4.228  | 2.035 | 126.148 | 36.5%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 81    | 1.565  | 1.021 | 82.677  | 23.9%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 82944 | 0.001  | 0.001 | 44.855  | 13.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 75    | 0.777  | 0.439 | 32.903  | 9.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 13    | 2.524  | 2.312 | 30.057  | 8.7%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 75    | 0.460  | 0.251 | 18.818  | 5.4%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 75    | 0.261  | 0.114 | 8.541   | 2.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 0.4%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 13 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 13 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 13 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 13 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 13 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 67    | 4.229  | 2.030 | 136.002 | 36.6%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 87    | 1.579  | 1.011 | 87.990  | 23.7%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 89088 | 0.001  | 0.001 | 48.281  | 13.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 81    | 0.786  | 0.445 | 36.077  | 9.7%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 14    | 2.136  | 2.299 | 32.193  | 8.7%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 81    | 0.500  | 0.252 | 20.398  | 5.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 81    | 0.231  | 0.117 | 9.452   | 2.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 0.4%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 14 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 14 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 14 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 14 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 14 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 72    | 4.640  | 2.035 | 146.502 | 36.7%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 93    | 1.583  | 1.003 | 93.325  | 23.4%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward ... | 95232 | 0.001  | 0.001 | 51.748  | 13.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Submodul... | 87    | 0.777  | 0.444 | 38.621  | 9.7%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Post-qua... | 15    | 3.000  | 2.346 | 35.192  | 8.8%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 87    | 0.449  | 0.252 | 21.934  | 5.5%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Finalize... | 87    | 0.287  | 0.118 | 10.254  | 2.6%   | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Capture ... | 1     | 1.307  | 1.307 | 1.307   | 0.3%   | cache_in... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 1. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 15 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 15 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 15 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 15 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 15 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 15 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 3. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-quan... | 76    | 3.988  | 2.045 | 155.383 | 36.2%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Process ... | 100   | 1.576  | 1.031 | 103.117 | 24.0%  | model.la... |
+INFO  +-------------+-------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 102400 | 0.001  | 0.001 | 55.404  | 12.9%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 93     | 0.750  | 0.445 | 41.430  | 9.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 16     | 2.875  | 2.379 | 38.068  | 8.9%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 93     | 0.441  | 0.252 | 23.429  | 5.5%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 93     | 0.282  | 0.119 | 11.039  | 2.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.3%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 16 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 16 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 16 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 16 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 16 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 81     | 4.608  | 2.046 | 165.745 | 36.3%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 106    | 1.569  | 1.022 | 108.375 | 23.7%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 108544 | 0.001  | 0.001 | 58.846  | 12.9%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 100    | 0.728  | 0.443 | 44.262  | 9.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 17     | 2.969  | 2.414 | 41.036  | 9.0%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 100    | 0.456  | 0.249 | 24.900  | 5.5%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 100    | 0.233  | 0.121 | 12.145  | 2.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.3%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 17 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 17 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 17 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 17 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 17 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 86     | 4.318  | 2.046 | 175.954 | 36.3%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 112    | 1.580  | 1.015 | 113.693 | 23.5%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 114688 | 0.001  | 0.001 | 62.306  | 12.9%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 106    | 0.749  | 0.445 | 47.169  | 9.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 18     | 3.427  | 2.470 | 44.464  | 9.2%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 106    | 0.468  | 0.250 | 26.457  | 5.5%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 106    | 0.239  | 0.121 | 12.869  | 2.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.3%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 18 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 18 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 18 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 18 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 18 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 91     | 4.264  | 2.052 | 186.762 | 36.5%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 118    | 1.571  | 1.008 | 119.001 | 23.3%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 120832 | 0.001  | 0.001 | 65.753  | 12.8%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 112    | 0.745  | 0.445 | 49.887  | 9.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 19     | 2.930  | 2.494 | 47.394  | 9.3%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 112    | 0.460  | 0.251 | 28.072  | 5.5%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 112    | 0.261  | 0.122 | 13.609  | 2.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.3%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 1 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 1. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 19 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 19 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 19 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 19 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 19 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 19 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 3. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 95     | 3.944  | 2.060 | 195.685 | 36.1%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 125    | 1.578  | 1.031 | 128.823 | 23.8%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 128000 | 0.001  | 0.001 | 69.417  | 12.8%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 118    | 0.712  | 0.448 | 52.908  | 9.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 20     | 2.848  | 2.512 | 50.242  | 9.3%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 118    | 0.438  | 0.251 | 29.641  | 5.5%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 118    | 0.231  | 0.121 | 14.273  | 2.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 20 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 20 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 20 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 20 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 20 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 100    | 4.228  | 2.056 | 205.577 | 36.2%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 131    | 1.576  | 1.020 | 133.681 | 23.5%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 134144 | 0.001  | 0.001 | 72.847  | 12.8%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 125    | 0.736  | 0.446 | 55.755  | 9.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 21     | 2.554  | 2.514 | 52.796  | 9.3%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 125    | 0.446  | 0.253 | 31.590  | 5.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 125    | 0.246  | 0.120 | 14.945  | 2.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 21 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 21 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 21 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 21 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 21 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 105    | 4.219  | 2.051 | 215.405 | 36.2%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 137    | 1.587  | 1.014 | 138.986 | 23.4%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 140288 | 0.001  | 0.001 | 76.271  | 12.8%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 131    | 0.725  | 0.446 | 58.463  | 9.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 22     | 2.228  | 2.501 | 55.024  | 9.3%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 131    | 0.455  | 0.253 | 33.138  | 5.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 131    | 0.252  | 0.121 | 15.902  | 2.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 22 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 22 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 22 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 22 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 22 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 110    | 4.265  | 2.056 | 226.190 | 36.4%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 143    | 1.575  | 1.009 | 144.344 | 23.2%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 146432 | 0.001  | 0.001 | 79.718  | 12.8%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 137    | 0.743  | 0.447 | 61.241  | 9.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 23     | 2.916  | 2.519 | 57.940  | 9.3%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 137    | 0.468  | 0.254 | 34.735  | 5.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 137    | 0.232  | 0.121 | 16.629  | 2.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 1. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 23 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 23 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 23 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 23 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 23 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 23 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 3. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 114    | 3.927  | 2.061 | 235.010 | 36.0%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 150    | 1.582  | 1.028 | 154.210 | 23.6%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 153600 | 0.001  | 0.001 | 83.352  | 12.8%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 143    | 0.736  | 0.447 | 63.946  | 9.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 24     | 2.540  | 2.520 | 60.480  | 9.3%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 143    | 0.444  | 0.253 | 36.246  | 5.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 143    | 0.278  | 0.123 | 17.660  | 2.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 24 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 24 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 24 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 24 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 24 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 119    | 4.232  | 2.059 | 245.019 | 36.0%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 156    | 1.577  | 1.023 | 159.557 | 23.5%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 159744 | 0.001  | 0.001 | 86.785  | 12.8%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 150    | 0.770  | 0.447 | 67.044  | 9.9%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 25     | 2.825  | 2.532 | 63.305  | 9.3%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 150    | 0.484  | 0.255 | 38.193  | 5.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 150    | 0.269  | 0.124 | 18.548  | 2.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 25 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 25 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 25 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 25 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 25 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 124    | 4.481  | 2.061 | 255.522 | 36.1%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 162    | 1.570  | 1.018 | 164.911 | 23.3%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 165888 | 0.001  | 0.001 | 90.224  | 12.7%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 156    | 0.823  | 0.451 | 70.337  | 9.9%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 26     | 3.280  | 2.561 | 66.585  | 9.4%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 156    | 0.525  | 0.255 | 39.807  | 5.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 156    | 0.249  | 0.125 | 19.479  | 2.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 26 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 26 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 26 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 26 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 26 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 129    | 4.318  | 2.059 | 265.605 | 36.1%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 168    | 1.584  | 1.013 | 170.227 | 23.1%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 172032 | 0.001  | 0.001 | 93.694  | 12.7%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 162    | 0.765  | 0.454 | 73.489  | 10.0%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 27     | 3.777  | 2.606 | 70.362  | 9.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 162    | 0.477  | 0.256 | 41.519  | 5.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 162    | 0.233  | 0.125 | 20.199  | 2.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 1. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 27 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 27 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 27 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 27 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 27 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 27 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 3. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 133    | 3.942  | 2.066 | 274.815 | 35.8%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 175    | 1.588  | 1.027 | 179.780 | 23.4%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 179200 | 0.001  | 0.001 | 97.342  | 12.7%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 168    | 0.771  | 0.454 | 76.227  | 9.9%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 28     | 2.927  | 2.617 | 73.288  | 9.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 168    | 0.451  | 0.257 | 43.238  | 5.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 168    | 0.268  | 0.125 | 20.989  | 2.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 28 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 28 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 28 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 28 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 28 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 138    | 4.352  | 2.064 | 284.845 | 35.9%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 181    | 1.592  | 1.023 | 185.110 | 23.3%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 185344 | 0.001  | 0.001 | 100.786 | 12.7%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 175    | 0.785  | 0.450 | 78.744  | 9.9%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 29     | 3.723  | 2.656 | 77.011  | 9.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 175    | 0.470  | 0.256 | 44.848  | 5.6%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 175    | 0.299  | 0.124 | 21.699  | 2.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 2 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 29 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 29 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 29 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 29 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 29 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 143    | 4.307  | 2.065 | 295.284 | 35.9%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 187    | 1.581  | 1.018 | 190.428 | 23.2%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 191488 | 0.001  | 0.001 | 104.223 | 12.7%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 181    | 0.812  | 0.451 | 81.546  | 9.9%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 30     | 3.068  | 2.669 | 80.079  | 9.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 181    | 0.494  | 0.257 | 46.476  | 5.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 181    | 0.283  | 0.125 | 22.670  | 2.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 3 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 0. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 30 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 0. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 30 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 30 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 30 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 2. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 30 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 4. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 148    | 4.223  | 2.062 | 305.190 | 36.0%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 193    | 1.579  | 1.014 | 195.723 | 23.1%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 197632 | 0.001  | 0.001 | 107.661 | 12.7%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 187    | 0.780  | 0.451 | 84.413  | 9.9%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 31     | 2.817  | 2.674 | 82.896  | 9.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 187    | 0.486  | 0.257 | 48.047  | 5.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 187    | 0.249  | 0.125 | 23.438  | 2.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.2%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | p... | ... | ... | fe... | d... | l | s... | d | t | f... | (v | d... |
+INFO  +------+-----+-----+-------+------+---+------+---+---+------+----+------+
+INFO  | ... | 3 | ... | 25... | bf... | [32m...[0m | [38;5;76m...[0m | ... | ... | 1. | ... |    |
+INFO  +-----+---+-----+-------+-------+-----+-----+-----+-----+----+-----+----+
+INFO  | ... | 31 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 31 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 31 | ... | 40... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 0. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 31 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 31 | ... | 25... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 1. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | ... | 31 | ... | 92... | bf16... | [32m0.[0m | [38;5;76m...[0m | 0. | 1. | 3. | ... |    |
+INFO  +-----+----+-----+-------+---------+----+-----+----+----+----+-----+----+
+INFO  | Pre-qua... | 152    | 3.918  | 2.066 | 313.956 | 35.8%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 200    | 1.587  | 1.028 | 205.549 | 23.5%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 204800 | 0.001  | 0.001 | 111.303 | 12.7%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 193    | 0.798  | 0.451 | 87.106  | 9.9%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 31     | 2.817  | 2.674 | 82.896  | 9.5%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 193    | 0.485  | 0.258 | 49.745  | 5.7%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 193    | 0.277  | 0.126 | 24.230  | 2.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.1%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  {'process': 'gptq', 'layer': 0, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000822', 'samples': '532539', 'damp': '0.05000', 'time': '0.762', 'fwd_time': '0.912', '(v)ram': 'cuda 9.36G'}
+INFO  {'process': 'gptq', 'layer': 0, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000476', 'samples': '532539', 'damp': '0.05000', 'time': '0.429', 'fwd_time': '0.761', '(v)ram': 'cuda 9.47G'}
+INFO  {'process': 'gptq', 'layer': 0, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000000', 'samples': '532539', 'damp': '0.05000', 'time': '0.691', 'fwd_time': '2.331', '(v)ram': 'cuda 9.52G'}
+INFO  {'process': 'gptq', 'layer': 0, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000036', 'samples': '532539', 'damp': '0.05000', 'time': '1.055', 'fwd_time': '2.252', '(v)ram': 'cuda 10.04G'}
+INFO  {'process': 'gptq', 'layer': 0, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000032', 'samples': '532539', 'damp': '0.05000', 'time': '1.068', 'fwd_time': '2.252', '(v)ram': 'cuda 10.04G'}
+INFO  {'process': 'gptq', 'layer': 0, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000000', 'samples': '532539', 'damp': '0.05000', 'time': '1.573', 'fwd_time': '4.143', '(v)ram': 'cuda 11.31G'}
+INFO  {'process': 'gptq', 'layer': 1, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000243', 'samples': '532539', 'damp': '0.05000', 'time': '0.422', 'fwd_time': '0.747', '(v)ram': 'cuda 11.31G'}
+INFO  {'process': 'gptq', 'layer': 1, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000122', 'samples': '532539', 'damp': '0.05000', 'time': '0.424', 'fwd_time': '0.751', '(v)ram': 'cuda 11.31G'}
+INFO  {'process': 'gptq', 'layer': 1, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000000', 'samples': '532539', 'damp': '0.05000', 'time': '0.682', 'fwd_time': '1.914', '(v)ram': 'cuda 11.31G'}
+INFO  {'process': 'gptq', 'layer': 1, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000082', 'samples': '532539', 'damp': '0.05000', 'time': '1.112', 'fwd_time': '2.267', '(v)ram': 'cuda 11.31G'}
+INFO  {'process': 'gptq', 'layer': 1, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000070', 'samples': '532539', 'damp': '0.05000', 'time': '1.115', 'fwd_time': '2.267', '(v)ram': 'cuda 11.31G'}
+INFO  {'process': 'gptq', 'layer': 1, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000000', 'samples': '532539', 'damp': '0.05000', 'time': '1.564', 'fwd_time': '4.181', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 2, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000414', 'samples': '532539', 'damp': '0.05000', 'time': '0.422', 'fwd_time': '0.788', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 2, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000209', 'samples': '532539', 'damp': '0.05000', 'time': '0.425', 'fwd_time': '0.749', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 2, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000000', 'samples': '532539', 'damp': '0.05000', 'time': '0.681', 'fwd_time': '1.973', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 2, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000098', 'samples': '532539', 'damp': '0.05000', 'time': '1.098', 'fwd_time': '2.321', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 2, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000131', 'samples': '532539', 'damp': '0.05000', 'time': '1.102', 'fwd_time': '2.321', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 2, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000000', 'samples': '532539', 'damp': '0.05000', 'time': '1.574', 'fwd_time': '4.259', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 3, 'module': 'self_attn.v_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000132', 'samples': '532539', 'damp': '0.05000', 'time': '1.731', 'fwd_time': '1.443', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 3, 'module': 'self_attn.q_proj', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001360', 'samples': '532539', 'damp': '0.05000', 'time': '1.736', 'fwd_time': '1.443', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 3, 'module': 'self_attn.k_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000118', 'samples': '532539', 'damp': '0.05000', 'time': '1.744', 'fwd_time': '1.443', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 3, 'module': 'self_attn.o_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000001', 'samples': '532539', 'damp': '0.05000', 'time': '0.676', 'fwd_time': '1.714', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 3, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000135', 'samples': '532539', 'damp': '0.05000', 'time': '1.103', 'fwd_time': '1.974', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 3, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000160', 'samples': '532539', 'damp': '0.05000', 'time': '1.106', 'fwd_time': '1.974', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 3, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000001', 'samples': '532539', 'damp': '0.05000', 'time': '1.564', 'fwd_time': '3.851', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 4, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000683', 'samples': '532539', 'damp': '0.05000', 'time': '0.422', 'fwd_time': '0.712', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 4, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000362', 'samples': '532539', 'damp': '0.05000', 'time': '0.429', 'fwd_time': '0.754', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 4, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000001', 'samples': '532539', 'damp': '0.05000', 'time': '0.675', 'fwd_time': '1.923', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 4, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000232', 'samples': '532539', 'damp': '0.05000', 'time': '1.072', 'fwd_time': '2.264', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 4, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000194', 'samples': '532539', 'damp': '0.05000', 'time': '1.077', 'fwd_time': '2.264', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 4, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000001', 'samples': '532539', 'damp': '0.05000', 'time': '1.567', 'fwd_time': '4.202', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 5, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000834', 'samples': '532539', 'damp': '0.05000', 'time': '0.419', 'fwd_time': '0.715', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 5, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000433', 'samples': '532539', 'damp': '0.05000', 'time': '0.420', 'fwd_time': '0.756', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 5, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000001', 'samples': '532539', 'damp': '0.05000', 'time': '0.683', 'fwd_time': '1.918', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 5, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000317', 'samples': '532539', 'damp': '0.05000', 'time': '1.107', 'fwd_time': '2.255', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 5, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000244', 'samples': '532539', 'damp': '0.05000', 'time': '1.106', 'fwd_time': '2.255', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 5, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000002', 'samples': '532539', 'damp': '0.05000', 'time': '1.572', 'fwd_time': '4.205', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 6, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000834', 'samples': '532539', 'damp': '0.05000', 'time': '0.422', 'fwd_time': '0.717', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 6, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000357', 'samples': '532539', 'damp': '0.05000', 'time': '0.421', 'fwd_time': '0.755', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 6, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000002', 'samples': '532539', 'damp': '0.05000', 'time': '0.681', 'fwd_time': '1.898', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 6, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000394', 'samples': '532539', 'damp': '0.05000', 'time': '1.106', 'fwd_time': '2.248', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 6, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000281', 'samples': '532539', 'damp': '0.05000', 'time': '1.108', 'fwd_time': '2.248', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 6, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000002', 'samples': '532539', 'damp': '0.05000', 'time': '1.580', 'fwd_time': '4.206', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 7, 'module': 'self_attn.v_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000098', 'samples': '532539', 'damp': '0.05000', 'time': '1.772', 'fwd_time': '1.434', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 7, 'module': 'self_attn.q_proj', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000895', 'samples': '532539', 'damp': '0.05000', 'time': '1.781', 'fwd_time': '1.434', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 7, 'module': 'self_attn.k_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000094', 'samples': '532539', 'damp': '0.05000', 'time': '1.783', 'fwd_time': '1.434', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 7, 'module': 'self_attn.o_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000003', 'samples': '532539', 'damp': '0.05000', 'time': '0.676', 'fwd_time': '1.532', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 7, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000452', 'samples': '532539', 'damp': '0.05000', 'time': '1.097', 'fwd_time': '1.871', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 7, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000301', 'samples': '532539', 'damp': '0.05000', 'time': '1.099', 'fwd_time': '1.871', '(v)ram': 'cuda 11.35G'}
+INFO  {'process': 'gptq', 'layer': 7, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000002', 'samples': '532539', 'damp': '0.05000', 'time': '1.579', 'fwd_time': '3.870', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 8, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000965', 'samples': '532539', 'damp': '0.05000', 'time': '0.423', 'fwd_time': '0.720', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 8, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000438', 'samples': '532539', 'damp': '0.05000', 'time': '0.421', 'fwd_time': '0.750', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 8, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000002', 'samples': '532539', 'damp': '0.05000', 'time': '0.676', 'fwd_time': '1.918', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 8, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000321', 'samples': '532539', 'damp': '0.05000', 'time': '1.096', 'fwd_time': '2.260', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 8, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000446', 'samples': '532539', 'damp': '0.05000', 'time': '1.101', 'fwd_time': '2.260', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 8, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000002', 'samples': '532539', 'damp': '0.05000', 'time': '1.573', 'fwd_time': '4.232', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 9, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001017', 'samples': '532539', 'damp': '0.05000', 'time': '0.419', 'fwd_time': '0.716', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 9, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000447', 'samples': '532539', 'damp': '0.05000', 'time': '0.419', 'fwd_time': '0.757', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 9, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000002', 'samples': '532539', 'damp': '0.05000', 'time': '0.679', 'fwd_time': '1.896', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 9, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000429', 'samples': '532539', 'damp': '0.05000', 'time': '1.102', 'fwd_time': '2.269', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 9, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000341', 'samples': '532539', 'damp': '0.05000', 'time': '1.102', 'fwd_time': '2.269', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 9, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000003', 'samples': '532539', 'damp': '0.05000', 'time': '1.579', 'fwd_time': '4.226', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 10, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000960', 'samples': '532539', 'damp': '0.05000', 'time': '0.424', 'fwd_time': '0.737', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 10, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000414', 'samples': '532539', 'damp': '0.05000', 'time': '0.420', 'fwd_time': '0.769', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 10, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000002', 'samples': '532539', 'damp': '0.05000', 'time': '0.684', 'fwd_time': '1.954', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 10, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000358', 'samples': '532539', 'damp': '0.05000', 'time': '1.106', 'fwd_time': '2.402', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 10, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000398', 'samples': '532539', 'damp': '0.05000', 'time': '1.115', 'fwd_time': '2.402', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 10, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000003', 'samples': '532539', 'damp': '0.05000', 'time': '1.578', 'fwd_time': '4.301', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 11, 'module': 'self_attn.k_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000087', 'samples': '532539', 'damp': '0.05000', 'time': '1.762', 'fwd_time': '1.446', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 11, 'module': 'self_attn.v_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000095', 'samples': '532539', 'damp': '0.05000', 'time': '1.764', 'fwd_time': '1.446', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 11, 'module': 'self_attn.q_proj', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000788', 'samples': '532539', 'damp': '0.05000', 'time': '1.766', 'fwd_time': '1.446', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 11, 'module': 'self_attn.o_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000004', 'samples': '532539', 'damp': '0.05000', 'time': '0.676', 'fwd_time': '1.555', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 11, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000408', 'samples': '532539', 'damp': '0.05000', 'time': '1.103', 'fwd_time': '1.884', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 11, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000384', 'samples': '532539', 'damp': '0.05000', 'time': '1.106', 'fwd_time': '1.884', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 11, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000003', 'samples': '532539', 'damp': '0.05000', 'time': '1.578', 'fwd_time': '3.919', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 12, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001037', 'samples': '532539', 'damp': '0.05000', 'time': '0.424', 'fwd_time': '0.729', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 12, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000394', 'samples': '532539', 'damp': '0.05000', 'time': '0.425', 'fwd_time': '0.752', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 12, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000002', 'samples': '532539', 'damp': '0.05000', 'time': '0.690', 'fwd_time': '1.902', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 12, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000402', 'samples': '532539', 'damp': '0.05000', 'time': '1.095', 'fwd_time': '2.257', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 12, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000385', 'samples': '532539', 'damp': '0.05000', 'time': '1.100', 'fwd_time': '2.257', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 12, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000003', 'samples': '532539', 'damp': '0.05000', 'time': '1.564', 'fwd_time': '4.228', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 13, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001157', 'samples': '532539', 'damp': '0.05000', 'time': '0.432', 'fwd_time': '0.719', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 13, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000487', 'samples': '532539', 'damp': '0.05000', 'time': '0.421', 'fwd_time': '0.755', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 13, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000002', 'samples': '532539', 'damp': '0.05000', 'time': '0.678', 'fwd_time': '1.900', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 13, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000394', 'samples': '532539', 'damp': '0.05000', 'time': '1.094', 'fwd_time': '2.250', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 13, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000416', 'samples': '532539', 'damp': '0.05000', 'time': '1.098', 'fwd_time': '2.250', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 13, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000003', 'samples': '532539', 'damp': '0.05000', 'time': '1.577', 'fwd_time': '4.229', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 14, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001100', 'samples': '532539', 'damp': '0.05000', 'time': '0.423', 'fwd_time': '0.753', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 14, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000439', 'samples': '532539', 'damp': '0.05000', 'time': '0.420', 'fwd_time': '0.824', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 14, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000003', 'samples': '532539', 'damp': '0.05000', 'time': '0.674', 'fwd_time': '1.945', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 14, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000389', 'samples': '532539', 'damp': '0.05000', 'time': '1.110', 'fwd_time': '2.338', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 14, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000389', 'samples': '532539', 'damp': '0.05000', 'time': '1.111', 'fwd_time': '2.338', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 14, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000003', 'samples': '532539', 'damp': '0.05000', 'time': '1.581', 'fwd_time': '4.640', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 15, 'module': 'self_attn.k_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000092', 'samples': '532539', 'damp': '0.05000', 'time': '1.769', 'fwd_time': '1.431', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 15, 'module': 'self_attn.q_proj', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000000808', 'samples': '532539', 'damp': '0.05000', 'time': '1.778', 'fwd_time': '1.431', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 15, 'module': 'self_attn.v_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000122', 'samples': '532539', 'damp': '0.05000', 'time': '1.782', 'fwd_time': '1.431', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 15, 'module': 'self_attn.o_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000004', 'samples': '532539', 'damp': '0.05000', 'time': '0.676', 'fwd_time': '1.548', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 15, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000443', 'samples': '532539', 'damp': '0.05000', 'time': '1.094', 'fwd_time': '1.914', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 15, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000438', 'samples': '532539', 'damp': '0.05000', 'time': '1.103', 'fwd_time': '1.914', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 15, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000005', 'samples': '532539', 'damp': '0.05000', 'time': '1.574', 'fwd_time': '3.988', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 16, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001133', 'samples': '532539', 'damp': '0.05000', 'time': '0.422', 'fwd_time': '0.726', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 16, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000462', 'samples': '532539', 'damp': '0.05000', 'time': '0.420', 'fwd_time': '0.768', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 16, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000004', 'samples': '532539', 'damp': '0.05000', 'time': '0.679', 'fwd_time': '1.921', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 16, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000481', 'samples': '532539', 'damp': '0.05000', 'time': '1.074', 'fwd_time': '2.339', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 16, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000466', 'samples': '532539', 'damp': '0.05000', 'time': '1.081', 'fwd_time': '2.339', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 16, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000006', 'samples': '532539', 'damp': '0.05000', 'time': '1.567', 'fwd_time': '4.608', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 17, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001445', 'samples': '532539', 'damp': '0.05000', 'time': '0.424', 'fwd_time': '0.814', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 17, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000496', 'samples': '532539', 'damp': '0.05000', 'time': '0.425', 'fwd_time': '0.786', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 17, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000005', 'samples': '532539', 'damp': '0.05000', 'time': '0.680', 'fwd_time': '1.956', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 17, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000486', 'samples': '532539', 'damp': '0.05000', 'time': '1.097', 'fwd_time': '2.336', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 17, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000481', 'samples': '532539', 'damp': '0.05000', 'time': '1.102', 'fwd_time': '2.336', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 17, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000006', 'samples': '532539', 'damp': '0.05000', 'time': '1.578', 'fwd_time': '4.318', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 18, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001287', 'samples': '532539', 'damp': '0.05000', 'time': '0.426', 'fwd_time': '0.869', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 18, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000511', 'samples': '532539', 'damp': '0.05000', 'time': '0.418', 'fwd_time': '0.833', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 18, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000007', 'samples': '532539', 'damp': '0.05000', 'time': '0.677', 'fwd_time': '2.102', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 18, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000525', 'samples': '532539', 'damp': '0.05000', 'time': '1.101', 'fwd_time': '2.740', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 18, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000583', 'samples': '532539', 'damp': '0.05000', 'time': '1.103', 'fwd_time': '2.740', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 18, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000011', 'samples': '532539', 'damp': '0.05000', 'time': '1.569', 'fwd_time': '4.264', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 19, 'module': 'self_attn.q_proj', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001043', 'samples': '532539', 'damp': '0.05000', 'time': '1.789', 'fwd_time': '1.452', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 19, 'module': 'self_attn.k_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000119', 'samples': '532539', 'damp': '0.05000', 'time': '1.795', 'fwd_time': '1.452', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 19, 'module': 'self_attn.v_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000225', 'samples': '532539', 'damp': '0.05000', 'time': '1.798', 'fwd_time': '1.452', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 19, 'module': 'self_attn.o_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000015', 'samples': '532539', 'damp': '0.05000', 'time': '0.674', 'fwd_time': '1.618', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 19, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000737', 'samples': '532539', 'damp': '0.05000', 'time': '1.083', 'fwd_time': '1.909', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 19, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000667', 'samples': '532539', 'damp': '0.05000', 'time': '1.090', 'fwd_time': '1.909', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 19, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000015', 'samples': '532539', 'damp': '0.05000', 'time': '1.576', 'fwd_time': '3.944', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 20, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000002119', 'samples': '532539', 'damp': '0.05000', 'time': '0.418', 'fwd_time': '0.720', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 20, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000868', 'samples': '532539', 'damp': '0.05000', 'time': '0.421', 'fwd_time': '0.765', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 20, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000008', 'samples': '532539', 'damp': '0.05000', 'time': '0.677', 'fwd_time': '1.928', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 20, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000644', 'samples': '532539', 'damp': '0.05000', 'time': '0.873', 'fwd_time': '2.252', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 20, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000956', 'samples': '532539', 'damp': '0.05000', 'time': '0.883', 'fwd_time': '2.252', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 20, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000014', 'samples': '532539', 'damp': '0.05000', 'time': '1.574', 'fwd_time': '4.228', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 21, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000002141', 'samples': '532539', 'damp': '0.05000', 'time': '0.422', 'fwd_time': '0.718', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 21, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000961', 'samples': '532539', 'damp': '0.05000', 'time': '0.418', 'fwd_time': '0.751', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 21, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000009', 'samples': '532539', 'damp': '0.05000', 'time': '0.676', 'fwd_time': '1.895', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 21, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000668', 'samples': '532539', 'damp': '0.05000', 'time': '1.094', 'fwd_time': '2.245', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 21, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001051', 'samples': '532539', 'damp': '0.05000', 'time': '1.097', 'fwd_time': '2.245', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 21, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000016', 'samples': '532539', 'damp': '0.05000', 'time': '1.585', 'fwd_time': '4.219', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 22, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001990', 'samples': '532539', 'damp': '0.05000', 'time': '0.426', 'fwd_time': '0.913', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 22, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000001110', 'samples': '532539', 'damp': '0.05000', 'time': '0.428', 'fwd_time': '0.943', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 22, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000010', 'samples': '532539', 'damp': '0.05000', 'time': '0.679', 'fwd_time': '2.042', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 22, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001430', 'samples': '532539', 'damp': '0.05000', 'time': '1.119', 'fwd_time': '2.622', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 22, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000793', 'samples': '532539', 'damp': '0.05000', 'time': '1.121', 'fwd_time': '2.622', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 22, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000023', 'samples': '532539', 'damp': '0.05000', 'time': '1.573', 'fwd_time': '4.265', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 23, 'module': 'self_attn.v_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000276', 'samples': '532539', 'damp': '0.05000', 'time': '1.786', 'fwd_time': '1.430', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 23, 'module': 'self_attn.q_proj', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001323', 'samples': '532539', 'damp': '0.05000', 'time': '1.789', 'fwd_time': '1.430', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 23, 'module': 'self_attn.k_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000137', 'samples': '532539', 'damp': '0.05000', 'time': '1.793', 'fwd_time': '1.430', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 23, 'module': 'self_attn.o_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000016', 'samples': '532539', 'damp': '0.05000', 'time': '0.674', 'fwd_time': '1.552', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 23, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001273', 'samples': '532539', 'damp': '0.05000', 'time': '1.109', 'fwd_time': '1.911', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 23, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000803', 'samples': '532539', 'damp': '0.05000', 'time': '1.112', 'fwd_time': '1.911', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 23, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000020', 'samples': '532539', 'damp': '0.05000', 'time': '1.580', 'fwd_time': '3.927', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 24, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000002366', 'samples': '532539', 'damp': '0.05000', 'time': '0.422', 'fwd_time': '0.815', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 24, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000001102', 'samples': '532539', 'damp': '0.05000', 'time': '0.420', 'fwd_time': '0.762', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 24, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000012', 'samples': '532539', 'damp': '0.05000', 'time': '0.685', 'fwd_time': '1.923', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 24, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001364', 'samples': '532539', 'damp': '0.05000', 'time': '1.114', 'fwd_time': '2.276', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 24, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000789', 'samples': '532539', 'damp': '0.05000', 'time': '1.116', 'fwd_time': '2.276', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 24, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000017', 'samples': '532539', 'damp': '0.05000', 'time': '1.575', 'fwd_time': '4.232', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 25, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000002527', 'samples': '532539', 'damp': '0.05000', 'time': '0.445', 'fwd_time': '0.767', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 25, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000001211', 'samples': '532539', 'damp': '0.05000', 'time': '0.420', 'fwd_time': '0.813', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 25, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000012', 'samples': '532539', 'damp': '0.05000', 'time': '0.677', 'fwd_time': '2.039', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 25, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000864', 'samples': '532539', 'damp': '0.05000', 'time': '1.114', 'fwd_time': '2.403', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 25, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001610', 'samples': '532539', 'damp': '0.05000', 'time': '1.117', 'fwd_time': '2.403', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 25, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000019', 'samples': '532539', 'damp': '0.05000', 'time': '1.567', 'fwd_time': '4.481', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 26, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000002234', 'samples': '532539', 'damp': '0.05000', 'time': '0.421', 'fwd_time': '0.816', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 26, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000001299', 'samples': '532539', 'damp': '0.05000', 'time': '0.426', 'fwd_time': '0.775', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 26, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000016', 'samples': '532539', 'damp': '0.05000', 'time': '0.680', 'fwd_time': '1.912', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 26, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001006', 'samples': '532539', 'damp': '0.05000', 'time': '1.093', 'fwd_time': '2.262', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 26, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001939', 'samples': '532539', 'damp': '0.05000', 'time': '1.101', 'fwd_time': '2.262', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 26, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000026', 'samples': '532539', 'damp': '0.05000', 'time': '1.583', 'fwd_time': '4.318', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 27, 'module': 'self_attn.q_proj', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001308', 'samples': '532539', 'damp': '0.05000', 'time': '1.686', 'fwd_time': '1.860', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 27, 'module': 'self_attn.v_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000595', 'samples': '532539', 'damp': '0.05000', 'time': '1.700', 'fwd_time': '1.860', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 27, 'module': 'self_attn.k_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000150', 'samples': '532539', 'damp': '0.05000', 'time': '1.709', 'fwd_time': '1.860', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 27, 'module': 'self_attn.o_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000048', 'samples': '532539', 'damp': '0.05000', 'time': '0.675', 'fwd_time': '1.539', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 27, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001052', 'samples': '532539', 'damp': '0.05000', 'time': '1.088', 'fwd_time': '1.869', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 27, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001965', 'samples': '532539', 'damp': '0.05000', 'time': '1.089', 'fwd_time': '1.869', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 27, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000032', 'samples': '532539', 'damp': '0.05000', 'time': '1.586', 'fwd_time': '3.942', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 28, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000002749', 'samples': '532539', 'damp': '0.05000', 'time': '0.438', 'fwd_time': '0.721', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 28, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000001263', 'samples': '532539', 'damp': '0.05000', 'time': '0.428', 'fwd_time': '0.766', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 28, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000032', 'samples': '532539', 'damp': '0.05000', 'time': '0.669', 'fwd_time': '1.919', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 28, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001042', 'samples': '532539', 'damp': '0.05000', 'time': '1.092', 'fwd_time': '2.272', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 28, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001887', 'samples': '532539', 'damp': '0.05000', 'time': '1.100', 'fwd_time': '2.272', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 28, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000039', 'samples': '532539', 'damp': '0.05000', 'time': '1.590', 'fwd_time': '4.352', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 29, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001978', 'samples': '532539', 'damp': '0.05000', 'time': '0.420', 'fwd_time': '0.931', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 29, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000001120', 'samples': '532539', 'damp': '0.05000', 'time': '0.420', 'fwd_time': '0.909', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 29, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000034', 'samples': '532539', 'damp': '0.05000', 'time': '0.676', 'fwd_time': '1.999', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 29, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000002058', 'samples': '532539', 'damp': '0.05000', 'time': '1.103', 'fwd_time': '2.293', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 29, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001142', 'samples': '532539', 'damp': '0.05000', 'time': '1.106', 'fwd_time': '2.293', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 29, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000054', 'samples': '532539', 'damp': '0.05000', 'time': '1.579', 'fwd_time': '4.307', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 30, 'module': 'linear_attn.in_proj_qkv', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000002088', 'samples': '532539', 'damp': '0.05000', 'time': '0.423', 'fwd_time': '0.723', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 30, 'module': 'linear_attn.in_proj_z', 'feat: in, out': '2560, 4096', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000976', 'samples': '532539', 'damp': '0.05000', 'time': '0.421', 'fwd_time': '0.759', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 30, 'module': 'linear_attn.out_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000086', 'samples': '532539', 'damp': '0.05000', 'time': '0.681', 'fwd_time': '1.934', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 30, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001120', 'samples': '532539', 'damp': '0.05000', 'time': '1.086', 'fwd_time': '2.267', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 30, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001876', 'samples': '532539', 'damp': '0.05000', 'time': '1.094', 'fwd_time': '2.267', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 30, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000074', 'samples': '532539', 'damp': '0.05000', 'time': '1.577', 'fwd_time': '4.223', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 31, 'module': 'self_attn.q_proj', 'feat: in, out': '2560, 8192', 'dtype: size': 'bf16: 41.3MB', 'loss': '0.0000001529', 'samples': '532539', 'damp': '0.05000', 'time': '1.743', 'fwd_time': '1.429', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 31, 'module': 'self_attn.v_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000550', 'samples': '532539', 'damp': '0.05000', 'time': '1.754', 'fwd_time': '1.429', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 31, 'module': 'self_attn.k_proj', 'feat: in, out': '2560, 1024', 'dtype: size': 'bf16: 5.2MB', 'loss': '0.0000000154', 'samples': '532539', 'damp': '0.05000', 'time': '1.758', 'fwd_time': '1.429', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 31, 'module': 'self_attn.o_proj', 'feat: in, out': '4096, 2560', 'dtype: size': 'bf16: 20.6MB', 'loss': '0.0000000134', 'samples': '532539', 'damp': '0.05000', 'time': '0.675', 'fwd_time': '1.538', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 31, 'module': 'mlp.up_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001029', 'samples': '532539', 'damp': '0.05000', 'time': '1.146', 'fwd_time': '1.880', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 31, 'module': 'mlp.gate_proj', 'feat: in, out': '2560, 9216', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000001616', 'samples': '532539', 'damp': '0.05000', 'time': '1.151', 'fwd_time': '1.880', '(v)ram': 'cuda 11.49G'}
+INFO  {'process': 'gptq', 'layer': 31, 'module': 'mlp.down_proj', 'feat: in, out': '9216, 2560', 'dtype: size': 'bf16: 46.4MB', 'loss': '0.0000000154', 'samples': '532539', 'damp': '0.05000', 'time': '1.577', 'fwd_time': '3.918', '(v)ram': 'cuda 11.49G'}
+INFO  | Pre-qua... | 152    | 3.918  | 2.066 | 313.956 | 35.6%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 200    | 1.587  | 1.028 | 205.549 | 23.3%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 204800 | 0.001  | 0.001 | 111.303 | 12.6%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 200    | 0.758  | 0.449 | 89.845  | 10.2%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 31     | 2.817  | 2.674 | 82.896  | 9.4%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 200    | 0.475  | 0.256 | 51.259  | 5.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 200    | 0.259  | 0.127 | 25.360  | 2.9%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.1%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 1      | 0.001  | 0.001 | 0.001   | 0.0%   | gptq        |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+WARN  Using 'format = FORMAT.GPTQ_V2': the serialized model is only supported by GPT-QModel version >= 0.9.0.
+Writing model shards: 0it [00:00, ?it/s]Writing model shards: 0it [00:00, ?it/s]
+INFO  Saved Quantize Config: 
+{
+  "bits": 8,
+  "group_size": 128,
+  "desc_act": false,
+  "lm_head": false,
+  "method": "gptq",
+  "quant_method": "gptq",
+  "format": "gptq_v2",
+  "checkpoint_format": "gptq_v2",
+  "pack_dtype": "int32",
+  "meta": {
+    "quantizer": [
+      "gptqmodel:7.3.2"
+    ],
+    "uri": "https://github.com/modelcloud/gptqmodel",
+    "damp_percent": 0.05,
+    "damp_auto_increment": 0.01,
+    "static_groups": false,
+    "true_sequential": true,
+    "mse": 0.0,
+    "gptaq": null,
+    "foem": null,
+    "act_group_aware": true,
+    "fallback": {
+      "strategy": "rtn",
+      "threshold": "0.5%",
+      "smooth": null
+    },
+    "offload_to_disk": false,
+    "offload_to_disk_path": null,
+    "pack_impl": "cpu",
+    "gc_mode": "interval",
+    "wait_for_submodule_finalizers": false,
+    "auto_forward_data_parallel": false,
+    "dense_vram_strategy": "exclusive",
+    "dense_vram_strategy_devices": null,
+    "moe_vram_strategy": "exclusive",
+    "moe_vram_strategy_devices": null,
+    "mock_quantization": false,
+    "hessian": {
+      "chunk_size": null,
+      "chunk_bytes": null,
+      "staging_dtype": "float32"
+    }
+  },
+  "sym": true
+}
+Files in directory:
+generation_config.json
+config.json
+quant_log.csv
+quantize_config.json
+Content of saved `generation_config.json`:
+{
+    "_from_model_config": true,
+    "do_sample": true,
+    "eos_token_id": 248044,
+    "transformers_version": "5.14.1",
+    "use_cache": true
+}
+Content of saved `config.json`:
+{
+    "architectures": [
+        "Qwen3_5ForCausalLM"
+    ],
+    "attention_bias": false,
+    "attention_dropout": 0.0,
+    "attn_output_gate": true,
+    "bos_token_id": null,
+    "dtype": "bfloat16",
+    "eos_token_id": 248044,
+    "full_attention_interval": 4,
+    "head_dim": 256,
+    "hidden_act": "silu",
+    "hidden_size": 2560,
+    "initializer_range": 0.02,
+    "intermediate_size": 9216,
+    "layer_types": [
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention"
+    ],
+    "linear_conv_kernel_dim": 4,
+    "linear_key_head_dim": 128,
+    "linear_num_key_heads": 16,
+    "linear_num_value_heads": 32,
+    "linear_value_head_dim": 128,
+    "mamba_ssm_dtype": "float32",
+    "max_position_embeddings": 262144,
+    "mlp_only_layers": [],
+    "model_type": "qwen3_5_text",
+    "mtp_num_hidden_layers": 1,
+    "mtp_use_dedicated_embeddings": false,
+    "num_attention_heads": 16,
+    "num_hidden_layers": 32,
+    "num_key_value_heads": 4,
+    "pad_token_id": 248044,
+    "partial_rotary_factor": 0.25,
+    "quantization_config": {
+        "bits": 8,
+        "checkpoint_format": "gptq_v2",
+        "desc_act": false,
+        "format": "gptq_v2",
+        "group_size": 128,
+        "lm_head": false,
+        "meta": {
+            "act_group_aware": true,
+            "auto_forward_data_parallel": false,
+            "damp_auto_increment": 0.01,
+            "damp_percent": 0.05,
+            "dense_vram_strategy": "exclusive",
+            "dense_vram_strategy_devices": null,
+            "fallback": {
+                "smooth": null,
+                "strategy": "rtn",
+                "threshold": "0.5%"
+            },
+            "foem": null,
+            "gc_mode": "interval",
+            "gptaq": null,
+            "hessian": {
+                "chunk_bytes": null,
+                "chunk_size": null,
+                "staging_dtype": "float32"
+            },
+            "mock_quantization": false,
+            "moe_vram_strategy": "exclusive",
+            "moe_vram_strategy_devices": null,
+            "mse": 0.0,
+            "offload_to_disk": false,
+            "offload_to_disk_path": null,
+            "pack_impl": "cpu",
+            "quantizer": [
+                "gptqmodel:7.3.2"
+            ],
+            "static_groups": false,
+            "true_sequential": true,
+            "uri": "https://github.com/modelcloud/gptqmodel",
+            "wait_for_submodule_finalizers": false
+        },
+        "method": "gptq",
+        "pack_dtype": "int32",
+        "quant_method": "gptq",
+        "sym": true
+    },
+    "rms_norm_eps": 1e-06,
+    "rope_parameters": {
+        "mrope_interleaved": true,
+        "mrope_section": [
+            11,
+            11,
+            10
+        ],
+        "partial_rotary_factor": 0.25,
+        "rope_theta": 10000000,
+        "rope_type": "default"
+    },
+    "tie_word_embeddings": true,
+    "transformers_version": "5.14.1",
+    "use_cache": true,
+    "vocab_size": 248320
+}
+WARN  Model: No tensors matched prefixes ['mtp.'] while merging into the state dict
+INFO  Pre-Quantized model size: 8021.89MB, 7.83GB                              
+INFO  Quantized model size: 4704.59MB, 4.59GB                                  
+INFO  Size difference: 3317.30MB, 3.24GB - 41.35%                              
+INFO  | Pre-qua... | 152    | 3.918  | 2.066 | 313.956 | 35.4%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 200    | 1.587  | 1.028 | 205.549 | 23.2%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Forward... | 204800 | 0.001  | 0.001 | 111.303 | 12.5%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Submodu... | 200    | 0.758  | 0.449 | 89.845  | 10.1%  | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Post-qu... | 31     | 2.817  | 2.674 | 82.896  | 9.3%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 200    | 0.475  | 0.256 | 51.259  | 5.8%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Finaliz... | 200    | 0.259  | 0.127 | 25.360  | 2.9%   | model.la... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Model save | 1      | 5.702  | 5.702 | 5.702   | 0.6%   | /home/ru... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Capture... | 1      | 1.307  | 1.307 | 1.307   | 0.1%   | cache_in... |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+INFO  | Process... | 1      | 0.001  | 0.001 | 0.001   | 0.0%   | gptq        |
+INFO  +------------+--------+--------+-------+---------+--------+-------------+
+[2026-11-04 01:54:52,169] | INFO | submission.compression.recipe | Copying original model config to output path
+[2026-11-04 01:54:52,169] | INFO | submission.compression.recipe | Copied original model config: /home/rudrac/.cache/huggingface/hub/models--Qwen--Qwen3.5-4B/snapshots/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json -> models/temp/rebuild_check/compressed/original_config.json
+[2026-11-04 01:54:52,169] | INFO | submission.compression.recipe | Copying processor assets to output path
+[2026-11-04 01:54:52,170] | INFO | submission.compression.recipe | Copied processor assets: preprocessor_config.json, chat_template.jinja
+[2026-11-04 01:57:14,096] | INFO | submission.compression.vocab_embedding | Wrote models/temp/rebuild_check/compressed/model.czip: 3414528908 bytes
+[2026-11-04 01:57:14,853] | INFO | submission.compression.recipe | Memory after checkpoint serialization: cpu_rss=20924.1 MiB gpu_allocated=8189.2 MiB gpu_reserved=10802.0 MiB
+[2026-11-04 01:57:14,853] | INFO | submission.compression.recipe | Finished checkpoint serialization in 722.62s
+[2026-11-04 01:57:14,854] | INFO | submission.compression.recipe | Starting saving experiment metadata
+[2026-11-04 01:57:14,854] | INFO | submission.compression.recipe | Memory before saving experiment metadata: cpu_rss=20924.1 MiB gpu_allocated=8189.2 MiB gpu_reserved=10802.0 MiB
+[2026-11-04 01:57:17,036] | INFO | submission.io.checkpoint | Saved permanent compressed checkpoint: /home/rudrac/qwen-3.5-4b-compression/models/latest/compressed/compressed
+[2026-11-04 01:57:17,037] | INFO | submission.compression.recipe | Memory after saving experiment metadata: cpu_rss=20924.1 MiB gpu_allocated=8189.2 MiB gpu_reserved=10802.0 MiB
+[2026-11-04 01:57:17,037] | INFO | submission.compression.recipe | Finished saving experiment metadata in 2.18s
+[2026-11-04 01:57:17,038] | INFO | submission.compression.recipe | Memory after compression recipe: cpu_rss=20924.1 MiB gpu_allocated=8189.2 MiB gpu_reserved=10802.0 MiB
+[2026-11-04 01:57:17,038] | INFO | submission.compression.recipe | Finished compression recipe in 738.51s
+[2026-11-04 01:57:17,038] | INFO | submission.compression.recipe | Compression pipeline complete: requested=0.0000 achieved=0.0000
+INFO  QuantizeConfig: offload_to_disk_path auto set to temporary dir `/tmp/gptqmodel_z31icilq`
+HF: overriding trust_remote_code=True to False for `/tmp/tmpzi_mjbcm` because model_type `qwen3_5_text` is integrated in installed transformers as `Qwen3_5ForCausalLM`.
+from_quantized: adapter: None
+INFO  Loader: Auto dtype (native bfloat16): `torch.bfloat16`                   
+INFO  Estimated Quantization BPW (bits per weight): 8.31875 bpw, based on [bits: 8, group_size: 128]
+INFO:tokenicer.tokenicer:Tokenicer: Auto fixed pad_token_id=248044 (token='<|endoftext|>').
+INFO  The layer model.embed_tokens is not quantized.                           
+INFO  The layer model.layers.0.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.0.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.0.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.1.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.1.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.1.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.2.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.2.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.2.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.4.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.4.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.4.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.5.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.5.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.5.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.6.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.6.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.6.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.8.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.8.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.8.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.9.linear_attn.conv1d is not quantized.            
+INFO  The layer model.layers.9.linear_attn.in_proj_b is not quantized.         
+INFO  The layer model.layers.9.linear_attn.in_proj_a is not quantized.         
+INFO  The layer model.layers.10.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.10.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.10.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.12.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.12.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.12.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.13.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.13.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.13.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.14.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.14.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.14.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.16.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.16.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.16.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.17.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.17.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.17.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.18.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.18.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.18.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.20.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.20.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.20.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.21.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.21.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.21.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.22.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.22.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.22.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.24.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.24.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.24.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.25.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.25.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.25.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.26.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.26.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.26.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.28.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.28.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.28.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.29.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.29.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.29.linear_attn.in_proj_a is not quantized.        
+INFO  The layer model.layers.30.linear_attn.conv1d is not quantized.           
+INFO  The layer model.layers.30.linear_attn.in_proj_b is not quantized.        
+INFO  The layer model.layers.30.linear_attn.in_proj_a is not quantized.        
+INFO  Kernel: selected: `TorchLinear`                                          
+INFO  Kernel: candidates -> `[TorchLinear]`                                    
+INFO  Kernel: per-module selections -> `[TorchLinear=200]`                     
+INFO  Kernel: selected -> `TorchLinear`.                                       
+INFO  Loader: device = DEVICE.CUDA                                             
+INFO  Loader: Built map across 1 GPU(s), 36 entries. First 8: [('model.embed_tokens', 'cuda:0'), ('model.layers.0', 'cuda:0'), ('model.layers.1', 'cuda:0'), ('model.layers.2', 'cuda:0'), ('model.layers.3', 'cuda:0'), ('model.layers.4', 'cuda:0'), ('model.layers.5', 'cuda:0'), ('model.layers.6', 'cuda:0')]
+INFO  Loader: device_map = {'model.embed_tokens': 'cuda:0', 'model.layers.0': 'cuda:0', 'model.layers.1': 'cuda:0', 'model.layers.2': 'cuda:0', 'model.layers.3': 'cuda:0', 'model.layers.4': 'cuda:0', 'model.layers.5': 'cuda:0', 'model.layers.6': 'cuda:0', 'model.layers.7': 'cuda:0', 'model.layers.8': 'cuda:0', 'model.layers.9': 'cuda:0', 'model.layers.10': 'cuda:0', 'model.layers.11': 'cuda:0', 'model.layers.12': 'cuda:0', 'model.layers.13': 'cuda:0', 'model.layers.14': 'cuda:0', 'model.layers.15': 'cuda:0', 'model.layers.16': 'cuda:0', 'model.layers.17': 'cuda:0', 'model.layers.18': 'cuda:0', 'model.layers.19': 'cuda:0', 'model.layers.20': 'cuda:0', 'model.layers.21': 'cuda:0', 'model.layers.22': 'cuda:0', 'model.layers.23': 'cuda:0', 'model.layers.24': 'cuda:0', 'model.layers.25': 'cuda:0', 'model.layers.26': 'cuda:0', 'model.layers.27': 'cuda:0', 'model.layers.28': 'cuda:0', 'model.layers.29': 'cuda:0', 'model.layers.30': 'cuda:0', 'model.layers.31': 'cuda:0', 'lm_head': 'cuda:0', 'model.norm': 'cuda:0', 'model.rotary_emb': 'cuda:0'}
+WARNING:accelerate.utils.modeling:The model weights are not tied. Please use the `tie_weights` method before using the `infer_auto_device` function.
+INFO  Kernel: selected: `TorchLinear`                                          
+INFO  Optimize: `TorchLinear` compilation triggered.                           
+INFO  gc.collect() reclaimed 144 objects in 0.343s                             
+INFO:tokenicer.tokenicer:Tokenicer: Auto fixed pad_token_id=248044 (token='<|endoftext|>').
+INFO  Model: Loaded `generation_config`: GenerationConfig {
+  "eos_token_id": 248044,
+  "output_attentions": false,
+  "output_hidden_states": false,
+  "pad_token_id": 248044,
+  "use_cache": true
+}
+
+INFO  Model: Auto-fixed `generation_config` mismatch between model and `generation_config.json`.
+INFO  Model: Updated `generation_config`: GenerationConfig {
+  "do_sample": true,
+  "eos_token_id": 248044,
+  "pad_token_id": 248044,
+  "use_cache": true
+}
+
+INFO  Kernel: loaded -> `[TorchLinear]`                                        
+[2026-11-04 01:57:49,926] | INFO | submission.io.hf | Restoring multimodal architecture from local config: /tmp/tmpzi_mjbcm/original_config.json
+[2026-11-04 01:58:23,829] | INFO | submission.io.hf | Restored multimodal architecture without loading base-model weights. Missing vision tensors: 297
+[2026-11-04 01:58:23,830] | INFO | submission.io.hf | Writing restored Hugging Face checkpoint: models/temp/rebuild_check/restored
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:06<00:00,  6.43s/it]Writing model shards: 100%|██████████| 1/1 [00:06<00:00,  6.43s/it]
+[2026-11-04 01:58:30,301] | INFO | submission.compression.recipe | Copied tokenizer assets: chat_template.jinja, tokenizer.json, tokenizer_config.json
+[2026-11-04 01:58:30,301] | INFO | submission.compression.recipe | Copied processor assets: preprocessor_config.json, chat_template.jinja
+[2026-11-04 01:58:30,985] | INFO | submission.compression.recipe | GPTQ dequantization and restoration complete: models/temp/rebuild_check/restored
+[size] {'checkpoint': '/home/rudrac/qwen-3.5-4b-compression/models/temp/rebuild_check/compressed', 'source': 'czip_compressed', 'total_bits': 27316228560, 'total_bytes': 3414528570.0, 'visual_bytes': 0.0, 'text_bytes': 3414528570.0, 'visual': {'bits': 0, 'bytes': 0.0, 'num_parameters': 0, 'num_tensors': 0}, 'other': {'bits': 27316228560, 'bytes': 3414528570.0, 'num_parameters': 3774093380, 'num_tensors': 1}, 'by_dtype': {'czip_compressed': {'visual_bits': 0, 'other_bits': 27316228560, 'visual_tensors': 0, 'other_tensors': 1}}}

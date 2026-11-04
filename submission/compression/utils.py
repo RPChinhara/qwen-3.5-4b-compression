@@ -205,6 +205,9 @@ class GPTQSettings:
 class VocabEmbeddingSettings:
     enabled: bool
     keep_file: str
+    # 8 keeps per-row INT8; 4 stores codes with a scale per (row, group).
+    bits: int = 8
+    group_size: int = 128
 
 @dataclass(frozen=True)
 class QATSettings:
@@ -228,6 +231,8 @@ class QATSettings:
     # Above 0, the learning rates warm up linearly over this many steps, then
     # follow a cosine to 0 at max_steps. At 0 they stay constant.
     warmup_steps: int = 0
+    # "auto" stores each layer's codes as packed or as planes, whichever is smaller.
+    code_layout: str = "packed"
 
 @dataclass(frozen=True)
 class LogitSharpenSettings:
@@ -398,6 +403,8 @@ def _load_settings(path: Path) -> ProjectSettings:
         vocab_embedding=VocabEmbeddingSettings(
             enabled=_boolean(vocab_embedding_raw, "enabled"),
             keep_file=_string(vocab_embedding_raw, "keep_file"),
+            bits=int(vocab_embedding_raw.get("bits", 8)),
+            group_size=int(vocab_embedding_raw.get("group_size", 128)),
         ),
         qat=QATSettings(
             enabled=_boolean(qat_raw, "enabled"),
@@ -417,6 +424,7 @@ def _load_settings(path: Path) -> ProjectSettings:
                 for start, bits in qat_raw.get("bit_schedule") or ()
             ),
             warmup_steps=int(qat_raw.get("warmup_steps") or 0),
+            code_layout=str(qat_raw.get("code_layout") or "packed"),
         ),
         logit_sharpen=LogitSharpenSettings(
             factor=_number(logit_sharpen_raw, "factor"),

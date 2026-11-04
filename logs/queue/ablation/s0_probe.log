@@ -1,0 +1,31 @@
+W1104 14:43:35.681000 3636875 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1104 14:43:35.697000 3636875 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files: 100%|██████████| 2/2 [00:00<00:00, 714.84it/s]
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:00<00:56,  7.58it/s]Loading weights:   8%|▊         | 36/426 [00:00<00:02, 181.63it/s]Loading weights:  15%|█▌        | 64/426 [00:00<00:01, 215.82it/s]Loading weights:  22%|██▏       | 93/426 [00:00<00:01, 236.08it/s]Loading weights:  28%|██▊       | 120/426 [00:00<00:01, 244.16it/s]Loading weights:  35%|███▍      | 149/426 [00:00<00:01, 258.84it/s]Loading weights:  42%|████▏     | 180/426 [00:00<00:00, 274.93it/s]Loading weights:  49%|████▉     | 208/426 [00:00<00:00, 258.46it/s]Loading weights:  56%|█████▌    | 239/426 [00:00<00:00, 271.20it/s]Loading weights:  63%|██████▎   | 267/426 [00:01<00:00, 269.36it/s]Loading weights:  70%|███████   | 300/426 [00:01<00:00, 280.02it/s]Loading weights:  77%|███████▋  | 329/426 [00:01<00:00, 280.13it/s]Loading weights:  84%|████████▍ | 358/426 [00:01<00:00, 276.59it/s]Loading weights:  91%|█████████ | 386/426 [00:01<00:00, 264.41it/s]Loading weights:  98%|█████████▊| 416/426 [00:01<00:00, 267.48it/s]Loading weights: 100%|██████████| 426/426 [00:01<00:00, 255.13it/s]
+
+INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
+WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
+INFO  ENV: Auto setting PYTORCH_ALLOC_CONF='expandable_segments:True,max_split_size_mb:256,garbage_collection_threshold:0.7' for memory saving.
+INFO  ENV: Auto setting CUDA_DEVICE_ORDER=PCI_BUS_ID for correctness.          
+INFO  
+
+┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
+│ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
+└─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
+GPT-QModel   : 7.3.2+6bc7eca
+Transformers : 5.14.1
+Torch        : 2.13.0+cu130
+Triton       : 3.7.1
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:00<00:53,  7.88it/s]Loading weights:  11%|█         | 45/426 [00:00<00:01, 228.42it/s]Loading weights:  21%|██        | 89/426 [00:00<00:01, 300.14it/s]Loading weights:  30%|███       | 129/426 [00:00<00:00, 330.70it/s]Loading weights:  39%|███▉      | 168/426 [00:00<00:00, 346.95it/s]Loading weights:  48%|████▊     | 204/426 [00:00<00:00, 339.18it/s]Loading weights:  56%|█████▌    | 239/426 [00:00<00:00, 334.09it/s]Loading weights:  65%|██████▌   | 277/426 [00:00<00:00, 343.56it/s]Loading weights:  73%|███████▎  | 312/426 [00:01<00:00, 318.96it/s]Loading weights:  83%|████████▎ | 354/426 [00:01<00:00, 340.52it/s]Loading weights:  91%|█████████▏| 389/426 [00:01<00:00, 326.28it/s]Loading weights:  99%|█████████▉| 422/426 [00:01<00:00, 303.49it/s]Loading weights: 100%|██████████| 426/426 [00:01<00:00, 310.89it/s]
+Traceback (most recent call last):
+  File "/home/rudrac/qwen-3.5-4b-compression/evaluation/kl_probe.py", line 124, in <module>
+    main()
+    ~~~~^^
+  File "/home/rudrac/qwen-3.5-4b-compression/evaluation/kl_probe.py", line 96, in main
+    for input_ids in load_dev(tokenizer, args.samples):
+                     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rudrac/qwen-3.5-4b-compression/evaluation/kl_probe.py", line 38, in load_dev
+    rows = [row for row in rows if 3000 < row["tokens"] < MAX_TOKENS][:samples]
+                                          ~~~^^^^^^^^^^
+KeyError: 'tokens'

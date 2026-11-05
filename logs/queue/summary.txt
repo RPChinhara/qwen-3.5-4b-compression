@@ -145,3 +145,6 @@ gptq8sharp: scores [69, 69, 69, 69], mean 69.0, sd 0.0, mean parsed 88.0
 [2026-11-05 08:49:33] s3: accuracy=0.1417 (17/120) parse_rate=0.3750
 [2026-11-05 09:08:08] s3: [math500] accuracy=0.6360 (318/500) parse_rate=0.7280; [mmlu_pro] accuracy=0.5600 (168/300)
 [2026-11-05 11:09:44] s3 repeat: accuracy=0.1417 (17/120) parse_rate=0.4000
+[2026-11-05 11:41:04] p40_gptq8_sharpen3: [math500] accuracy=0.8280 (414/500) parse_rate=0.8840; [mmlu_pro] accuracy=0.8667 (260/300)
+[2026-11-05 11:56:22] p20_sharpen3: [math500] accuracy=0.8060 (403/500) parse_rate=0.8460; [mmlu_pro] accuracy=0.8467 (254/300)
+[2026-11-05 12:12:29] uncompressed: [math500] accuracy=0.7840 (392/500) parse_rate=0.8240; [mmlu_pro] accuracy=0.8333 (250/300)

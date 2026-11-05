@@ -1,6 +1,6 @@
 # Qwen3.5-4B Compression: Project Report
 
-CS6013, IIT Bombay. State as of 2026-11-05, 10:45 IST. Covers all work since 2026-07-31.
+CS6013, IIT Bombay. State as of 2026-11-05, 12:15 IST. Covers all work since 2026-07-31.
 
 ## 1. Summary
 
@@ -10,7 +10,18 @@ The goal is the highest course HMMT score at three size targets: 40%, 20% and 10
 |---|---|---|---|---|
 | 40% | LoRA + 8-bit GPTQ + `gate_proj` rounding + math-vocab embedding + czip + x3 logit sharpening | 69/120 (four identical runs), 67/120 in a later run | Week09 Submission01 passed `eval.sh`: 22/50 on `sample_math` (a different 50-problem set) | 0.3946 |
 | 20% | LoRA + 4-bit GPTQ + math-vocab embedding + czip + x3 logit sharpening | 59 and 50/120 | Week09 Submission02 synced, `eval.sh` not run (45/120 unsharpened earlier) | 0.1976 |
-| 10% | Hadamard (input side) + sequential act-order GPTQ with per-row ECQ steps + 12.5% MLP neuron pruning + 1000-step QAT at lr 1e-5 + 4-bit math-vocab embedding + czip (ablation S3) | 17/120 (S2 without pruning: 16/120); repeat run in progress | Week09 Compression_10 Submission01 staged locally, not yet uploaded or pushed | 0.0989 (855.8 MB) |
+| 10% | Hadamard (input side) + sequential act-order GPTQ with per-row ECQ steps + 12.5% MLP neuron pruning + 1000-step QAT at lr 1e-5 + 4-bit math-vocab embedding + czip (ablation S3) | 17/120 in two independent runs (S2 without pruning: 16/120) | Week09 Compression_10 Submission01 staged locally, not yet uploaded or pushed | 0.0989 (855.8 MB) |
+
+The best model of each tier, and the uncompressed model, on all three benchmarks. HMMT is the course benchmark (32,000 tokens). MATH-500 (all 500, course sampling) and MMLU-Pro math (first 300, greedy) use an 8,192-token cap and are for comparing models with each other, not with published numbers.
+
+| Model | Local HMMT | MATH-500 | MMLU-Pro math | size_frac |
+|---|---|---|---|---|
+| Uncompressed Qwen3.5-4B | about 52/120 (43.5 ± 4.12%) | 78.4% (392/500) | 83.3% (250/300) | 1.0 |
+| 40%: 8-bit GPTQ + x3 sharpening | 69/120 | **82.8%** (414/500) | **86.7%** (260/300) | 0.3946 |
+| 20%: 4-bit GPTQ + x3 sharpening | 59 and 50/120 | 80.6% (403/500) | 84.7% (254/300) | 0.1976 |
+| 10%: ablation S3 | 17 and 17/120 | 63.6% (318/500) | 56.0% (168/300) | 0.0989 |
+
+The 40% and 20% models beat the uncompressed model on both extra benchmarks, as on HMMT, which fits the gain coming from the LoRA on the model's own correct transcripts and from sharpening rather than from compression. Part of the gap may come from the 8,192-token cap: the uncompressed model parses fewer MATH-500 answers (82.4% against 88.4% for the 40% model), so it may be cut off more often. The 10% model keeps about 81% of the uncompressed model's MATH-500 score but only a third of its HMMT score, so the hardest problems are where 10% loses most.
 
 Sharpening is kept for both tiers by decision. It multiplies every output logit by 3. Section 10 gives the strength of the evidence. The course allows any method as long as `eval.sh` passes.
 
@@ -59,6 +70,7 @@ The 10% tier passed its 8/120 target on Nov 5. Nine 10% QAT variants since Nov 2
 | Nov 4 | 10% ablation S0–S2: lr 1e-5, Hadamard rotation, own sequential GPTQ, ECQ | Probe KL 0.319 → 0.268 → 0.248; HMMT 1/120 for S0 and S1 |
 | Nov 4 | MATH-500 and MMLU-Pro math added for all 10% models | MATH-500 tracks the ablation where HMMT did not |
 | Nov 5 | Ablation S2 (ECQ) and S3 (+ MLP neuron pruning); S4 (trellis) dropped after a layer test | **16/120 and 17/120**, first 10% models above target |
+| Nov 5 | S3 HMMT repeat; MATH-500 and MMLU-Pro math for the best 40% and 20% models and the uncompressed model | 17/120 again; 40% 82.8% / 86.7%, 20% 80.6% / 84.7%, uncompressed 78.4% / 83.3% |
 | Nov 5 | QAT init build moved into the recipe (`quant_init` config section); S3 decompression checked; Week09 Compression_10 Submission01 staged | Restored text weights identical to the scored ones; size_frac 0.0989 |
 
 ## 4. What worked
@@ -236,7 +248,7 @@ Checked so far: the real `decompress.py` with the new default config restores th
 - **The recipe now builds the QAT init.** A `quant_init` config section (rotation, ECQ, ECQ code range and byte target, pruned neurons, act-order, sequential calibration) drives `submission/compression/quant_init.py`. When `qat.init_file` is missing, QAT builds it from the merged model before training, and saves a record of the settings beside it. An existing init built with other settings is refused instead of reused. `evaluation/build_quant_init.py` is now a thin wrapper over the same code, for ablations and probes. The tests are unchanged: 85 pass, 4 transfer-learning tests fail as before. Not yet run: a full build from the S3 config (about 4.5 hours: 30 minutes of init, 3.7 hours of QAT, then packing), which would show whether the in-recipe build reproduces S3.
 - **Decompression is checked.** The submission's own `decompress.py`, run on CPU from outside the repository with a fresh `HF_HOME`, restored `model.czip` in 1 minute 42 seconds. All 426 text tensors are identical to the weights that scored 17/120, as are the config, generation config, tokenizer and chat template. Only the 100 `visual` tensors differ: the checkpoint does not store them, and `eval.sh` zeroes every `visual` tensor before scoring. The course's `measure_checkpoint_bits.py` gives 0.7970 GiB of text, size_frac 0.0989.
 - **Submission staged.** `CS6013/25M2573/Week09/Compression_10/Submission01` holds the same set of files as the Week09 40% and 20% submissions (code, configs, evaluation scripts, logs, tests, this report), with the S3 config as `submission/configs/default.yaml`. Still to do: upload the checkpoint to the Hugging Face repo `25M2573-Week09-Compression10-Submission01`, and commit and push the folder.
-- **Repeat HMMT run** on the same weights, in progress, to check 17/120.
+- **Repeat HMMT run: 17/120 again** (parse rate 0.400 against 0.375). It was an independent sample: only 6 of 120 responses matched the first run word for word. 11 problems were solved in both runs and 6 in each run only, and 75 responses were unfinished (77 in the first).
 
 Possible next gains: spending S3's 9 MB of headroom, and shorter responses (77/120 unfinished).
 
@@ -264,7 +276,7 @@ Possible next gains: spending S3's 9 MB of headroom, and shorter responses (77/1
 - `epochs` in `runs.csv` is the configured value, not what ran.
 - The week 06 result (49/120) is not in `runs.csv`. Its recipe is from recollection.
 - Reasons in section 5 for the SparseGPT, QAD and pruning failures are interpretations. The diagnosis of the old LoRA and the 10% checks were measured directly.
-- The 10% scores of 0, 1 and 2/120 are all inside single-run noise of each other. S2 and S3 (16, 17/120) are clearly above them (S2 against S1: 15 to 0 by question, p ≈ 6e-5) but not distinguishable from each other (8 to 7). Each is one run.
+- The 10% scores of 0, 1 and 2/120 are all inside single-run noise of each other. S2 and S3 (16, 17/120) are clearly above them (S2 against S1: 15 to 0 by question, p ≈ 6e-5) but not distinguishable from each other (8 to 7). S3 scored 17/120 in both of its two independent runs.
 - The KL probe is 8 transcripts. Its per-sample values move together across stages (for example S1 is below S0 on every sample), but it is a small set, and KL has not yet predicted HMMT at this tier.
 - MATH-500 and MMLU-Pro math use an 8,192-token cap, not the 32,000 of the course, to bound the time spent on looping outputs. They are for comparing models with each other, not with published numbers.
 - The 10%, sharpening, 8-bit and cleanup code was committed on Nov 3–4. The ablation code (`rotation.py`, `hessian_gptq.py`, `quant_init.py`, `rvq.py`, `trellis.py`, the planes layout, the probe and MATH-500 support) is not yet committed.

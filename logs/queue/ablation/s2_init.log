@@ -25,3 +25,32 @@ Triton       : 3.7.1
 [2026-11-04 22:56:52,207] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 3 of 32
 [2026-11-04 22:57:42,650] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 4 of 32
 [2026-11-04 22:58:35,931] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 5 of 32
+[2026-11-04 22:59:29,215] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 6 of 32
+[2026-11-04 23:00:20,033] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 7 of 32
+[2026-11-04 23:01:10,258] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 8 of 32
+[2026-11-04 23:02:03,432] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 9 of 32
+[2026-11-04 23:02:56,645] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 10 of 32
+[2026-11-04 23:03:49,802] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 11 of 32
+[2026-11-04 23:04:36,981] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 12 of 32
+[2026-11-04 23:05:29,882] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 13 of 32
+[2026-11-04 23:06:22,899] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 14 of 32
+[2026-11-04 23:07:16,031] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 15 of 32
+[2026-11-04 23:08:06,174] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 16 of 32
+[2026-11-04 23:08:59,315] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 17 of 32
+[2026-11-04 23:09:52,559] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 18 of 32
+[2026-11-04 23:10:45,780] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 19 of 32
+[2026-11-04 23:11:36,100] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 20 of 32
+[2026-11-04 23:12:29,319] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 21 of 32
+[2026-11-04 23:13:22,496] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 22 of 32
+[2026-11-04 23:14:15,676] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 23 of 32
+[2026-11-04 23:15:05,922] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 24 of 32
+[2026-11-04 23:15:59,203] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 25 of 32
+[2026-11-04 23:16:52,527] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 26 of 32
+[2026-11-04 23:17:45,801] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 27 of 32
+[2026-11-04 23:18:36,119] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 28 of 32
+[2026-11-04 23:19:29,287] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 29 of 32
+[2026-11-04 23:20:22,497] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 30 of 32
+[2026-11-04 23:21:15,714] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 31 of 32
+[2026-11-04 23:22:05,924] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 32 of 32
+[init] 200 layers, rotate True, input only True, ecq True, pruned 0, act order True, sequential True, scale factor 1.0, codes+scales 801.3 MB: models/temp/abl_s2_init.safetensors
+[init] probe weights: models/temp/ablation/s2_init_probe.safetensors

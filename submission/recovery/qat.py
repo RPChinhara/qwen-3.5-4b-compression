@@ -342,6 +342,22 @@ def _load_checkpoint(
     return int(state["step"])
 
 
+def _ensure_quant_init(model, tokenizer, settings: ProjectSettings, modules: dict[str, nn.Linear]) -> None:
+    """Build qat.init_file from the quant_init settings unless a matching one exists."""
+    from ..compression.quant_init import build_quant_init, init_record, record_path, save_quant_init
+
+    init_file = settings.project_root / settings.qat.init_file
+    record = record_path(init_file)
+    if init_file.is_file():
+        if record.is_file() and json.loads(record.read_text(encoding="utf-8")) != init_record(settings):
+            raise ValueError(f"{init_file} was built with other quant_init settings; delete it to rebuild")
+        LOGGER.info("Using existing QAT init: %s", init_file)
+        return
+
+    tensors, _, _ = build_quant_init(model, tokenizer, settings, modules)
+    save_quant_init(tensors, settings, init_file)
+
+
 def train_low_bit(
     model: PreTrainedModel,
     tokenizer,
@@ -428,6 +444,8 @@ def train_low_bit(
         if settings.gptq.high_bits_file and not qat.init_file
         else frozenset()
     )
+    if qat.init_file and settings.quant_init.enabled:
+        _ensure_quant_init(model, tokenizer, settings, modules)
     init = load_file(settings.project_root / qat.init_file) if qat.init_file else None
     # evaluation/build_quant_init.py --rotate stores the rotations in the init.
     rotations = (

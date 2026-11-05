@@ -1,0 +1,57 @@
+W1104 23:30:34.769000 3776577 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1104 23:30:34.785000 3776577 .venv/lib/python3.13/site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files: 100%|██████████| 2/2 [00:00<00:00, 904.04it/s]
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:00<00:55,  7.68it/s]Loading weights:  10%|▉         | 41/426 [00:00<00:01, 211.25it/s]Loading weights:  18%|█▊        | 75/426 [00:00<00:01, 262.88it/s]Loading weights:  24%|██▍       | 103/426 [00:00<00:01, 256.66it/s]Loading weights:  31%|███▏      | 134/426 [00:00<00:01, 274.39it/s]Loading weights:  39%|███▊      | 165/426 [00:00<00:00, 276.24it/s]Loading weights:  46%|████▌     | 195/426 [00:00<00:00, 283.43it/s]Loading weights:  53%|█████▎    | 224/426 [00:00<00:00, 271.46it/s]Loading weights:  59%|█████▉    | 252/426 [00:00<00:00, 271.52it/s]Loading weights:  66%|██████▌   | 280/426 [00:01<00:00, 258.25it/s]Loading weights:  72%|███████▏  | 307/426 [00:01<00:00, 260.55it/s]Loading weights:  78%|███████▊  | 334/426 [00:01<00:00, 261.19it/s]Loading weights:  85%|████████▍ | 361/426 [00:01<00:00, 261.55it/s]Loading weights:  91%|█████████ | 388/426 [00:01<00:00, 263.64it/s]Loading weights:  97%|█████████▋| 415/426 [00:01<00:00, 262.55it/s]Loading weights: 100%|██████████| 426/426 [00:01<00:00, 257.06it/s]
+
+INFO  LogBar: headless/AI-agent/notebook/CI environment detected; high-frequency progress bars and animations are disabled.
+WARN  Python GIL is enabled: Multi-gpu quant acceleration for MoE models is sub-optimal and multi-core accelerated cpu packing is also disabled. We recommend Python >= 3.13.3t with Pytorch > 2.8 for mult-gpu quantization and multi-cpu packing with env `PYTHON_GIL=0`.
+INFO  ENV: Auto setting PYTORCH_ALLOC_CONF='expandable_segments:True,max_split_size_mb:256,garbage_collection_threshold:0.7' for memory saving.
+INFO  ENV: Auto setting CUDA_DEVICE_ORDER=PCI_BUS_ID for correctness.          
+INFO  
+
+┌─────────────┐    ┌────────────────────────┐    ┌────────────┐    ┌─────────┐
+│ GPT-QModel  │ -> │ ▓▓▓▓▓▓▓▓▓▓▓▓ 16bit     │ -> │ ▒▒▒▒ 8bit  │ -> │ ░░ 4bit │
+└─────────────┘    └────────────────────────┘    └────────────┘    └─────────┘
+GPT-QModel   : 7.3.2+e9c24cc
+Transformers : 5.14.1
+Torch        : 2.13.0+cu130
+Triton       : 3.7.1
+[init] 512 calibration samples, 1973217 tokens
+[init] pruned 1152 neurons in 32 MLPs
+[2026-11-04 23:32:00,716] | INFO | submission.compression.hessian_gptq | ECQ: t 2.613e-05, estimated 776.0 MB
+[init] ECQ t 2.613e-05
+[2026-11-04 23:33:14,927] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 1 of 32
+[2026-11-04 23:33:53,572] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 2 of 32
+[2026-11-04 23:34:19,217] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 3 of 32
+[2026-11-04 23:34:43,801] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 4 of 32
+[2026-11-04 23:35:10,135] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 5 of 32
+[2026-11-04 23:35:37,854] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 6 of 32
+[2026-11-04 23:36:26,828] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 7 of 32
+[2026-11-04 23:37:16,859] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 8 of 32
+[2026-11-04 23:38:09,934] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 9 of 32
+[2026-11-04 23:39:03,065] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 10 of 32
+[2026-11-04 23:39:56,263] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 11 of 32
+[2026-11-04 23:40:46,383] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 12 of 32
+[2026-11-04 23:41:39,444] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 13 of 32
+[2026-11-04 23:42:32,522] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 14 of 32
+[2026-11-04 23:43:25,584] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 15 of 32
+[2026-11-04 23:44:13,234] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 16 of 32
+[2026-11-04 23:45:06,074] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 17 of 32
+[2026-11-04 23:45:58,950] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 18 of 32
+[2026-11-04 23:46:51,914] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 19 of 32
+[2026-11-04 23:47:41,939] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 20 of 32
+[2026-11-04 23:48:34,914] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 21 of 32
+[2026-11-04 23:49:27,972] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 22 of 32
+[2026-11-04 23:50:21,021] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 23 of 32
+[2026-11-04 23:51:11,083] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 24 of 32
+[2026-11-04 23:52:04,063] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 25 of 32
+[2026-11-04 23:52:56,997] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 26 of 32
+[2026-11-04 23:53:50,016] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 27 of 32
+[2026-11-04 23:54:40,140] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 28 of 32
+[2026-11-04 23:55:33,237] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 29 of 32
+[2026-11-04 23:56:26,353] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 30 of 32
+[2026-11-04 23:57:19,376] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 31 of 32
+[2026-11-04 23:58:09,508] | INFO | submission.compression.hessian_gptq | Sequential GPTQ: layer 32 of 32
+[init] 200 layers, rotate True, input only True, ecq True, pruned 1152, act order True, sequential True, scale factor 1.0, codes+scales 794.9 MB: models/temp/abl_s3_init.safetensors
+[init] probe weights: models/temp/ablation/s3_init_probe.safetensors

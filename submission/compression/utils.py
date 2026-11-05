@@ -96,6 +96,8 @@ BUILTIN_DEFAULTS: dict[str, dict[str, Any]] = {
         "enabled": False,
         "suffix": "mlp.gate_proj.qweight",
     },
+    # Defaults in QuantInitSettings.
+    "quant_init": {},
 }
 
 
@@ -235,6 +237,25 @@ class QATSettings:
     code_layout: str = "packed"
 
 @dataclass(frozen=True)
+class QuantInitSettings:
+    """How QAT builds qat.init_file when it is missing (compression/quant_init.py)."""
+
+    enabled: bool = False
+    rotate: bool = False
+    input_only: bool = False
+    ecq: bool = False
+    # Code range only; ECQ codes are stored as planes, whose overflow bytes hold large codes.
+    ecq_bits: int = 8
+    # ECQ codes and steps, by an entropy estimate a few percent under the stored size.
+    target_mb: float = 795.0
+    fisher_samples: int = 64
+    fisher_length: int = 2048
+    prune_neurons: int = 0
+    scale_factor: float = 1.0
+    act_order: bool = False
+    sequential: bool = False
+
+@dataclass(frozen=True)
 class LogitSharpenSettings:
     factor: float
 
@@ -262,6 +283,7 @@ class ProjectSettings:
     qat: QATSettings
     logit_sharpen: LogitSharpenSettings
     code_rounding: CodeRoundingSettings
+    quant_init: QuantInitSettings = QuantInitSettings()
 
     @property
     def latest_path(self) -> Path:
@@ -320,6 +342,10 @@ def _load_settings(path: Path) -> ProjectSettings:
     qat_raw = _mapping(raw, "qat")
     logit_sharpen_raw = _mapping(raw, "logit_sharpen")
     code_rounding_raw = _mapping(raw, "code_rounding")
+    quant_init_raw = _mapping(raw, "quant_init")
+    unknown = set(quant_init_raw) - set(QuantInitSettings.__dataclass_fields__)
+    if unknown:
+        raise ValueError(f"Unknown quant_init settings: {sorted(unknown)}")
 
     if _boolean(code_rounding_raw, "enabled") and _integer(gptq_raw, "bits") != 8:
         raise ValueError("code_rounding requires gptq.bits to be 8")
@@ -432,6 +458,12 @@ def _load_settings(path: Path) -> ProjectSettings:
         code_rounding=CodeRoundingSettings(
             enabled=_boolean(code_rounding_raw, "enabled"),
             suffix=_string(code_rounding_raw, "suffix"),
+        ),
+        quant_init=QuantInitSettings(
+            **{
+                key: type(getattr(QuantInitSettings, key))(value)
+                for key, value in quant_init_raw.items()
+            }
         ),
     )
 

@@ -31,3 +31,6 @@ datasets
 QWEN.md
 HANDOVER.md
 .claude
+
+*.tex
+*.pdf
